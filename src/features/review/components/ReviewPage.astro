@@ -21,17 +21,42 @@ import Container from '@/shared/ui/Container.astro';
         </p>
       </div>
       <div class="gate" id="gate">
-        <input
-          class="input mono"
-          id="tokenInput"
-          type="password"
-          placeholder="ADMIN_TOKEN"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <button class="btn" id="tokenBtn" type="button">
-          进入
-        </button>
+        <div class="gate-form">
+          <input
+            class="input mono"
+            id="usernameInput"
+            type="text"
+            placeholder="账号"
+            autocomplete="username"
+            spellcheck="false"
+          />
+          <input
+            class="input mono"
+            id="passwordInput"
+            type="password"
+            placeholder="密码"
+            autocomplete="current-password"
+          />
+          <button class="btn" id="adminLoginBtn" type="button">
+            登录
+          </button>
+        </div>
+        <details class="gate-fallback">
+          <summary>用管理员令牌进入</summary>
+          <div class="gate-form">
+            <input
+              class="input mono"
+              id="tokenInput"
+              type="password"
+              placeholder="ADMIN_TOKEN"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button class="btn btn-ghost" id="tokenBtn" type="button">
+              进入
+            </button>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -97,9 +122,12 @@ import Container from '@/shared/ui/Container.astro';
     adminApprove,
     adminListOutbox,
     adminListSubmissions,
+    adminLogin,
+    adminLogout,
     adminMarkOutboxSent,
     adminReject,
     clearAdminToken,
+    fetchMe,
     fetchPreviewHtml,
     readAdminToken,
     requestLoginLink,
@@ -138,6 +166,9 @@ import Container from '@/shared/ui/Container.astro';
   }
 
   const gate = pick('gate');
+  const usernameInput = pick('usernameInput') as HTMLInputElement;
+  const passwordInput = pick('passwordInput') as HTMLInputElement;
+  const adminLoginBtn = pick('adminLoginBtn');
   const tokenInput = pick('tokenInput') as HTMLInputElement;
   const tokenBtn = pick('tokenBtn');
   const toolbar = pick('toolbar');
@@ -394,13 +425,6 @@ import Container from '@/shared/ui/Container.astro';
   }
 
   async function enter(): Promise<void> {
-    const value = tokenInput.value.trim();
-    if (!value) {
-      setStatus('先填管理员令牌。', 'bad');
-      return;
-    }
-    saveAdminToken(value);
-    token = value;
     gate.hidden = true;
     toolbar.hidden = false;
     outboxBar.hidden = true;
@@ -409,13 +433,53 @@ import Container from '@/shared/ui/Container.astro';
     await load();
   }
 
-  tokenBtn.addEventListener('click', () => void enter());
-  tokenInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') void enter();
+  adminLoginBtn.addEventListener('click', async () => {
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+    if (!username || !password) {
+      setStatus('先填账号和密码。', 'bad');
+      return;
+    }
+    setStatus('登录中…');
+    try {
+      await adminLogin(username, password);
+      passwordInput.value = '';
+      await enter();
+    } catch (error) {
+      setStatus(error instanceof ApiError ? error.message : '登录失败', 'bad');
+    }
   });
 
-  exitBtn.addEventListener('click', () => {
-    lockOut('已退出，令牌已从这个标签页清掉。');
+  const submitOnEnter = (event: KeyboardEvent): void => {
+    if (event.key === 'Enter') {
+      void adminLoginBtn.click();
+    }
+  };
+  usernameInput.addEventListener('keydown', submitOnEnter);
+  passwordInput.addEventListener('keydown', submitOnEnter);
+
+  tokenBtn.addEventListener('click', () => {
+    const value = tokenInput.value.trim();
+    if (!value) {
+      setStatus('先填管理员令牌。', 'bad');
+      return;
+    }
+    saveAdminToken(value);
+    token = value;
+    void enter();
+  });
+  tokenInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') tokenBtn.click();
+  });
+
+  exitBtn.addEventListener('click', async () => {
+    // 账号登录的清 cookie；令牌登录的只清本地。两种都试，失败的忽略
+    try {
+      await adminLogout();
+    } catch {
+      /* 用令牌登录时没有 cookie，退出接口会 401，忽略 */
+    }
+    lockOut('已退出。');
     tokenInput.value = '';
   });
 
@@ -554,10 +618,17 @@ import Container from '@/shared/ui/Container.astro';
     }
   });
 
+  // 页面加载：有本地令牌直接进；否则试一下有没有账号登录留下的 cookie
   if (token) {
-    gate.hidden = true;
-    toolbar.hidden = false;
-    void load();
+    void enter();
+  } else {
+    fetchMe()
+      .then((me) => {
+        if (me.role === 'admin') void enter();
+      })
+      .catch(() => {
+        /* 没登录，留在登录框 */
+      });
   }
 </script>
 
@@ -607,7 +678,28 @@ import Container from '@/shared/ui/Container.astro';
 
   .gate {
     display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .gate-form {
+    display: flex;
     gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .gate-fallback {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .gate-fallback summary {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .gate-fallback .gate-form {
+    margin-top: 10px;
   }
 
   .gate[hidden],

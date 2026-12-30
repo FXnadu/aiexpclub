@@ -29,10 +29,15 @@ import {
 import {
   abandonSubmissions,
   activateMember,
+  adminLoginClear,
+  adminLoginCount,
+  adminLoginFailed,
+  adminLoginUserCount,
   claimOutbox,
   DB_SECRET_KEY_KEY,
   DB_URL_KEY,
   findActiveMemberByKeyHash,
+  findAdminByUsername,
   findDuplicateSha,
   findMemberByEmail,
   findMemberById,
@@ -53,6 +58,7 @@ import {
   outboxFailed,
   outboxSent,
   rejectSubmission,
+  touchAdminLogin,
   updateMemberName,
   updateSubmissionAfterCheck,
 } from '../_lib/db.js';
@@ -80,6 +86,7 @@ import {
   receiptOkMail,
   rejectedMail,
 } from '../_lib/mail.js';
+import { verifyPassword } from '../_lib/password.js';
 import {
   PURPOSES,
   hashMemberKey,
@@ -113,6 +120,12 @@ const REQUIRED_ENV = [
 const DAILY_QUOTA = 5;
 const PENDING_QUOTA = 3;
 
+/** 管理员账号登录：会话 7 天；10 分钟内失败 5 次锁定 */
+const ADMIN_SESSION_MAX_AGE = 7 * 24 * 3600;
+const ADMIN_MAX_ATTEMPTS = 5;
+const ADMIN_COOKIE = 'aec_admin';
+const ADMIN_PURPOSE = 'admin';
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const normalizeEmail = (value) =>
@@ -124,6 +137,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 async function resolveActor(request) {
   const presented = bearer(request);
+
+  // 管理员有两种进门方式：账号登录种下的会话 cookie，或备用的一次性 Bearer ADMIN_TOKEN
+  const adminSession = verify(readCookie(request, ADMIN_COOKIE), ADMIN_PURPOSE);
+  if (adminSession?.u) {
+    const admin = await findAdminByUsername(adminSession.u);
+    if (admin?.status === 'active') return { role: 'admin', admin };
+  }
 
   const adminToken = optional('ADMIN_TOKEN');
   if (adminToken && presented && safeEqual(presented, adminToken)) {
@@ -268,6 +288,58 @@ async function handleVerifySession(request) {
 
 async function handleLogout(request) {
   return json({ ok: true }, 200, { 'Set-Cookie': clearCookie('aec_session') });
+}
+
+// ─── 管理员：账号密码登录 ───────────────────────────────────
+/**
+ * 两种进门方式并存：
+ * - 账号密码（推荐）：每人一个账号，密码存 scrypt 哈希，登录后种 7 天会话 cookie
+ * - Bearer ADMIN_TOKEN：备用入口，账号系统出问题时用它应急
+ *
+ * 防暴力猜密码：按「用户名|IP」计数，10 分钟内 5 次就拒绝；再按用户名汇总一次，
+ * 防止换 IP 绕过。无论账号存不存在都返回同一句话，避免被探测用户名。
+ */
+function clientIp(request) {
+  const forwarded = request.headers.get('x-forwarded-for');
+  return (forwarded?.split(',')[0] ?? '').trim() || request.headers.get('x-real-ip') || 'unknown';
+}
+
+async function handleAdminLogin(request) {
+  const body = await readJson(request);
+  const username = String(body?.username ?? '')
+    .trim()
+    .toLowerCase()
+    .slice(0, 32);
+  const password = String(body?.password ?? '');
+  if (!username || !password) return problem(400, '请填账号和密码');
+
+  const ip = clientIp(request);
+  const key = `${username}|${ip}`;
+
+  const [byKey, byUser] = await Promise.all([adminLoginCount(key), adminLoginUserCount(username)]);
+  if (byKey >= ADMIN_MAX_ATTEMPTS || byUser >= ADMIN_MAX_ATTEMPTS * 4) {
+    return problem(429, '尝试次数太多，10 分钟后再试');
+  }
+
+  const admin = await findAdminByUsername(username);
+  const ok = admin?.status === 'active' && verifyPassword(password, admin.password_hash);
+
+  if (!ok) {
+    await adminLoginFailed(key);
+    return problem(401, '账号或密码不对');
+  }
+
+  await adminLoginClear(key);
+  await touchAdminLogin(username);
+
+  const session = sign({ u: admin.username, p: ADMIN_PURPOSE }, ADMIN_SESSION_MAX_AGE);
+  return json({ ok: true, username: admin.username, role: admin.role }, 200, {
+    'Set-Cookie': buildCookie(request, ADMIN_COOKIE, session, ADMIN_SESSION_MAX_AGE),
+  });
+}
+
+async function handleAdminLogout(request) {
+  return json({ ok: true }, 200, { 'Set-Cookie': clearCookie(ADMIN_COOKIE) });
 }
 
 // ─── 身份回显：页面用它决定显示「已登录」还是身份面板 ────────
@@ -637,6 +709,8 @@ const routes = [
   ['POST', /^\/api\/session$/, (request) => handleCreateSession(request)],
   ['GET', /^\/api\/session\/verify$/, (request) => handleVerifySession(request)],
   ['POST', /^\/api\/session\/logout$/, (request) => handleLogout(request)],
+  ['POST', /^\/api\/admin\/login$/, (request) => handleAdminLogin(request)],
+  ['POST', /^\/api\/admin\/logout$/, (request) => handleAdminLogout(request)],
   ['GET', /^\/api\/me$/, (_request, actor) => (actor ? handleMe(actor) : problem(401, '未登录'))],
   [
     'POST',

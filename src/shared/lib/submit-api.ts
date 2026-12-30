@@ -152,6 +152,26 @@ export function clearAdminToken(): void {
   writeStorage('session', ADMIN_TOKEN_STORAGE, '');
 }
 
+export interface AdminLoginResult {
+  ok: boolean;
+  username: string;
+  role: string;
+}
+
+/** 管理员账号登录：成功后服务端种 HttpOnly cookie，之后请求自动带上 */
+export async function adminLogin(username: string, password: string): Promise<AdminLoginResult> {
+  return request<AdminLoginResult>('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export async function adminLogout(): Promise<void> {
+  await request<SimpleOk>('/api/admin/logout', { method: 'POST' });
+  clearAdminToken();
+}
+
 interface RequestOptions {
   method?: string;
   body?: BodyInit | null;

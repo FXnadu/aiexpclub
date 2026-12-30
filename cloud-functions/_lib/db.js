@@ -269,6 +269,47 @@ export async function outboxFailed(id, message) {
   return Array.isArray(rows) ? (rows[0] ?? null) : rows;
 }
 
+// ─── 管理员账号 ─────────────────────────────────────────────
+export async function findAdminByUsername(username) {
+  return run(
+    getClient()
+      .from('admins')
+      .select('username, password_hash, role, status')
+      .eq('username', username)
+      .maybeSingle(),
+  );
+}
+
+export async function touchAdminLogin(username) {
+  await run(
+    getClient()
+      .from('admins')
+      .update({ last_login_at: new Date().toISOString() })
+      .eq('username', username)
+      .select('username'),
+  );
+}
+
+/** 登录失败计数：返回窗口内累计次数 */
+export async function adminLoginFailed(key) {
+  const rows = await rpc('admin_login_failed', { p_key: key });
+  return Array.isArray(rows) ? (rows[0] ?? 0) : rows;
+}
+
+export async function adminLoginCount(key) {
+  const rows = await rpc('admin_login_count', { p_key: key });
+  return Number(Array.isArray(rows) ? (rows[0] ?? 0) : rows);
+}
+
+export async function adminLoginUserCount(username) {
+  const rows = await rpc('admin_login_user_count', { p_username: username });
+  return Number(Array.isArray(rows) ? (rows[0] ?? 0) : rows);
+}
+
+export async function adminLoginClear(key) {
+  await rpc('admin_login_clear', { p_key: key });
+}
+
 // ─── 清理 ───────────────────────────────────────────────────
 export async function findStaleSubmissions(days) {
   const rows = await rpc('stale_submissions', { p_days: days });

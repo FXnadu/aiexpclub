@@ -84,7 +84,7 @@ DNS 已经在 TeoDNS 上，同一账号下通常一键写入；手动加的话�
 | `TOKEN_SECRET`   | 随机 32 字节 base64url，签激活/登录/预览令牌用，换了所有人都要重新登录 |
 | `SITE_URL`       | `https://www.aiexpclub.com`（填实际能打开的地址，邮件里的链接靠它拼）  |
 | `INTERNAL_TOKEN` | 随机串，只给国内发信机                                                 |
-| `ADMIN_TOKEN`    | 随机串，`/admin/` 页面登录用，别和上面两个复用                         |
+| `ADMIN_TOKEN`    | 随机串，`/admin/` 的备用入口（正常走账号登录），别和上面两个复用       |
 | `GITHUB_REPO`    | `FXnadu/aiexpclub`                                                     |
 | `GITHUB_TOKEN`   | fine-grained PAT，仅此仓库，`Contents: read and write`                 |
 | `GITHUB_BRANCH`  | `main`（可选，默认就是 main）                                          |
@@ -109,16 +109,35 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
    绑定后平台自动注入 `AEC_DATA_URL`、`AEC_DATA_PUBLISHABLE_KEY`、`AEC_DATA_SECRET_KEY`，下次部署生效。
    （不要填 `VITE_` / `NEXT_PUBLIC_` / `PUBLIC_` 这类前缀，否则私钥会被打进前端。）
 3. **重新部署**：让注入的变量和 `db/migrations` 里的建表脚本一起生效——生产部署构建成功后，
-   平台按文件名顺序执行 `0001_init.sql`（建表）和 `0002_functions.sql`（Data API 用的 SQL 函数）。
+   平台按文件名顺序执行 `0001_init.sql`（建表）、`0002_functions.sql`（Data API 用的 SQL 函数）、
+   `0003_admins.sql`（管理员账号表）、`0004_admin_functions.sql`（登录防爆破函数）。
 4. **确认连通**（部署后跑）：
 
 ```powershell
-curl.exe -X POST https://aiexpclub.com/api/internal/cleanup `
+curl.exe -X POST https://www.aiexpclub.com/api/internal/cleanup `
   -H "x-internal-token: <INTERNAL_TOKEN>"
 ```
 
 返回 `{"ok":true,...}` 说明变量、表、函数都通了；报 `42P01` 就是迁移没执行，用控制台 SQL 编辑器
-手动跑一遍 `db/migrations` 下两个文件。
+手动跑一遍 `db/migrations` 下所有文件。
+
+## 6.5 后台账号（多人管理）
+
+后台默认用**账号密码**登录，每人一个账号，登录后 7 天内免输。`ADMIN_TOKEN` 保留为备用入口
+（登录框下方「用管理员令牌进入」），账号系统出问题时用它应急。
+
+账号管理脚本在本地跑，先在 `.env.local`（不进仓库）里放数据库私钥：
+`AEC_DATA_URL` 和 `AEC_DATA_SECRET_KEY`，在控制台 → 存储 → PostgreSQL → `aiexpclub_data` → 凭证 里复制。
+
+```powershell
+npm run admin:create  <用户名>   # 新建账号，提示输入密码（至少 10 位）
+npm run admin:reset   <用户名>   # 忘记密码时重置
+npm run admin:list                # 列出所有账号
+npm run admin:disable <用户名>   # 停用（离职 / 不再需要）
+npm run admin:enable  <用户名>   # 恢复
+```
+
+密码只存 scrypt 哈希，脚本不保存明文；10 分钟内同一账号错 5 次会被暂时拒绝。
 
 ## 7. 邮箱（可以先跳过）
 

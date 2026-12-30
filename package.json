@@ -23,6 +23,11 @@
     "test": "node scripts/check-architecture.test.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "api:dev": "node --experimental-strip-types scripts/api-dev.mjs",
+    "admin:create": "node scripts/admin-account.mjs create",
+    "admin:reset": "node scripts/admin-account.mjs reset",
+    "admin:disable": "node scripts/admin-account.mjs disable",
+    "admin:enable": "node scripts/admin-account.mjs enable",
+    "admin:list": "node scripts/admin-account.mjs list",
     "astro": "astro"
   },
   "dependencies": {
