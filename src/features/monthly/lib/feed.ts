@@ -66,7 +66,7 @@ function renderItem(issue: MonthlyIssue, base: string): string {
     `      <title>${escapeXml(`${itemLabel(issue)} · ${issue.title}`)}</title>`,
     `      <link>${escapeXml(link)}</link>`,
     `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
-    `      <pubDate>${toRfc822(issue.date)}</pubDate>`,
+    `      <pubDate>${toRfc822(issue.date ?? issue.id)}</pubDate>`,
     `      <category>${escapeXml(issue.kind)}</category>`,
     issue.author ? `      <dc:creator>${escapeXml(issue.author)}</dc:creator>` : null,
     issue.tags?.length
@@ -83,7 +83,8 @@ function renderItem(issue: MonthlyIssue, base: string): string {
 export function buildMonthlyFeed(issues: MonthlyIssue[] = getMonthlyIssues()): string {
   const base = siteConfig.url.replace(/\/$/, '');
   const items = issues.slice(0, MAX_ITEMS);
-  const lastBuildDate = items.length > 0 ? toRfc822(items[0].date) : new Date().toUTCString();
+  const lastBuildDate =
+    items.length > 0 ? toRfc822(items[0].date ?? items[0].id) : new Date().toUTCString();
 
   const channel = [
     '  <channel>',

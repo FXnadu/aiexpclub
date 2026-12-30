@@ -94,6 +94,28 @@ export async function activateMember(id, keyHash) {
   );
 }
 
+/** 只激活账号、不发密钥：新流程里成员用邮箱直接投稿，不再需要 mk_ */
+export async function activateMemberOnly(id) {
+  await run(
+    getClient()
+      .from('members')
+      .update({ status: 'active', activated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id'),
+  );
+}
+
+/** 记录最近一次投稿时间（限流用） */
+export async function touchMemberSubmit(id) {
+  await run(
+    getClient()
+      .from('members')
+      .update({ last_submit_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id'),
+  );
+}
+
 export async function findMemberEmailById(id) {
   const row = await run(getClient().from('members').select('email').eq('id', id).maybeSingle());
   return row?.email ?? '';
@@ -102,7 +124,7 @@ export async function findMemberEmailById(id) {
 // ─── 投稿 ───────────────────────────────────────────────────
 export async function getSubmissionQuota(memberId) {
   const rows = await rpc('submission_quota', { p_member_id: memberId });
-  return Array.isArray(rows) ? (rows[0] ?? { daily: 0, pending: 0 }) : rows;
+  return Array.isArray(rows) ? (rows[0] ?? { daily: 0, pending: 0, is_active: false }) : rows;
 }
 
 export async function findDuplicateSha(sha256) {
@@ -117,11 +139,29 @@ export async function findDuplicateSha(sha256) {
   );
 }
 
-export async function insertSubmission({ id, memberId, kind, meta, sha256, storageKey }) {
+export async function insertSubmission({
+  id,
+  memberId,
+  kind,
+  meta,
+  sha256,
+  storageKey,
+  packageFormat = 'html',
+  originalName = '',
+}) {
   await run(
     getClient()
       .from('submissions')
-      .insert({ id, member_id: memberId, kind, meta, sha256, storage_key: storageKey })
+      .insert({
+        id,
+        member_id: memberId,
+        kind,
+        meta,
+        sha256,
+        storage_key: storageKey,
+        package_format: packageFormat,
+        original_name: originalName,
+      })
       .select('id'),
   );
 }
@@ -146,7 +186,8 @@ export async function updateSubmissionAfterCheck(id, { meta, sha256, validated }
   await run(getClient().from('submissions').update(patch).eq('id', id).select('id'));
 }
 
-const LIST_COLUMNS = 'id, member_id, kind, meta, status, published_path, reject_reason, created_at';
+const LIST_COLUMNS =
+  'id, member_id, kind, meta, status, published_path, reject_reason, created_at, package_format, original_name';
 
 export async function listSubmissions({ memberId, status, limit = 100 }) {
   let q = getClient()
@@ -175,8 +216,39 @@ export async function findPublishedByIssue(issue, excludeId) {
   return Array.isArray(rows) ? (rows[0] ?? null) : rows;
 }
 
+/** 同一发布路径是否已有别的投稿占用（slug 冲突） */
+export async function findPublishedByPath(publishedPath, excludeId) {
+  const rows = await run(
+    getClient()
+      .from('submissions')
+      .select('id')
+      .eq('published_path', publishedPath)
+      .neq('status', 'rejected')
+      .neq('id', excludeId)
+      .limit(1),
+  );
+  return Array.isArray(rows) ? (rows[0] ?? null) : rows;
+}
+
 export async function findSubmissionForReview(id) {
   return run(getClient().from('submissions').select('*').eq('id', id).maybeSingle());
+}
+
+/** 一次审核：激活成员 + 投稿标记 approved。返回 null 表示投稿状态不允许 */
+export async function approveWithMember(id, reviewer = 'admin') {
+  const rows = await rpc('approve_with_member', { p_submission_id: id, p_reviewer: reviewer });
+  return Array.isArray(rows) ? (rows[0] ?? null) : rows;
+}
+
+/** 管理员替换压缩包：把后台处理好的 zip 重新写入同一个 storage key */
+export async function updateSubmissionPackage(id, { storageKey, sha256, packageFormat }) {
+  await run(
+    getClient()
+      .from('submissions')
+      .update({ storage_key: storageKey, sha256, package_format: packageFormat })
+      .eq('id', id)
+      .select('id'),
+  );
 }
 
 export async function markPublished(id, { path, reviewer = 'admin' }) {

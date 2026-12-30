@@ -9,7 +9,7 @@
  * 约定：所有失败都抛 `ApiError`，调用方统一 `catch` 后展示 `message` 与 `issues`。
  * 服务端契约见 docs/submission-pipeline.md，改动时两边一起改。
  */
-import type { MetaIssue, MonthlyMeta } from '@/shared/content/meta';
+import type { MetaIssue, PostMeta } from '@/shared/content/meta';
 
 /** 长期投稿密钥的本地存储键：清了浏览器就少了「不用等邮件」的能力 */
 const MEMBER_KEY_STORAGE = 'aiexpclub.member-key';
@@ -23,6 +23,7 @@ export interface MemberInfo {
   id: string;
   name: string;
   email: string;
+  status: 'pending' | 'active' | 'left';
 }
 
 export interface MeResult {
@@ -34,13 +35,30 @@ export interface SubmissionRow {
   id: string;
   member_id: string;
   kind: string;
-  meta: MonthlyMeta & { lastIssues?: MetaIssue[] };
+  meta: PostMeta & { lastIssues?: MetaIssue[] };
   status: SubmissionStatus;
   published_path: string | null;
   reject_reason: string | null;
   created_at: string;
+  /** html 单文件 / zip 压缩包 */
+  package_format?: 'html' | 'zip';
+  original_name?: string;
   /** 列表接口附带的短期预览地址（1 小时），可直接给 iframe 用 */
   previewUrl?: string;
+}
+
+export interface SignUploadOptions {
+  /** 投稿类型，与元数据里的 kind 一致 */
+  kind: 'share' | 'project';
+  meta: PostMeta;
+  sha256: string;
+  /** html 单文件 / zip 压缩包（只用于项目） */
+  format?: 'html' | 'zip';
+  /** 未登录时必填：按邮箱找成员，没登记就建一条待审核记录 */
+  email?: string;
+  /** 新成员昵称，只在未登录且邮箱未登记时用 */
+  name?: string;
+  originalName?: string;
 }
 
 export interface SignUploadResult {
@@ -52,17 +70,22 @@ export interface SignUploadResult {
   contentType: string | null;
   expiresAt: string | null;
   local: boolean;
+  /** 本次投稿是否顺带创建了新的成员记录 */
+  newMember?: boolean;
+  /** 当前成员状态：pending 还没通过审核 / active 已通过 */
+  memberStatus?: 'pending' | 'active';
 }
 
 export interface CompleteResult {
   submissionId: string;
-  previewUrl: string;
+  previewUrl: string | null;
   status: string;
+  package?: 'html' | 'zip';
 }
 
 export interface ApproveResult {
   publishedPath: string;
-  commit?: { sha?: string; html_url?: string; message?: string };
+  commit?: string;
 }
 
 /** 待发邮件：没有发信机时，管理员从这里把链接人工发出去 */
@@ -223,6 +246,15 @@ export async function fetchMe(): Promise<MeResult> {
   return request<MeResult>('/api/me');
 }
 
+/** 投稿页用它判断邮箱是否已登记、账号是否已通过 */
+export async function lookupMember(email: string): Promise<{ status: 'none' | 'pending' | 'active'; name?: string }> {
+  return request<{ status: 'none' | 'pending' | 'active'; name?: string }>('/api/members/lookup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+}
+
 /** 给已登记成员发登录链接（服务端对未登记邮箱也返回同样结果，避免被用来探测成员） */
 export async function requestLoginLink(email: string): Promise<SimpleOk> {
   return request<SimpleOk>('/api/session', {
@@ -248,18 +280,18 @@ export async function logout(): Promise<void> {
 
 // ─── 投稿 ───────────────────────────────────────────────────
 
-export async function signUpload(meta: MonthlyMeta, sha256: string): Promise<SignUploadResult> {
+export async function signUpload(options: SignUploadOptions): Promise<SignUploadResult> {
   return request<SignUploadResult>('/api/uploads/sign', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'monthly', meta, sha256 }),
+    body: JSON.stringify(options),
   });
 }
 
 /** 预签名直传：地址与 Content-Type 都来自 `signUpload` 的返回值，必须原样带上 */
 export async function putToBlob(
   url: string,
-  file: File,
+  file: Blob,
   contentType: string,
   signal?: AbortSignal,
 ): Promise<void> {
@@ -281,9 +313,9 @@ export async function putToBlob(
 }
 
 /** 预签名不可用时的兜底：把文件塞进 multipart 交给函数写入 Blob（≤6MB body 上限） */
-export async function completeWithForm(id: string, file: File): Promise<CompleteResult> {
+export async function completeWithForm(id: string, file: Blob, filename = 'page.html'): Promise<CompleteResult> {
   const form = new FormData();
-  form.set('file', file, file.name || 'monthly.html');
+  form.set('file', file, filename);
   return request<CompleteResult>(`/api/uploads/${id}/complete`, { method: 'POST', body: form });
 }
 
@@ -296,9 +328,33 @@ export async function completeWithJson(id: string, html: string): Promise<Comple
   });
 }
 
+/** 本地开发：zip 走 base64 交给函数落盘 */
+export async function completeWithZipJson(id: string, zip: Blob): Promise<CompleteResult> {
+  const bytes = new Uint8Array(await zip.arrayBuffer());
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return request<CompleteResult>(`/api/uploads/${id}/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ zipBase64: btoa(binary) }),
+  });
+}
+
 /** 上传完成后服务端已经读过文件，这里只是「我已传完，请校验」 */
 export async function completeUpload(id: string): Promise<CompleteResult> {
   return request<CompleteResult>(`/api/uploads/${id}/complete`, { method: 'POST' });
+}
+
+/** 管理员下载原始压缩包 */
+export function adminPackageUrl(id: string): string {
+  return `/api/admin/submissions/${id}/package`;
+}
+
+/** 管理员上传处理后的压缩包，替换原文件 */
+export async function adminReplacePackage(token: string, id: string, zip: File): Promise<void> {
+  const form = new FormData();
+  form.set('file', zip, zip.name || 'package.zip');
+  await request<SimpleOk>(`/api/admin/submissions/${id}/replace`, { method: 'POST', token, body: form });
 }
 
 // ─── 查询 ───────────────────────────────────────────────────
@@ -321,10 +377,11 @@ export async function adminListSubmissions(
 }
 
 export async function adminApprove(token: string, id: string): Promise<ApproveResult> {
-  return request<ApproveResult>(`/api/admin/submissions/${id}/approve`, {
-    method: 'POST',
-    token,
-  });
+  const result = await request<{ publishedPath: string; commit: string }>(
+    `/api/admin/submissions/${id}/approve`,
+    { method: 'POST', token },
+  );
+  return { publishedPath: result.publishedPath, commit: result.commit };
 }
 
 export async function adminReject(token: string, id: string, reason: string): Promise<void> {
@@ -368,9 +425,12 @@ export async function fetchPreviewHtml(id: string, token = ''): Promise<string> 
 }
 
 /** 文件指纹：服务端用它拦重复投稿。非安全上下文（http）下 crypto.subtle 不可用，返回空串跳过 */
-export async function sha256Hex(text: string): Promise<string> {
+export async function sha256Hex(data: string | ArrayBuffer): Promise<string> {
   try {
-    const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    const buffer = await crypto.subtle.digest(
+      'SHA-256',
+      typeof data === 'string' ? new TextEncoder().encode(data) : data,
+    );
     return Array.from(new Uint8Array(buffer))
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('');

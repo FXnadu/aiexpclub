@@ -32,6 +32,15 @@ export function pendingKey(id, date = new Date()) {
   return `pending/${day}/${id}/page.html`;
 }
 
+/** 压缩包的 Key：与 HTML 分开，方便后台按后缀识别 */
+export function pendingZipKey(id, date = new Date()) {
+  const day = new Date(date).toISOString().slice(0, 10);
+  return `pending/${day}/${id}/package.zip`;
+}
+
+export const ZIP_CONTENT_TYPE = 'application/zip';
+export const BINARY_CONTENT_TYPE = 'application/octet-stream';
+
 const localRoot = () => env('LOCAL_BLOB_DIR');
 
 function localPath(key) {
@@ -59,6 +68,28 @@ export async function getText(key) {
     }
   }
   return (await edgeStore()).get(key, { type: 'text', consistency: 'strong' });
+}
+
+export async function getBinary(key) {
+  if (isLocalBlob()) {
+    try {
+      return await fs.readFile(localPath(key));
+    } catch {
+      return null;
+    }
+  }
+  return (await edgeStore()).get(key, { type: 'arrayBuffer', consistency: 'strong' });
+}
+
+/** 二进制写入（压缩包）。本地落盘；线上 Blob 的 set 接受 ArrayBuffer / Buffer */
+export async function putBinary(key, data) {
+  if (isLocalBlob()) {
+    const target = localPath(key);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(target, data);
+    return;
+  }
+  await (await edgeStore()).set(key, data, { cacheControl: 'no-store' });
 }
 
 export async function remove(key) {
@@ -99,15 +130,15 @@ export async function listKeys(prefix) {
  * 生成预签名 PUT 地址；本地模式返回 null，前端改走 base64 提交。
  * 返回的 `contentType` 前端必须原样带上，否则上传会 403。
  */
-export async function createUploadUrl(key, expireSeconds = 900) {
+export async function createUploadUrl(key, contentType = HTML_CONTENT_TYPE, expireSeconds = 900) {
   if (isLocalBlob()) return null;
   const result = await (
     await edgeStore()
   ).createUploadUrl(key, {
-    contentType: HTML_CONTENT_TYPE,
+    contentType,
     expireSeconds,
   });
-  return { ...result, contentType: HTML_CONTENT_TYPE };
+  return { ...result, contentType };
 }
 
 /** 诊断用：确认命名空间是否已自动创建。 */

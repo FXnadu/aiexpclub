@@ -89,13 +89,13 @@ export const seoConfig = {
             title: '成员分享',
             path: '/shares/',
             description:
-              '羊毛、好用的工具、别人做的 PPT 与成员自己做的 HTML 页面清单，点开直接用；想分享自己的，一句标题、一个链接就能投稿。',
+              '羊毛、好用的工具、别人做的 PPT 与成员自己做的 HTML 页面清单，点开直接用；想分享自己的，去投稿页交一个 HTML 就行。',
           },
           {
-            title: '提交分享',
-            path: '/shares/submit/',
+            title: '投稿',
+            path: '/submit/',
             description:
-              '提交一条分享的入口：标题、一个 HTML（链接或附件）、分享人，发到 hi@aiexpclub.com，主题前缀「成员分享」。',
+              '成员投稿入口：填邮箱、选文件、提交。支持成员分享（单个 HTML）与成员项目（HTML 或 zip 压缩包），审核通过后自动上线。',
           },
           {
             title: '加入俱乐部',
@@ -148,10 +148,10 @@ export const seoConfig = {
             description: '机器可读的 Skill 清单，列出每个 Skill 的详情页与原始 SKILL.md 地址。',
           },
           {
-            title: '提交作品 Skill',
-            path: '/skills/aiexpclub-submit-project/',
+            title: '投稿 Skill',
+            path: '/skills/aiexpclub-post/',
             description:
-              '当用户要提交作品到 AIExpClub 时使用；生成单文件 HTML 作品介绍页，确认后发到 hi@aiexpclub.com（项目通道尚未开放直传）。',
+              '当用户要给 AIExpClub 投稿时使用：生成符合站内规范的 HTML（成员分享或成员项目，含元数据块），可打包成 zip；确认后引导到投稿页提交。',
           },
           {
             title: '问题反馈 Skill',

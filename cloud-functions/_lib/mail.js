@@ -41,16 +41,17 @@ export function loginMail({ name, url }) {
   };
 }
 
+const KIND_TEXT = { monthly: '月报', share: '分享', project: '项目' };
+
 export function receiptOkMail({ meta, url, id }) {
+  const kindText = KIND_TEXT[meta.kind] ?? '投稿';
   return {
     subject: `【AIExpClub】已收到：${meta.title}`,
     body:
-      `已收到你的投稿，格式校验通过，进入待审队列。\n\n` +
+      `已收到你的${kindText}投稿，格式校验通过，进入待审队列。\n\n` +
       `标题：${meta.title}\n` +
-      `期号：${meta.issue}\n` +
       `编号：${id}\n\n` +
-      `预览（确认无误后回复本邮件或在后台放行）：\n${url}\n\n` +
-      `预览地址 7 天内有效。` +
+      (url ? `预览（确认无误后回复本邮件或在后台放行）：\n${url}\n\n预览地址 7 天内有效。\n` : '') +
       footer(),
   };
 }
@@ -64,20 +65,20 @@ export function receiptFailMail({ issues, id }) {
       `${lines}\n\n` +
       `编号：${id}\n` +
       `改完重新提交即可，编号不变。\n\n` +
-      `字段规范见 ${siteUrl()}/skills/aiexpclub-monthly-report/` +
+      `字段规范见 ${siteUrl()}/skills/aiexpclub-post/` +
       footer(),
   };
 }
 
 export function publishedMail({ meta, url }) {
+  const kindText = KIND_TEXT[meta.kind] ?? '投稿';
   return {
     subject: `【AIExpClub】已发布：${meta.title}`,
     body:
-      `你的这一期已经发布上线：\n\n` +
+      `你的${kindText}已经发布上线：\n\n` +
       `${url}\n\n` +
       `标题：${meta.title}\n` +
-      `期号：${meta.issue}\n` +
-      `发布日：${meta.date}` +
+      (meta.kind === 'monthly' ? `期号：${meta.issue}\n发布日：${meta.date}\n` : '') +
       footer(),
   };
 }
@@ -86,7 +87,7 @@ export function rejectedMail({ reason, id }) {
   return {
     subject: '【AIExpClub】投稿未通过审核',
     body:
-      `这一期没有通过审核。\n\n` +
+      `这一份投稿没有通过审核。\n\n` +
       `原因：${reason || '未说明'}\n` +
       `编号：${id}\n\n` +
       `改完可以重新提交，编号不变。` +

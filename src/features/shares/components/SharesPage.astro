@@ -1,10 +1,12 @@
 ---
 /**
  * 成员分享页面：收录成员自己做的 HTML 页面、工具与素材。
- * 列表数据在 ../lib/shares.ts，页面只负责排版；没有数据时显示空状态与投稿入口。
+ * 列表在构建时扫 public/shares/ 生成（../lib/shares.ts），页面只负责排版；没有数据时显示空状态与投稿入口。
  */
 import Container from '@/shared/ui/Container.astro';
-import { shares } from '../lib/shares';
+import { getShares } from '../lib/shares';
+
+const shares = getShares();
 ---
 
 <div class="shares-page">
@@ -15,7 +17,7 @@ import { shares } from '../lib/shares';
         羊毛、好用的工具、别人做的 PPT、成员自己做的 HTML
         页面，都放这里，点开直接用。分享不用写介绍，一句标题说清为什么值得点开就行。
       </p>
-      <a class="shares-cta" href="/shares/submit/">
+      <a class="shares-cta" href="/submit/?kind=share">
         上传我的分享
       </a>
     </header>

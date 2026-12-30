@@ -4,4 +4,4 @@
  */
 export { default as MonthlyPage } from './components/MonthlyPage.astro';
 export { buildMonthlyFeed } from './lib/feed';
-export { getMonthlyIssues, type MonthlyIssue, type MonthlyKind } from './lib/monthly';
+export { getMonthlyIssues, type MonthlyIssue } from './lib/monthly';

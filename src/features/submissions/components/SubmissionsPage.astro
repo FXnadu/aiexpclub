@@ -34,9 +34,9 @@ import Container from '@/shared/ui/Container.astro';
     </div>
 
     <div class="guest" id="guest" hidden>
-      <p>没看到登录状态。从登录邮件点回来，或者在投稿页粘一次投稿密钥。</p>
+      <p>没看到登录状态。去投稿页填邮箱就能投稿，或者在投稿页粘一次投稿密钥。</p>
       <a class="btn btn-sm" href="/submit/">
-        去投稿页登录
+        去投稿页
       </a>
     </div>
 
@@ -51,6 +51,7 @@ import Container from '@/shared/ui/Container.astro';
 <script>
   import { ApiError, fetchMe, listSubmissions } from '@/shared/lib/submit-api';
   import type { SubmissionRow, SubmissionStatus } from '@/shared/lib/submit-api';
+  import { KIND_LABEL } from '@/shared/content/meta';
 
   const STATUS_LABEL: Record<SubmissionStatus, string> = {
     pending: '待上传完成',
@@ -90,7 +91,8 @@ import Container from '@/shared/ui/Container.astro';
 
   function renderRow(row: SubmissionRow): string {
     const meta = row.meta ?? {};
-    const issue = meta.issue ? `第 ${escapeHtml(meta.issue)} 期` : '未命名';
+    const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'share'] ?? '投稿';
+    const zipTag = row.package_format === 'zip' ? ' · 压缩包' : '';
     const title = meta.title ? escapeHtml(meta.title) : '（缺标题）';
     const summary = meta.summary ? `<p class="summary">${escapeHtml(meta.summary)}</p>` : '';
     const reason = row.reject_reason
@@ -110,7 +112,7 @@ import Container from '@/shared/ui/Container.astro';
         <span class="status" data-status="${escapeHtml(row.status)}">${escapeHtml(
           STATUS_LABEL[row.status] ?? row.status,
         )}</span>
-        <span class="issue">${issue}</span>
+        <span class="issue">${escapeHtml(kindText)}${zipTag}</span>
         <span class="time">${escapeHtml(formatTime(row.created_at))}</span>
       </div>
       <p class="title">${title}</p>

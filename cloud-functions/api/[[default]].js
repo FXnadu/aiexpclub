@@ -13,18 +13,26 @@ import { createHash } from 'node:crypto';
 
 import {
   charLength,
-  monthlyFileName,
-  validateMonthlyDocument,
-  validateMonthlyMeta,
+  KIND_LABEL,
+  MEMBER_KINDS,
+  META_LIMITS,
+  publishPathOf,
+  slugify,
+  validatePostDocument,
+  validatePostMeta,
 } from '../../src/shared/content/meta.ts';
 import {
   createUploadUrl,
+  getBinary,
   getText,
   listKeys,
   listStores,
   pendingKey,
+  pendingZipKey,
+  putBinary,
   putText,
   remove,
+  ZIP_CONTENT_TYPE,
 } from '../_lib/blob.js';
 import {
   abandonSubmissions,
@@ -33,6 +41,7 @@ import {
   adminLoginCount,
   adminLoginFailed,
   adminLoginUserCount,
+  approveWithMember,
   claimOutbox,
   DB_SECRET_KEY_KEY,
   DB_URL_KEY,
@@ -43,6 +52,7 @@ import {
   findMemberById,
   findMemberEmailById,
   findPublishedByIssue,
+  findPublishedByPath,
   findStaleSubmissions,
   findSubmissionForReview,
   findSubmissionOwnedBy,
@@ -59,11 +69,13 @@ import {
   outboxSent,
   rejectSubmission,
   touchAdminLogin,
+  touchMemberSubmit,
   updateMemberName,
   updateSubmissionAfterCheck,
+  updateSubmissionPackage,
 } from '../_lib/db.js';
 import { env, isLocalBlob, optional, primeEnv, siteUrl } from '../_lib/env.js';
-import { commitFile } from '../_lib/github.js';
+import { commitFile, commitFiles } from '../_lib/github.js';
 import {
   bearer,
   buildCookie,
@@ -116,9 +128,11 @@ const REQUIRED_ENV = [
   'GITHUB_TOKEN',
 ];
 
-/** 每人每天最多提交几份、同时最多几份待审 */
+/** 已通过成员：每人每天最多提交几份、同时最多几份待审 */
 const DAILY_QUOTA = 5;
 const PENDING_QUOTA = 3;
+/** 未通过成员：待审队列里只允许 1 份，通过后恢复正常额度 */
+const PENDING_QUOTA_PENDING_MEMBER = 1;
 
 /** 管理员账号登录：会话 7 天；10 分钟内失败 5 次锁定 */
 const ADMIN_SESSION_MAX_AGE = 7 * 24 * 3600;
@@ -353,27 +367,96 @@ async function handleMe(actor) {
       id: actor.member.id,
       name: actor.member.name,
       email: actor.member.email,
+      status: actor.member.status,
     },
   });
 }
 
+/**
+ * 投稿页查邮箱状态：none 未登记 / pending 已登记未通过 / active 已通过。
+ * 不返回任何隐私字段，也不暴露成员是否存在以外的信息。
+ */
+async function handleLookupMember(request) {
+  const body = await readJson(request);
+  const email = normalizeEmail(body?.email);
+  if (!EMAIL_PATTERN.test(email)) return problem(400, '邮箱格式不对');
+
+  const member = await findMemberByEmail(email);
+  if (!member) return json({ ok: true, status: 'none' });
+  return json({
+    ok: true,
+    status: member.status === 'active' ? 'active' : 'pending',
+    name: member.name,
+  });
+}
+
 // ─── 投稿：申请上传 → 完成校验 ─────────────────────────────
+/**
+ * 新流程：填邮箱直接投稿，申请与投稿一次完成。
+ *
+ * 身份解析顺序：
+ * 1. 已登录（cookie / mk_）→ 直接用当前成员
+ * 2. body 里带了 email → 按邮箱找成员；没登记就建一条 pending 记录（昵称用 body.name 或邮箱前缀）
+ * 3. 都没有 → 401
+ *
+ * 配额：未通过成员待审队列里只允许 1 份；已通过成员 24h 5 份、待审 3 份。
+ */
 async function handleSignUpload(request, actor) {
   const body = await readJson(request);
-  const kind = String(body?.kind ?? 'monthly');
-  if (kind !== 'monthly') {
-    return problem(400, '目前只支持「社群月报」，成员项目与分享的通道还在做');
+
+  // 成员可投的类型；monthly 只给管理员
+  const kind = String(body?.kind ?? '');
+  if (!MEMBER_KINDS.includes(kind)) {
+    return problem(400, '目前只支持「成员分享」和「成员项目」投稿');
   }
 
-  const metaResult = validateMonthlyMeta(body?.meta);
+  const format = body?.format === 'zip' ? 'zip' : 'html';
+  const metaResult = validatePostMeta(body?.meta);
   if (!metaResult.ok) return problem(422, '元数据不合格', { issues: metaResult.issues });
   const meta = metaResult.value;
+  if (meta.kind !== kind) return problem(422, `元数据里的 kind（${meta.kind}）与请求不一致`);
+  if (format === 'zip' && kind !== 'project') {
+    return problem(422, '压缩包只用于「成员项目」；分享请上传单个 HTML');
+  }
 
-  const quota = await getSubmissionQuota(actor.member.id);
+  let member = actor?.member ?? null;
+  let isNewMember = false;
+
+  if (!member) {
+    const email = normalizeEmail(body?.email);
+    if (!EMAIL_PATTERN.test(email)) return problem(401, '请先填邮箱，或登录后再投稿');
+
+    member = await findMemberByEmail(email);
+    if (!member) {
+      // 没登记过：先建一条待审核记录，管理员通过投稿时顺手把账号也通过
+      const name =
+        String(body?.name ?? '')
+          .trim()
+          .slice(0, 24) || email.split('@')[0];
+      const memberId = randomId('m');
+      await insertMember({ id: memberId, email, name });
+      member = await findMemberById(memberId);
+      isNewMember = true;
+    } else if (body?.name && body.name.trim() && body.name.trim() !== member.name) {
+      await updateMemberName(member.id, String(body.name).trim().slice(0, 24));
+    }
+  }
+
+  const quota = await getSubmissionQuota(member.id);
   const daily = Number(quota.daily ?? 0);
   const pending = Number(quota.pending ?? 0);
-  if (daily >= DAILY_QUOTA) return problem(429, `24 小时内最多提交 ${DAILY_QUOTA} 份`);
-  if (pending >= PENDING_QUOTA) return problem(429, `待审的已有 ${PENDING_QUOTA} 份，先等审核`);
+  const isActive = Boolean(quota.is_active);
+  const pendingLimit = isActive ? PENDING_QUOTA : PENDING_QUOTA_PENDING_MEMBER;
+
+  if (pending >= pendingLimit) {
+    return problem(
+      429,
+      isActive
+        ? `待审的已有 ${pendingLimit} 份，先等审核`
+        : '账号还没通过审核，先等这一份审核完再投下一份',
+    );
+  }
+  if (isActive && daily >= DAILY_QUOTA) return problem(429, `24 小时内最多提交 ${DAILY_QUOTA} 份`);
 
   const providedSha = String(body?.sha256 ?? '').toLowerCase();
   if (providedSha) {
@@ -382,18 +465,22 @@ async function handleSignUpload(request, actor) {
   }
 
   const id = randomId('s');
-  const storageKey = pendingKey(id);
+  const storageKey = format === 'zip' ? pendingZipKey(id) : pendingKey(id);
 
   await insertSubmission({
     id,
-    memberId: actor.member.id,
+    memberId: member.id,
     kind,
-    meta,
+    meta: { ...meta, name: undefined },
     sha256: providedSha,
     storageKey,
+    packageFormat: format,
+    originalName: String(body?.originalName ?? '').slice(0, 120),
   });
+  await touchMemberSubmit(member.id);
 
-  const signed = await createUploadUrl(storageKey, UPLOAD_TTL);
+  const contentType = format === 'zip' ? ZIP_CONTENT_TYPE : undefined;
+  const signed = await createUploadUrl(storageKey, contentType, UPLOAD_TTL);
 
   return json({
     ok: true,
@@ -405,52 +492,84 @@ async function handleSignUpload(request, actor) {
     expiresAt: signed?.expiresAt ?? null,
     /** 前端必须在拿到地址后 15 分钟内完成 PUT；本地上传时 uploadUrl 为 null */
     local: signed === null,
+    /** 新成员：前端据此提示「申请已一起提交」 */
+    newMember: isNewMember,
+    memberStatus: isActive ? 'active' : 'pending',
   });
 }
 
+/**
+ * 完成上传：读 Blob 里的文件做严格校验。
+ * - html：读文本，`validatePostDocument(strict)`，通过后状态 → validated
+ * - zip：只校验体积与非空，不解压；后台下载/替换，发布时再解压
+ */
 async function handleCompleteUpload(request, actor, id) {
   const submission = await findSubmissionOwnedBy(id, actor.member.id);
   if (!submission) return problem(404, '找不到这份投稿');
-  if (submission.status === 'published') return problem(409, '这一期已经发布了');
+  if (submission.status === 'published') return problem(409, '这一份已经发布了');
 
-  let source = null;
+  const isZip = submission.package_format === 'zip';
+  const storageKey = submission.storage_key;
 
   if (isLocalBlob()) {
-    // 本地没有预签名，前端直接把 HTML 放进 JSON
+    // 本地没有预签名，前端直接把内容放进 JSON
     const body = await readJson(request);
-    if (typeof body?.html === 'string') {
-      source = body.html;
+    if (isZip) {
+      if (typeof body?.zipBase64 === 'string') {
+        await putBinary(storageKey, Buffer.from(body.zipBase64, 'base64'));
+      }
+    } else if (typeof body?.html === 'string') {
+      await putText(storageKey, body.html);
     } else if (typeof body?.htmlBase64 === 'string') {
-      source = Buffer.from(body.htmlBase64, 'base64').toString('utf8');
+      await putText(storageKey, Buffer.from(body.htmlBase64, 'base64').toString('utf8'));
     }
-    if (!source) return problem(400, '缺少 html');
-    await putText(submission.storage_key, source);
   } else {
     const form = await readForm(request);
     const file = form?.get('file');
-    if (file && typeof file === 'object' && 'text' in file) {
-      source = await file.text();
-      await putText(submission.storage_key, source);
+    if (file && typeof file === 'object' && 'arrayBuffer' in file) {
+      if (isZip) {
+        await putBinary(storageKey, Buffer.from(await file.arrayBuffer()));
+      } else {
+        await putText(storageKey, await file.text());
+      }
     }
   }
 
-  const content = source ?? (await getText(submission.storage_key));
-  if (!content) return problem(409, '文件读取失败，请重新上传');
+  if (isZip) {
+    const data = await getBinary(storageKey);
+    if (!data || data.byteLength === 0) return problem(409, '压缩包读取失败，请重新上传');
+    const bytes = data.byteLength;
+    if (bytes > META_LIMITS.maxZipBytes) {
+      return problem(
+        422,
+        `压缩包 ${(bytes / 1024 / 1024).toFixed(1)}MB，超过上限 ${META_LIMITS.maxZipBytes / 1024 / 1024}MB`,
+      );
+    }
+    const digest = sha256(Buffer.from(data));
+    await updateSubmissionAfterCheck(id, {
+      meta: submission.meta,
+      sha256: digest,
+      validated: true,
+    });
+    return json({
+      ok: true,
+      submissionId: id,
+      previewUrl: null,
+      status: 'validated',
+      package: 'zip',
+    });
+  }
 
+  const content = (await getText(storageKey)) ?? '';
   const bytes = new TextEncoder().encode(content).length;
   const digest = sha256(content);
-  const checked = validateMonthlyDocument(content, { strict: true, bytes });
+  const checked = validatePostDocument(content, { strict: true, bytes });
 
   if (!checked.ok) {
     await updateSubmissionAfterCheck(id, {
       meta: { ...submission.meta, lastIssues: checked.issues },
       sha256: digest,
       validated: false,
-    });
-    await enqueue(null, {
-      dedupeKey: `receipt:${id}:fail`,
-      to: actor.member.email,
-      ...receiptFailMail({ issues: checked.issues, id }),
     });
     return problem(422, '文件不符合约定', { issues: checked.issues, submissionId: id });
   }
@@ -468,7 +587,7 @@ async function handleCompleteUpload(request, actor, id) {
     ...receiptOkMail({ meta: checked.value, url: previewUrl, id }),
   });
 
-  return json({ ok: true, submissionId: id, previewUrl, status: 'validated' });
+  return json({ ok: true, submissionId: id, previewUrl, status: 'validated', package: 'html' });
 }
 
 // ─── 查询 ───────────────────────────────────────────────────
@@ -577,43 +696,132 @@ async function handleCleanup(request) {
 }
 
 // ─── 后台：审核发布 ─────────────────────────────────────────
+/**
+ * 解压 zip 并整理成仓库文件列表（fflate 纯 JS，Node Functions 可用）。
+ * 规则：
+ * - 只认常规文件，跳过目录项与 __MACOSX / .DS_Store
+ * - 拒绝路径穿越（..）与绝对路径
+ * - 找到入口 HTML：优先根目录下的 index.html，否则根目录第一个 .html，否则第一个 .html
+ * - 入口改名为 index.html 放到目标目录，其余文件保持相对结构
+ */
+async function unzipToFiles(zipBuffer, targetDir) {
+  const { unzipSync } = await import('fflate');
+  const entries = unzipSync(new Uint8Array(zipBuffer));
+
+  const files = [];
+  const entryCandidates = [];
+  for (const [name, data] of Object.entries(entries)) {
+    if (name.endsWith('/')) continue;
+    const base = name.split('/').pop();
+    if (!base || name.includes('__MACOSX') || base === '.DS_Store') continue;
+    if (name.includes('..') || name.startsWith('/')) {
+      throw new Error(`压缩包里有非法路径：${name}`);
+    }
+    if (data.byteLength > META_LIMITS.maxEntryBytes) {
+      throw new Error(`压缩包里的 ${name} 超过 ${META_LIMITS.maxEntryBytes / 1024 / 1024}MB`);
+    }
+    files.push({ name, data: Buffer.from(data) });
+    if (name.toLowerCase().endsWith('.html')) entryCandidates.push(name);
+  }
+  if (files.length === 0) throw new Error('压缩包是空的');
+  if (files.length > META_LIMITS.maxEntries) {
+    throw new Error(`压缩包里有 ${files.length} 个文件，超过上限 ${META_LIMITS.maxEntries}`);
+  }
+
+  const depth = (name) => name.split('/').length;
+  entryCandidates.sort((a, b) => {
+    if (a === 'index.html') return -1;
+    if (b === 'index.html') return 1;
+    return depth(a) - depth(b) || a.localeCompare(b);
+  });
+  const entry = entryCandidates[0];
+  if (!entry) throw new Error('压缩包里没有 .html 入口文件');
+
+  const entryDir = entry.includes('/') ? entry.slice(0, entry.lastIndexOf('/') + 1) : '';
+  const out = [];
+  for (const file of files) {
+    const relative = file.name.startsWith(entryDir) ? file.name.slice(entryDir.length) : file.name;
+    if (!relative) continue;
+    const repoPath =
+      relative === entry.slice(entryDir.length)
+        ? `${targetDir}/index.html`
+        : `${targetDir}/${relative}`;
+    out.push({ path: repoPath, content: file.data });
+  }
+  return {
+    files: out,
+    entryHtml: files.find((file) => file.name === entry)?.data.toString('utf8'),
+  };
+}
+
 async function handleApprove(request, id) {
   const submission = await findSubmissionForReview(id);
   if (!submission) return problem(404, '找不到这份投稿');
-  if (!['validated', 'rejected'].includes(submission.status)) {
+  if (!['validated', 'rejected', 'approved'].includes(submission.status)) {
     return problem(409, `当前状态是 ${submission.status}，不能发布`);
   }
 
   const meta = submission.meta;
-  if (!meta?.issue) return problem(409, '这份投稿没有期号，无法发布');
+  if (!meta?.kind || !meta?.title) return problem(409, '这份投稿没有元数据，无法发布');
+  if (!meta.slug) meta.slug = slugify(meta.title);
 
-  const fileName = monthlyFileName(meta.issue);
-  const clash = await findPublishedByIssue(meta.issue, id);
-  if (clash) {
-    return problem(409, `第 ${meta.issue} 期已经发布过（${clash.id}），请先处理重复期号`);
+  const target = publishPathOf(meta);
+
+  // 月报：期号不能撞
+  if (meta.kind === 'monthly' && meta.issue) {
+    const clash = await findPublishedByIssue(meta.issue, id);
+    if (clash)
+      return problem(409, `第 ${meta.issue} 期已经发布过（${clash.id}），请先处理重复期号`);
   }
 
-  const content = await getText(submission.storage_key);
-  if (!content) return problem(409, '文件读不到，重新上传后再发布');
+  // 分享 / 项目：slug 不能与已发布的路径撞
+  if (meta.kind !== 'monthly') {
+    const clash = await findPublishedByPath(target.publicPath, id);
+    if (clash) {
+      return problem(
+        409,
+        `路径 ${target.publicPath} 已被另一份投稿（${clash.id}）占用，请让成员换一个 slug 或标题`,
+      );
+    }
+  }
 
-  const commit = await commitFile({
-    path: `public/monthly/${fileName}`,
-    content,
-    message: `publish(monthly): ${meta.title} (${id})`,
-  });
+  let commit;
+  if (submission.package_format === 'zip') {
+    const data = await getBinary(submission.storage_key);
+    if (!data) return problem(409, '压缩包读不到，重新上传后再发布');
+    let unzipped;
+    try {
+      unzipped = await unzipToFiles(data, target.repoPath.replace(/\/index\.html$/, ''));
+    } catch (error) {
+      return problem(422, String(error.message ?? error));
+    }
+    commit = await commitFiles({
+      files: unzipped.files,
+      message: `publish(${meta.kind}): ${meta.title} (${id})`,
+    });
+  } else {
+    const content = await getText(submission.storage_key);
+    if (!content) return problem(409, '文件读不到，重新上传后再发布');
+    commit = await commitFile({
+      path: target.repoPath,
+      content,
+      message: `publish(${meta.kind}): ${meta.title} (${id})`,
+    });
+  }
 
   const memberEmail = await findMemberEmailById(submission.member_id);
-  const publicPath = `/monthly/${fileName}`;
 
-  await markPublished(id, { path: publicPath });
+  // 一次审核：投稿标记 published，成员顺手激活
+  await markPublished(id, { path: target.publicPath });
+  await approveWithMember(id);
 
   await enqueue(null, {
     dedupeKey: `published:${id}`,
     to: memberEmail,
-    ...publishedMail({ meta, url: `${siteUrl()}${publicPath}` }),
+    ...publishedMail({ meta, url: `${siteUrl()}${target.publicPath}` }),
   });
 
-  return json({ ok: true, publishedPath: publicPath, commit: commit.commit });
+  return json({ ok: true, publishedPath: target.publicPath, commit: commit.commit });
 }
 
 async function handleReject(request, id) {
@@ -631,6 +839,64 @@ async function handleReject(request, id) {
   });
 
   return json({ ok: true, status: 'rejected' });
+}
+
+// ─── 后台：压缩包下载与替换 ─────────────────────────────────
+/** 管理员把原始压缩包下载到本地处理（解压、改文件），再通过 replace 接口传回来 */
+async function handleDownloadPackage(id) {
+  const submission = await getSubmissionById(id);
+  if (!submission) return problem(404, '找不到这份投稿');
+  if (submission.package_format !== 'zip') return problem(400, '这份投稿不是压缩包');
+
+  const data = await getBinary(submission.storage_key);
+  if (!data) return problem(404, '压缩包读不到');
+
+  const name = submission.original_name || `submission-${id}.zip`;
+  return new Response(data, {
+    headers: {
+      'Content-Type': ZIP_CONTENT_TYPE,
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+/**
+ * 管理员上传处理后的压缩包替换原文件。
+ * 支持 multipart（file 字段）或 JSON `{ zipBase64 }`，本地开发走后者。
+ */
+async function handleReplacePackage(request, id) {
+  const submission = await getSubmissionById(id);
+  if (!submission) return problem(404, '找不到这份投稿');
+  if (submission.status === 'published') return problem(409, '这份投稿已发布，不能再替换');
+
+  let data = null;
+  if (isLocalBlob() || (request.headers.get('content-type') ?? '').includes('application/json')) {
+    const body = await readJson(request);
+    if (typeof body?.zipBase64 === 'string') {
+      data = Buffer.from(body.zipBase64, 'base64');
+    }
+  } else {
+    const form = await readForm(request);
+    const file = form?.get('file');
+    if (file && typeof file === 'object' && 'arrayBuffer' in file) {
+      data = Buffer.from(await file.arrayBuffer());
+    }
+  }
+  if (!data || data.byteLength === 0) return problem(400, '缺少压缩包');
+
+  if (data.byteLength > META_LIMITS.maxZipBytes) {
+    return problem(413, `压缩包 ${(data.byteLength / 1024 / 1024).toFixed(1)}MB，超过上限`);
+  }
+
+  await putBinary(submission.storage_key, data);
+  await updateSubmissionPackage(id, {
+    storageKey: submission.storage_key,
+    sha256: sha256(data),
+    packageFormat: 'zip',
+  });
+
+  return json({ ok: true, bytes: data.byteLength });
 }
 
 // ─── 管理员：外发队列（没有发信机时的人工投递）────────────────
@@ -712,6 +978,7 @@ const routes = [
   ['POST', /^\/api\/admin\/login$/, (request) => handleAdminLogin(request)],
   ['POST', /^\/api\/admin\/logout$/, (request) => handleAdminLogout(request)],
   ['GET', /^\/api\/me$/, (_request, actor) => (actor ? handleMe(actor) : problem(401, '未登录'))],
+  ['POST', /^\/api\/members\/lookup$/, (request) => handleLookupMember(request)],
   [
     'POST',
     /^\/api\/uploads\/sign$/,
@@ -754,6 +1021,18 @@ const routes = [
     /^\/api\/admin\/submissions\/([\w-]+)\/reject$/,
     (request, actor, id) =>
       actor?.role === 'admin' ? handleReject(request, id) : problem(403, '需要管理员令牌'),
+  ],
+  [
+    'GET',
+    /^\/api\/admin\/submissions\/([\w-]+)\/package$/,
+    (_request, actor, id) =>
+      actor?.role === 'admin' ? handleDownloadPackage(id) : problem(403, '需要管理员令牌'),
+  ],
+  [
+    'POST',
+    /^\/api\/admin\/submissions\/([\w-]+)\/replace$/,
+    (request, actor, id) =>
+      actor?.role === 'admin' ? handleReplacePackage(request, id) : problem(403, '需要管理员令牌'),
   ],
   [
     'GET',

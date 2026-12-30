@@ -39,6 +39,7 @@
     "@fontsource/m-plus-rounded-1c": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.3",
+    "fflate": "^0.8.4",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

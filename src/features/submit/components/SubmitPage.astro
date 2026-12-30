@@ -1,24 +1,21 @@
 ---
 /**
- * 投稿页：一次只交一个 HTML，正文与元数据都在文件里。
+ * 投稿页：一个入口，投「成员分享」或「成员项目」。
  *
- * 与旧版最大的差别：不走 `mailto` 附件，也不要求用户重复填一遍元数据。
- * 浏览器里直接把文件跑一遍 `validateMonthlyDocument`（和构建期、服务端同一份规则），
- * 预检通过才允许提交，随后 `sign → 直传 → complete`，结果进审核队列。
+ * 流程：填邮箱 → 选文件 → 页面预检（与服务端同一份规则）→ 提交。
+ * 没登记过的邮箱会自动建一条待审核记录，管理员审核投稿时一起通过账号。
+ * 已登录成员（cookie / mk_）不用再填邮箱。
  *
- * 身份只要邮箱：成员登记 → 激活链接 → 长期投稿密钥；日常用 cookie 会话。
- * 页头页脚由 BaseLayout 提供，颜色字体沿用全站令牌（含深色模式）。
+ * 文件两种：单个 HTML，或 zip 压缩包（只给项目用，可带素材）。
+ * zip 不在浏览器里解压：提交后管理员在后台下载处理，发布时服务端解压。
  */
 import { siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
 
 const contactEmail = siteConfig.contactEmail;
-/** 月报 Skill 原文：src/features/skills/packages/aiexpclub-monthly-report/SKILL.md */
-const specUrl = `${siteConfig.url}/skills/aiexpclub-monthly-report/SKILL.md`;
-const promptText = `读 ${specUrl} ，然后按里面的要求帮我写这一期社群月报的 HTML。`;
-const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
-  siteConfig.subjectPrefix.project,
-)}`;
+/** Skill 原文：src/features/skills/packages/aiexpclub-post/SKILL.md */
+const specUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
+const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「成员分享」的 HTML。`;
 ---
 
 <div class="submit-page">
@@ -26,14 +23,13 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     <header>
       <p class="label">Submit</p>
       <h1 class="hero-title">
-        交一个 HTML，
+        交一个文件，
         <br />
-        <span class="hl">剩下交给流程。</span>
+        <span class="hl">剩下交给审核。</span>
       </h1>
       <p class="hero-desc">
-        投稿不用发邮件附件。选一个
-        HTML，页面上先跑一遍和服务器完全一样的校验，通过就直接进审核队列；
-        每一步的回执都会发到你的邮箱，不用一直盯着这个页面。
+        不用注册、不用等激活邮件。填邮箱、选文件、提交，一步到位；没加入过的邮箱会一起进入申请流程，
+        管理员审核投稿时顺便通过账号。
       </p>
     </header>
 
@@ -47,6 +43,7 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
         <p class="who">
           当前身份：<strong id="whoName"></strong>
           <span class="who-mail" id="whoMail"></span>
+          <span class="who-badge" id="whoBadge"></span>
         </p>
         <div class="row">
           <a class="btn btn-ghost btn-sm" href="/submissions/">
@@ -60,46 +57,38 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
 
       <div class="auth" id="authPanel" hidden>
         <div class="auth-block">
-          <h3>已经是成员</h3>
-          <p class="hint">填登记用的邮箱，给你发一条登录链接，点开就回到这里。</p>
-          <div class="row">
-            <input
-              class="input"
-              id="loginEmail"
-              type="email"
-              placeholder="you@example.com"
-              autocomplete="email"
-            />
-            <button class="btn" id="loginBtn" type="button">
-              发登录链接
-            </button>
-          </div>
-        </div>
-
-        <div class="auth-block">
-          <h3>还不是成员</h3>
+          <h3>用邮箱投稿</h3>
           <p class="hint">
-            昵称 + 邮箱，确认邮件后会拿到一串长期投稿密钥（只显示一次），之后 AI 也能替你投。
+            填你常用的邮箱。加入过的直接投；没加入过的会先记一条申请，和这份投稿一起审核。
           </p>
           <div class="row">
-            <input class="input" id="joinName" type="text" placeholder="昵称" maxlength="24" />
             <input
               class="input"
-              id="joinEmail"
+              id="emailInput"
               type="email"
               placeholder="you@example.com"
               autocomplete="email"
             />
-            <button class="btn" id="joinBtn" type="button">
-              申请加入
+            <button class="btn btn-ghost btn-sm" id="checkEmailBtn" type="button">
+              检查
             </button>
           </div>
+          <div class="row">
+            <input
+              class="input"
+              id="nameInput"
+              type="text"
+              placeholder="昵称（第一次加入时填）"
+              maxlength="24"
+            />
+          </div>
+          <p class="email-state" id="emailState"></p>
         </div>
 
         <details class="key-block">
           <summary>用投稿密钥（给 AI 用）</summary>
           <p class="hint">
-            激活邮件里那串 <code>mk_…</code>。粘进来存好，这个浏览器之后就是登录状态。
+            之前激活邮件里那串 <code>mk_…</code>。粘进来存好，这个浏览器之后就是登录状态。
           </p>
           <div class="row">
             <input
@@ -120,17 +109,19 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     <section class="section" aria-label="文件">
       <h2>2 · 文件</h2>
       <p class="hint">
-        单个 HTML，脚本可以跑（预览与发布都在隔离环境里渲染）。元数据写在
-        <code>&lt;script id="aiexpclub-monthly"&gt;</code> 里，校验规则与构建期同一份。 上限 5MB。
+        <strong>成员分享</strong>：单个 HTML，所有 CSS / JS 内联，图片用 base64，上限 5MB。<br />
+        <strong>成员项目</strong>：单个 HTML，或者一个 zip 压缩包（可带图片、CSS 等素材），上限 20MB。
+        压缩包里的入口文件要放在根目录，文件名 <code>index.html</code>。元数据写法见
+        <a href={specUrl} target="_blank" rel="noopener">投稿规范</a>。
       </p>
 
       <label class="drop" id="drop" for="fileInput">
-        <input class="file" id="fileInput" type="file" accept=".html,text/html" />
+        <input class="file" id="fileInput" type="file" accept=".html,.zip,text/html,application/zip" />
         <span class="drop-title" id="dropTitle">
-          选一个 HTML，或者拖进来
+          选一个 HTML 或 zip，或者拖进来
         </span>
         <span class="drop-sub" id="dropSub">
-          选完之后这里会显示文件名、体积和期号
+          选完之后这里会显示文件名、体积和类型
         </span>
       </label>
 
@@ -167,13 +158,13 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
       <div class="result" id="result" hidden></div>
     </section>
 
-    <section class="section" aria-label="让 AI 写">
-      <h2>让 AI 写这一期</h2>
+    <section class="section" aria-label="让 AI 做">
+      <h2>让 AI 帮你做</h2>
       <div class="ai-card">
         <div class="ai-block">
           <h3>把这句话发给任何 AI</h3>
           <code class="ai-cmd">
-            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我写这一期社群月报的 HTML。
+            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我做一个「成员分享」的 HTML。
           </code>
           <div class="ai-foot">
             <button
@@ -193,29 +184,30 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     </section>
 
     <p class="note">
-      成员项目与分享的通道还在做，暂时还走邮件：<a href={fallbackHref}>{contactEmail}</a>
-      ，主题写明是项目还是分享。
+      月报由管理员发布，不开放成员投稿。其他问题联系：<a href={`mailto:${contactEmail}`}>{contactEmail}</a>
     </p>
   </Container>
 </div>
 
 <script>
-  import type { MonthlyMeta } from '@/shared/content/meta';
-  import { monthlyFileName, validateMonthlyDocument } from '@/shared/content/meta';
+  import type { PostMeta } from '@/shared/content/meta';
+  import { KIND_LABEL, validatePostDocument } from '@/shared/content/meta';
   import {
     ApiError,
     completeUpload,
     completeWithForm,
     completeWithJson,
+    completeWithZipJson,
     fetchMe,
+    lookupMember,
     logout,
     putToBlob,
-    requestJoin,
-    requestLoginLink,
     saveMemberKey,
     sha256Hex,
     signUpload,
   } from '@/shared/lib/submit-api';
+
+  type Member = { id: string; name: string; email: string; status: string };
 
   function pick(id: string): HTMLElement {
     const element = document.getElementById(id);
@@ -241,13 +233,13 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
   const signedIn = pick('signedIn');
   const whoName = pick('whoName');
   const whoMail = pick('whoMail');
+  const whoBadge = pick('whoBadge');
   const authPanel = pick('authPanel');
   const signOutBtn = pick('signOutBtn');
-  const loginEmail = pick('loginEmail') as HTMLInputElement;
-  const loginBtn = pick('loginBtn');
-  const joinName = pick('joinName') as HTMLInputElement;
-  const joinEmail = pick('joinEmail') as HTMLInputElement;
-  const joinBtn = pick('joinBtn');
+  const emailInput = pick('emailInput') as HTMLInputElement;
+  const nameInput = pick('nameInput') as HTMLInputElement;
+  const checkEmailBtn = pick('checkEmailBtn');
+  const emailState = pick('emailState');
   const keyInput = pick('keyInput') as HTMLInputElement;
   const keyBtn = pick('keyBtn');
   const drop = pick('drop');
@@ -262,28 +254,36 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
   const status = pick('status');
   const result = pick('result');
 
-  /** 通过预检的正文与元数据；两者都在通过之后才允许提交 */
-  let pageHtml = '';
-  let pageMeta: MonthlyMeta | null = null;
+  /** 已登录的成员；为 null 时提交要靠邮箱输入框 */
+  let signedInMember: Member | null = null;
+  /** 通过预检的文件与元数据 */
+  let payload: File | null = null;
+  let pageMeta: PostMeta | null = null;
+  let packageFormat: 'html' | 'zip' = 'html';
 
-  function setIdentity(mode: 'loading' | 'member' | 'guest', name = '', mail = ''): void {
+  const ZIP_LIMIT = 20 * 1024 * 1024;
+
+  function setIdentity(mode: 'loading' | 'member' | 'guest', member?: Member): void {
     if (mode === 'loading') {
       identityState.textContent = '正在确认登录状态…';
       return;
     }
-    if (mode === 'member') {
-      identityState.textContent = '已登录，可以提交。';
+    if (mode === 'member' && member) {
+      identityState.textContent = '已登录，可以直接提交。';
       identityState.classList.add('is-ok');
-      whoName.textContent = name;
-      whoMail.textContent = mail ? `（${mail}）` : '';
+      whoName.textContent = member.name;
+      whoMail.textContent = member.email ? `（${member.email}）` : '';
+      whoBadge.textContent = member.status === 'active' ? '已通过' : '待审核';
+      whoBadge.dataset.status = member.status;
       signedIn.hidden = false;
       authPanel.hidden = true;
       return;
     }
-    identityState.textContent = '还没登录：先收一条登录链接，或者花半分钟登记。';
+    identityState.textContent = '还没登录：填下面的邮箱就能投稿。';
     identityState.classList.remove('is-ok');
     signedIn.hidden = true;
     authPanel.hidden = false;
+    signedInMember = null;
   }
 
   async function refreshIdentity(): Promise<void> {
@@ -291,13 +291,19 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     try {
       const me = await fetchMe();
       if (me.role === 'admin') {
-        setIdentity('member', '管理员', '');
+        signedInMember = { id: '', name: '管理员', email: '', status: 'active' };
+        setIdentity('member', signedInMember);
         return;
       }
-      setIdentity('member', me.member?.name ?? '成员', me.member?.email ?? '');
+      if (me.member) {
+        signedInMember = { ...me.member, status: me.member.status ?? 'pending' };
+        setIdentity('member', signedInMember);
+        return;
+      }
     } catch {
-      setIdentity('guest');
+      /* 没登录 */
     }
+    setIdentity('guest');
   }
 
   function setStatus(text: string, tone: 'idle' | 'busy' | 'ok' | 'bad' = 'idle'): void {
@@ -306,7 +312,7 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
   }
 
   function setBusy(busy: boolean): void {
-    submitBtn.disabled = busy || !pageMeta;
+    submitBtn.disabled = busy || !pageMeta || !payload;
     submitBtn.textContent = busy ? '提交中…' : '提交待审';
   }
 
@@ -323,59 +329,106 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
           `<li><span class="field">${escapeHtml(issue.field)}</span>${escapeHtml(issue.message)}</li>`,
       )
       .join('');
-    return `<p class="result-title">有 ${issues.length} 处不符合约定</p><ul class="issues">${items}</ul>`;
+    return `<p class="result-title">有 ${issues.length} 处不符合约定</p><ul class="issues">${items}</li>`;
   }
 
-  /** 预检：与服务端 `validateMonthlyDocument(strict)` 同一份规则 */
-  function inspect(text: string, label: string): void {
-    const bytes = new TextEncoder().encode(text).length;
-    dropTitle.textContent = label;
-    dropSub.textContent = formatBytes(bytes);
+  function publishPathHint(meta: PostMeta): string {
+    if (meta.kind === 'share') return `/shares/${meta.slug || '<slug>'}.html`;
+    if (meta.kind === 'project') return `/projects/${meta.slug || '<slug>'}/`;
+    return '—';
+  }
 
-    const checked = validateMonthlyDocument(text, { strict: true, bytes });
-    checkSection.hidden = false;
-
-    if (!checked.ok) {
-      pageHtml = '';
-      pageMeta = null;
-      check.dataset.tone = 'bad';
-      check.innerHTML = `<p class="check-title">还不能提交</p>${renderIssues(checked.issues)}`;
-      setBusy(false);
-      setStatus('把上面几处改好，另存后再选一次。', 'bad');
-      submitBtn.disabled = true;
-      return;
-    }
-
-    pageHtml = text;
-    pageMeta = checked.value;
-    check.dataset.tone = 'ok';
-    const meta = checked.value;
+  function renderCheckOk(meta: PostMeta, bytes: number, isZip: boolean): void {
     const rows = [
-      ['期号', meta.issue],
-      ['类型', meta.kind],
-      ['发布日', meta.date],
+      ['板块', KIND_LABEL[meta.kind]],
       ['标题', meta.title],
+      ['作者', meta.author ?? '—'],
       ['摘要', `${meta.summary.length} 字`],
-      ['看点', `${meta.highlights?.length ?? 0} 条`],
       ['标签', `${meta.tags?.length ?? 0} 个`],
       ['体积', formatBytes(bytes)],
-      ['发布路径', `/monthly/${monthlyFileName(meta.issue)}`],
+      ['发布路径', isZip ? '/projects/<slug>/' : publishPathHint(meta)],
     ]
       .map(
         ([key, value]) =>
           `<div class="kv"><dt>${escapeHtml(String(key))}</dt><dd>${escapeHtml(String(value))}</dd></div>`,
       )
       .join('');
-    check.innerHTML = `<p class="check-title">预检通过</p><dl class="kv-list">${rows}</dl>`;
-    submitBtn.disabled = false;
+    const zipNote = isZip
+      ? '<p class="zip-note">压缩包不会在浏览器里解压。提交后管理员会下载处理，发布时再解压上线。</p>'
+      : '';
+    check.dataset.tone = 'ok';
+    check.innerHTML = `<p class="check-title">预检通过</p><dl class="kv-list">${rows}</dl>${zipNote}`;
+    setBusy(false);
     setStatus('可以提交了。');
+  }
+
+  /** 预检：与服务端 `validatePostDocument(strict)` 同一份规则 */
+  function inspectHtml(text: string, label: string): void {
+    const bytes = new TextEncoder().encode(text).length;
+    dropTitle.textContent = label;
+    dropSub.textContent = `${formatBytes(bytes)} · HTML`;
+    checkSection.hidden = false;
+
+    const checked = validatePostDocument(text, { strict: true, bytes });
+    if (!checked.ok) {
+      payload = null;
+      pageMeta = null;
+      check.dataset.tone = 'bad';
+      check.innerHTML = `<p class="check-title">还不能提交</p>${renderIssues(checked.issues)}`;
+      setBusy(false);
+      setStatus('把上面几处改好，另存后再选一次。', 'bad');
+      return;
+    }
+
+    payload = new File([text], `${checked.value.slug || 'page'}.html`, { type: 'text/html' });
+    pageMeta = checked.value;
+    packageFormat = 'html';
+    renderCheckOk(checked.value, bytes, false);
+  }
+
+  /**
+   * zip 不在浏览器里解压，元数据由管理员处理时读取。
+   * 这里只用文件名和填写的作者先凑一份占位元数据，让服务端知道是 project。
+   */
+  function inspectZip(file: File): void {
+    dropTitle.textContent = file.name;
+    dropSub.textContent = `${formatBytes(file.size)} · 压缩包`;
+    checkSection.hidden = false;
+
+    if (file.size > ZIP_LIMIT) {
+      payload = null;
+      pageMeta = null;
+      check.dataset.tone = 'bad';
+      check.innerHTML = `<p class="check-title">还不能提交</p><ul class="issues"><li>压缩包 ${formatBytes(file.size)}，超过上限 20MB</li></ul>`;
+      setBusy(false);
+      return;
+    }
+
+    const author = signedInMember?.name || nameInput.value.trim() || '成员';
+    payload = file;
+    pageMeta = {
+      kind: 'project',
+      title: file.name.replace(/\.zip$/i, '').replace(/[-_]+/g, ' ') || '项目',
+      summary: '（压缩包内的 HTML 在管理员处理时读取）',
+      author,
+    };
+    packageFormat = 'zip';
+    renderCheckOk(pageMeta, file.size, true);
+  }
+
+  async function handleFile(file: File): Promise<void> {
+    if (file.name.toLowerCase().endsWith('.zip') || file.type === 'application/zip') {
+      inspectZip(file);
+      return;
+    }
+    inspectHtml(await file.text(), file.name);
   }
 
   async function handleError(error: unknown): Promise<void> {
     if (error instanceof ApiError) {
       if (error.isUnauthorized) {
-        setIdentity('guest');
-        setStatus('登录状态失效了，重新登录或粘一次投稿密钥。', 'bad');
+        await refreshIdentity();
+        setStatus('登录状态失效了，重新填邮箱或粘一次投稿密钥。', 'bad');
         return;
       }
       setStatus(error.message, 'bad');
@@ -394,8 +447,7 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    const text = await file.text();
-    inspect(text, file.name);
+    await handleFile(file);
   });
 
   drop.addEventListener('dragover', (event) => {
@@ -408,8 +460,7 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     drop.classList.remove('is-over');
     const file = event.dataTransfer?.files?.[0];
     if (!file) return;
-    const text = await file.text();
-    inspect(text, file.name);
+    await handleFile(file);
   });
 
   pasteBtn.addEventListener('click', () => {
@@ -418,53 +469,81 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
       setStatus('先粘一段 HTML 进来。', 'bad');
       return;
     }
-    inspect(text, '粘贴的 HTML');
+    inspectHtml(text, '粘贴的 HTML');
   });
 
+  async function resolveIdentity(): Promise<{ email: string; name: string } | null> {
+    const email = signedInMember?.email || emailInput.value.trim();
+    const name = signedInMember?.name || nameInput.value.trim();
+    if (!email) {
+      setStatus('先填一个邮箱。', 'bad');
+      emailInput.focus();
+      return null;
+    }
+    return { email, name };
+  }
+
   submitBtn.addEventListener('click', async () => {
-    if (!pageMeta || !pageHtml) return;
+    if (!pageMeta || !payload) return;
     const meta = pageMeta;
-    const selected = fileInput.files?.[0];
-    // 没有选文件（粘贴进来的）也照常走上传：包一层 File 让两条路径共用同一段逻辑
-    const payload =
-      selected ?? new File([pageHtml], monthlyFileName(meta.issue), { type: 'text/html' });
+    const identity = await resolveIdentity();
+    if (!identity) return;
 
     setBusy(true);
-    showResult('', 'ok');
     result.hidden = true;
 
     try {
       setStatus('① 申请上传地址…', 'busy');
-      // 指纹交给服务端拦重复投稿：同一份内容换个文件名重投会被立刻挡下
-      const signed = await signUpload(meta, await sha256Hex(pageHtml));
+      const digest = await sha256Hex(await payload.arrayBuffer());
+      const signed = await signUpload({
+        kind: meta.kind as 'share' | 'project',
+        meta,
+        sha256: digest,
+        format: packageFormat,
+        email: signedInMember ? undefined : identity.email,
+        name: signedInMember ? undefined : identity.name,
+        originalName: payload.name,
+      });
 
       let completed;
       if (signed.local) {
         setStatus('② 写入本地存储…', 'busy');
-        completed = await completeWithJson(signed.submissionId, pageHtml);
+        completed =
+          packageFormat === 'zip'
+            ? await completeWithZipJson(signed.submissionId, payload)
+            : await completeWithJson(signed.submissionId, await payload.text());
       } else if (signed.uploadUrl) {
         setStatus('② 直传文件…', 'busy');
         try {
-          await putToBlob(signed.uploadUrl, payload, signed.contentType ?? 'text/html');
+          await putToBlob(signed.uploadUrl, payload, signed.contentType ?? 'application/octet-stream');
           setStatus('③ 校验中…', 'busy');
           completed = await completeUpload(signed.submissionId);
         } catch (error) {
           if (error instanceof ApiError && error.isUnauthorized) throw error;
-          // 预签名地址失效 / 跨域被拦：退回函数体上传，5MB 以内都能过
           setStatus('② 直传没成功，改用表单上传…', 'busy');
-          completed = await completeWithForm(signed.submissionId, payload);
+          completed = await completeWithForm(signed.submissionId, payload, payload.name);
         }
       } else {
         setStatus('② 上传文件…', 'busy');
-        completed = await completeWithForm(signed.submissionId, payload);
+        completed = await completeWithForm(signed.submissionId, payload, payload.name);
       }
 
+      const isZip = packageFormat === 'zip';
       setStatus('已进入审核队列。', 'ok');
+      const joinNote = signed.newMember
+        ? '这是你的第一份投稿，账号申请已一起提交；审核通过后账号也随之生效。'
+        : signed.memberStatus === 'pending'
+          ? '账号还在审核中，审核结果会一起通知。'
+          : '';
+      const previewLink = completed.previewUrl
+        ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(completed.previewUrl)}" target="_blank" rel="noopener">打开预览</a>`
+        : '';
       showResult(
-        `<p class="result-title">收下了：第 ${escapeHtml(meta.issue)} 期</p>
-         <p class="result-line">状态 ${escapeHtml(completed.status)}，可以先看一眼渲染效果：</p>
-         <p class="row"><a class="btn btn-ghost btn-sm" href="${escapeHtml(completed.previewUrl)}" target="_blank" rel="noopener">打开预览</a>
-         <a class="btn btn-ghost btn-sm" href="/submissions/">我的投稿</a></p>`,
+        `<p class="result-title">收下了：${escapeHtml(KIND_LABEL[meta.kind])}</p>
+         <p class="result-line">${escapeHtml(meta.title)}</p>
+         ${joinNote ? `<p class="result-line">${escapeHtml(joinNote)}</p>` : ''}
+         ${isZip ? '<p class="result-line">压缩包已收到。管理员会下载处理，发布时再解压上线。</p>' : ''}
+         <p class="row">${previewLink}<a class="btn btn-ghost btn-sm" href="/submissions/">我的投稿</a></p>`,
         'ok',
       );
     } catch (error) {
@@ -474,36 +553,25 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     }
   });
 
-  loginBtn.addEventListener('click', async () => {
-    const email = loginEmail.value.trim();
+  checkEmailBtn.addEventListener('click', async () => {
+    const email = emailInput.value.trim();
     if (!email) {
       setStatus('先填邮箱。', 'bad');
       return;
     }
-    setStatus('发登录链接…', 'busy');
+    setStatus('检查中…', 'busy');
     try {
-      const data = await requestLoginLink(email);
-      setStatus(data.message ?? '如果这个邮箱是成员，登录链接已经发出。', 'ok');
-    } catch (error) {
-      await handleError(error);
-    }
-  });
-
-  joinBtn.addEventListener('click', async () => {
-    const name = joinName.value.trim();
-    const email = joinEmail.value.trim();
-    if (!name || !email) {
-      setStatus('昵称和邮箱都要填。', 'bad');
-      return;
-    }
-    setStatus('提交登记…', 'busy');
-    try {
-      const data = await requestJoin(name, email);
-      setStatus(
-        data.message ??
-          '激活链接已发出，也看一眼垃圾箱。几分钟还没收到，就把邮箱发给管理员，他能直接把链接给你。',
-        'ok',
-      );
+      const lookup = await lookupMember(email);
+      emailState.dataset.tone = lookup.status === 'active' ? 'ok' : 'idle';
+      if (lookup.status === 'active') {
+        emailState.textContent = `已通过审核的成员：${lookup.name || email}。直接投稿即可。`;
+      } else if (lookup.status === 'pending') {
+        emailState.textContent = '账号申请还在审核中，可以直接投一份（一次只能有一份在队列里）。';
+      } else {
+        emailState.textContent = '这个邮箱还没加入过。填一个昵称，提交时会把申请和投稿一起送审。';
+        nameInput.placeholder = '昵称（必填，会显示在署名里）';
+      }
+      setStatus('检查完成。', 'ok');
     } catch (error) {
       await handleError(error);
     }
@@ -519,12 +587,14 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     try {
       const me = await fetchMe();
       if (me.role === 'admin') {
-        setIdentity('member', '管理员', '');
+        signedInMember = { id: '', name: '管理员', email: '', status: 'active' };
+        setIdentity('member', signedInMember);
         setStatus('密钥有效。', 'ok');
         return;
       }
       if (!me.member) throw new Error('empty');
-      setIdentity('member', me.member.name, me.member.email);
+      signedInMember = { ...me.member, status: me.member.status ?? 'pending' };
+      setIdentity('member', signedInMember);
       setStatus('密钥有效，之后这个浏览器就是登录状态。', 'ok');
     } catch {
       saveMemberKey('');
@@ -546,7 +616,6 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // 非安全上下文兜底：选中提示文本让用户自己复制
       const range = document.createRange();
       range.selectNodeContents(copyBtn.parentElement ?? copyBtn);
       const selection = window.getSelection();
@@ -661,6 +730,41 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 12px;
+  }
+
+  .who-badge {
+    margin-left: 8px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 11px;
+  }
+
+  .who-badge[data-status='active'] {
+    background: rgba(43, 182, 115, 0.14);
+    color: var(--green);
+  }
+
+  .email-state {
+    margin: 10px 0 0;
+    min-height: 1.5em;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .email-state[data-tone='ok'] {
+    color: var(--green);
+  }
+
+  .zip-note {
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-left: 2px solid var(--blue);
+    background: var(--blue-soft);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.7;
   }
 
   .auth {

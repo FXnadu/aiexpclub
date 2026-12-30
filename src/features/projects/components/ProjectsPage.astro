@@ -1,11 +1,14 @@
 ---
 /**
  * 成员项目页面：标题、简介、项目列表（暂无数据时显示空状态）。
+ * 列表在构建时扫 public/projects 下每个目录的 index.html 元数据生成（见 ../lib/projects.ts）。
  * 页头与页脚由 BaseLayout 提供，右下角为提交项目悬浮按钮。
  */
 import Container from '@/shared/ui/Container.astro';
-import { projects } from '../lib/projects';
+import { getProjects } from '../lib/projects';
 import SubmitProjectFab from './SubmitProjectFab.astro';
+
+const projects = getProjects();
 ---
 
 <div class="projects-page">
@@ -20,12 +23,12 @@ import SubmitProjectFab from './SubmitProjectFab.astro';
         {projects.map((project) => (
           <li class="project-item">
             <div class="project-body">
-              <h2>{project.href ? <a href={project.href}>{project.title}</a> : project.title}</h2>
+              <h2><a href={project.href}>{project.title}</a></h2>
               <p>{project.summary}</p>
             </div>
             <p class="project-meta">
-              {project.owner && <span>{project.owner}</span>}
-              {project.status && <span class="project-status">{project.status}</span>}
+              {project.author && <span>{project.author}</span>}
+              {project.tags?.map((tag) => <span class="project-status">{tag}</span>)}
             </p>
           </li>
         ))}

@@ -2,8 +2,8 @@
  * 社群月报的期目清单。
  *
  * 站点约定：`public/monthly/` 下的每个 `.html` 就是一期，文件 `<head>` 里必须有一块
- * `<script type="application/json" id="aiexpclub-monthly">` 元数据（规范见
- * `src/features/skills/packages/aiexpclub-monthly-report/SKILL.md`）。
+ * `<script type="application/json" id="aiexpclub-post">` 元数据，且 `kind` 为 `monthly`
+ * （规范见 `src/features/skills/packages/aiexpclub-post/SKILL.md`；月报由管理员发布，不开放成员投稿）。
  * 这里在渲染时扫这个目录、解析元数据，拼成 `/monthly/` 的列表；
  * 缺字段或 JSON 写坏的文件会被跳过并打一条警告，不会让整站构建失败。
  *
@@ -13,12 +13,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { validateMonthlyDocument, type MonthlyKind, type MonthlyMeta } from '@/shared/content/meta';
+import { validatePostDocument, type PostKind, type PostMeta } from '@/shared/content/meta';
 
-export type { MonthlyKind };
+export type { PostKind };
 
-export interface MonthlyIssue extends MonthlyMeta {
-  /** 期号，例如 001；与 MonthlyMeta.issue 相同，保留旧字段名避免调用方改动 */
+export interface MonthlyIssue extends PostMeta {
+  /** 期号，例如 001；与 PostMeta.issue 相同，保留旧字段名避免调用方改动 */
   id: string;
   /** 页面地址，例如 /monthly/monthly-001.html */
   href: string;
@@ -28,17 +28,19 @@ export interface MonthlyIssue extends MonthlyMeta {
 function parseIssue(file: string): MonthlyIssue | null {
   const source = fs.readFileSync(path.join(process.cwd(), 'public', 'monthly', file), 'utf8');
   // 构建期用宽松模式：只认元数据，不因为外部引用或 <h1> 不一致整期消失
-  const result = validateMonthlyDocument(source);
+  const result = validatePostDocument(source);
 
-  if (!result.ok) {
-    const detail = result.issues.map((issue) => `${issue.field}：${issue.message}`).join('；');
+  if (!result.ok || result.value.kind !== 'monthly') {
+    const detail = result.ok
+      ? 'kind 不是 monthly'
+      : result.issues.map((issue) => `${issue.field}：${issue.message}`).join('；');
     console.warn(`monthly: ${file} 元数据不合格，已跳过（${detail}）`);
     return null;
   }
 
   return {
     ...result.value,
-    id: result.value.issue,
+    id: result.value.issue ?? '000',
     href: `/monthly/${file}`,
   };
 }
@@ -63,5 +65,5 @@ export function getMonthlyIssues(): MonthlyIssue[] {
       }
     })
     .filter((issue): issue is MonthlyIssue => issue !== null)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || b.id.localeCompare(a.id));
 }

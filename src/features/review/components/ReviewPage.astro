@@ -125,7 +125,9 @@ import Container from '@/shared/ui/Container.astro';
     adminLogin,
     adminLogout,
     adminMarkOutboxSent,
+    adminPackageUrl,
     adminReject,
+    adminReplacePackage,
     clearAdminToken,
     fetchMe,
     fetchPreviewHtml,
@@ -134,6 +136,7 @@ import Container from '@/shared/ui/Container.astro';
     saveAdminToken,
   } from '@/shared/lib/submit-api';
   import type { OutboxMail, SubmissionRow, SubmissionStatus } from '@/shared/lib/submit-api';
+  import { KIND_LABEL } from '@/shared/content/meta';
 
   const STATUS_LABEL: Record<SubmissionStatus, string> = {
     pending: '待上传完成',
@@ -206,12 +209,15 @@ import Container from '@/shared/ui/Container.astro';
         const meta = row.meta ?? {};
         const time = new Date(row.created_at).toLocaleString('zh-CN', { hour12: false });
         const active = row.id === selectedId ? ' is-active' : '';
+        const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'share'] ?? '投稿';
+        const zipTag = row.package_format === 'zip' ? '<span class="tag-zip">压缩包</span>' : '';
         return `<li class="queue-item${active}" data-id="${escapeHtml(row.id)}">
           <div class="queue-head">
             <span class="badge" data-status="${escapeHtml(row.status)}">${escapeHtml(
               STATUS_LABEL[row.status] ?? row.status,
             )}</span>
-            <span class="issue">${meta.issue ? `第 ${escapeHtml(meta.issue)} 期` : '无期号'}</span>
+            <span class="issue">${escapeHtml(kindText)}</span>
+            ${zipTag}
           </div>
           <p class="queue-title">${meta.title ? escapeHtml(meta.title) : '（缺标题）'}</p>
           <p class="queue-time">${escapeHtml(time)}</p>
@@ -222,16 +228,16 @@ import Container from '@/shared/ui/Container.astro';
 
   function renderDetail(row: SubmissionRow): void {
     const meta = row.meta ?? {};
+    const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'share'] ?? '投稿';
+    const isZip = row.package_format === 'zip';
     const rowsHtml = [
       ['投稿 ID', row.id],
-      ['期号', meta.issue ?? '—'],
-      ['类型', meta.kind ?? '—'],
-      ['发布日', meta.date ?? '—'],
-      ['覆盖区间', meta.period ?? '—'],
+      ['板块', kindText],
+      ['格式', isZip ? `压缩包（${row.original_name || '未命名'}）` : '单个 HTML'],
       ['标题', meta.title ?? '—'],
       ['摘要', meta.summary ?? '—'],
-      ['执笔', meta.author ?? '—'],
-      ['看点', (meta.highlights ?? []).join(' / ') || '—'],
+      ['作者', meta.author ?? '—'],
+      ['slug', meta.slug ?? '（发布时按标题生成）'],
       ['标签', (meta.tags ?? []).join('、') || '—'],
     ]
       .map(
@@ -247,10 +253,23 @@ import Container from '@/shared/ui/Container.astro';
           .join('')}</ul></div>`
       : '';
 
+    const zipTools = isZip
+      ? `<div class="zip-tools">
+           <p class="zip-hint">压缩包不会自动解压。先下载，确认里面的 HTML 与元数据没问题，再发布；需要整理就替换成处理后的 zip。</p>
+           <div class="row">
+             <a class="btn btn-ghost btn-sm" href="${escapeHtml(adminPackageUrl(row.id))}" download>下载压缩包</a>
+             <label class="btn btn-ghost btn-sm upload-label">
+               上传处理后的 zip
+               <input class="file-hidden" type="file" accept=".zip,application/zip" data-action="replace" />
+             </label>
+           </div>
+         </div>`
+      : '';
+
     const actions =
-      row.status === 'validated' || row.status === 'rejected'
+      row.status === 'validated' || row.status === 'rejected' || row.status === 'approved'
         ? `<div class="actions">
-             <button class="btn" type="button" data-action="approve">发布</button>
+             <button class="btn" type="button" data-action="approve">发布（同时通过账号）</button>
              <input class="input" id="reasonInput" type="text" placeholder="驳回理由（会写进邮件）" />
              <button class="btn btn-ghost" type="button" data-action="reject">驳回</button>
            </div>`
@@ -264,24 +283,29 @@ import Container from '@/shared/ui/Container.astro';
       ? `<p class="reason">驳回原因：${escapeHtml(row.reject_reason)}</p>`
       : '';
 
+    const previewBlock = isZip
+      ? '<div class="frame-wrap"><p class="zip-frame-note">压缩包暂不预览，发布后到项目页查看。</p></div>'
+      : '<div class="frame-wrap"><iframe class="preview" title="投稿预览" sandbox="allow-scripts"></iframe></div>';
+
     detail.innerHTML = `
       <div class="detail-head">
         <div>
           <p class="detail-title">${meta.title ? escapeHtml(meta.title) : '（缺标题）'}</p>
-          <p class="detail-sub">${meta.issue ? `第 ${escapeHtml(meta.issue)} 期` : '无期号'} · ${escapeHtml(
+          <p class="detail-sub">${escapeHtml(kindText)} · ${escapeHtml(
             STATUS_LABEL[row.status] ?? row.status,
           )}</p>
         </div>
-        <button class="btn btn-ghost btn-sm" type="button" data-action="reload">重新预览</button>
+        ${isZip ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-action="reload">重新预览</button>'}
       </div>
       <dl class="kv-list">${rowsHtml}</dl>
       ${issuesHtml}
       ${reason}
-      <div class="frame-wrap"><iframe class="preview" title="投稿预览" sandbox="allow-scripts"></iframe></div>
+      ${previewBlock}
+      ${zipTools}
       ${actions}
     `;
 
-    void loadPreview(row.id);
+    if (!isZip) void loadPreview(row.id);
   }
 
   async function loadPreview(id: string): Promise<void> {
@@ -584,12 +608,12 @@ import Container from '@/shared/ui/Container.astro';
     }
 
     if (action === 'approve') {
-      if (!window.confirm('发布这份投稿？会向仓库提交一次 commit，CI 通过后才上线。')) return;
+      if (!window.confirm('发布这份投稿？会向仓库提交一次 commit，CI 通过后才上线；成员账号也会一起通过。')) return;
       setStatus('提交中…');
       try {
         const result = await adminApprove(token, selectedId);
         setStatus(
-          `已提交：${result.publishedPath}，commit ${result.commit?.sha?.slice(0, 7) ?? '—'}`,
+          `已提交：${result.publishedPath}，commit ${result.commit?.slice(0, 7) ?? '—'}`,
           'ok',
         );
         await load();
@@ -615,6 +639,26 @@ import Container from '@/shared/ui/Container.astro';
       } catch (error) {
         setStatus(error instanceof ApiError ? error.message : '驳回失败', 'bad');
       }
+    }
+  });
+
+  // 压缩包替换：label 里包着一个隐藏的 file input，选中后立即上传
+  detail.addEventListener('change', async (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.dataset.action !== 'replace') return;
+    const file = target.files?.[0];
+    if (!file || !selectedId) return;
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      setStatus('只能上传 .zip 文件。', 'bad');
+      return;
+    }
+    setStatus('替换压缩包中…');
+    try {
+      await adminReplacePackage(token, selectedId, file);
+      setStatus('已替换，可以发布了。', 'ok');
+      await load();
+    } catch (error) {
+      setStatus(error instanceof ApiError ? error.message : '替换失败', 'bad');
     }
   });
 
@@ -900,6 +944,59 @@ import Container from '@/shared/ui/Container.astro';
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 11px;
+  }
+
+  .tag-zip {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(240, 160, 60, 0.16);
+    color: #b06a00;
+    font-size: 11px;
+  }
+
+  .zip-tools {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+  }
+
+  .zip-hint {
+    margin: 0 0 10px;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .zip-tools .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .upload-label {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .file-hidden {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .zip-frame-note {
+    margin: 0;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
   }
 
   .queue-title {

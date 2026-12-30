@@ -1,18 +1,58 @@
 /**
  * 成员项目数据源。
- * 目前还没有正式录入的项目，先留空数组；补充数据后成员项目页会自动渲染卡片。
+ *
+ * 站点约定：`public/projects/<slug>/` 下每个目录是一个项目，入口必须是 `index.html`，
+ * 文件 `<head>` 里有 `<script type="application/json" id="aiexpclub-post">` 元数据且
+ * `kind` 为 `project`。项目可以带同目录的素材（图片、CSS、JS），发布时服务端解压整包写入。
+ *
+ * 这里在构建时扫目录、解析元数据生成列表；元数据不合格的目录会被跳过并打警告。
  */
-export interface Project {
-  /** 项目名称 */
-  title: string;
-  /** 一句话简介 */
-  summary: string;
-  /** 发起人 / 参与成员 */
-  owner?: string;
-  /** 状态标签，例如「进行中」「已归档」 */
-  status?: string;
-  /** 项目详情或仓库链接 */
-  href?: string;
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { validatePostDocument, type PostMeta } from '@/shared/content/meta';
+
+export type { PostMeta };
+
+export interface Project extends PostMeta {
+  /** 项目页地址 */
+  href: string;
 }
 
-export const projects: Project[] = [];
+function parseProject(slug: string): Project | null {
+  const entry = path.join(process.cwd(), 'public', 'projects', slug, 'index.html');
+  if (!fs.existsSync(entry)) return null;
+
+  const source = fs.readFileSync(entry, 'utf8');
+  const result = validatePostDocument(source);
+
+  if (!result.ok || result.value.kind !== 'project') {
+    const detail = result.ok
+      ? 'kind 不是 project'
+      : result.issues.map((issue) => `${issue.field}：${issue.message}`).join('；');
+    console.warn(`projects: ${slug} 元数据不合格，已跳过（${detail}）`);
+    return null;
+  }
+
+  return { ...result.value, slug, href: `/projects/${slug}/` };
+}
+
+/** 读出全部项目。目录不存在就返回空数组。 */
+export function getProjects(): Project[] {
+  const dir = path.join(process.cwd(), 'public', 'projects');
+  if (!fs.existsSync(dir)) return [];
+
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => {
+      try {
+        return parseProject(entry.name);
+      } catch (error) {
+        console.warn(`projects: 读取 ${entry.name} 失败，已跳过（${String(error)}）`);
+        return null;
+      }
+    })
+    .filter((project): project is Project => project !== null)
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+}
