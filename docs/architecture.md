@@ -622,6 +622,8 @@ catch-all 函数执行。
 
 静态产物与 `cloud-functions/` 一起交给 EdgeOne Pages（国际版，全球可用区不含中国大陆）。
 国内服务器只做出站：轮询 `mail_outbox` 并用企业邮 SMTP 发信，不接收任何入站邮件。
+没有邮箱服务商时不影响上线：管理员在 `/admin/` 的「待发邮件」里复制链接人工投递，
+`mail_outbox` 就是待投递队列，链路一样闭环。
 配置全部写在 `edgeone.json`，具体操作步骤见 [deploy.md](deploy.md)。
 
 平台有几条硬约束会影响这个目录，改结构时先看这里：

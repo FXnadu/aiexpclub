@@ -6,17 +6,17 @@
 
 ## 0. 开始前：你手上还缺什么
 
-| 项                | 现在的状态                                      | 要做什么                                                                 |
-| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| 域名 DNS          | `aiexpclub.com` 的 NS 已在 `ns1/ns2.teodns.com` | 不用搬 DNS。建好项目后在控制台绑自定义域，A/CNAME 记录自动或手动加上即可 |
-| ICP 备案          | 没有，也不需要                                  | 国际版选「海外加速（不含中国大陆）」，走自定义域就能访问                 |
-| 邮箱 MX           | 空，`hi@aiexpclub.com` 现在收不到信             | 先开通收信（Email Routing 或企业邮），MX + SPF + DKIM + DMARC 四条都要   |
-| GitHub 仓库       | 无 remote、`main` 还没有 commit                 | `git remote add` + 首次提交 + push，见第 2 步                            |
-| PgSQL             | 未开通                                          | 开库、绑到项目、把连接串填进 `DATABASE_URL`，见第 6 步                   |
-| Blob 存储         | 可用（命名空间不用建）                          | 首次调用 `/api/internal/blob` 时自动创建                                 |
-| GitHub PAT        | 没有                                            | fine-grained，只选这个仓库，只给 `Contents: read and write`              |
-| EdgeOne API Token | 没有                                            | 控制台建一个，给 CI 用；建项目的首次部署可以直接用同一个                 |
-| 国内发信机        | 有服务器，脚本还没写                            | 邮件发不出去不影响投稿能否成功，可以先上线再补                           |
+| 项                | 现在的状态                                                   | 要做什么                                                                      |
+| ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 域名 DNS          | `aiexpclub.com` 的 NS 已在 `ns1/ns2.teodns.com`              | 不用搬 DNS。建好项目后在控制台绑自定义域，A/CNAME 记录自动或手动加上即可      |
+| ICP 备案          | 没有，也不需要                                               | 国际版选「海外加速（不含中国大陆）」，走自定义域就能访问                      |
+| 邮箱 MX           | 空，`hi@aiexpclub.com` 现在收不到信                          | **可以先跳过**：激活/登录链接改由 `/admin/` 的「待发邮件」人工转发，见第 7 节 |
+| GitHub 仓库       | 无 remote、`main` 还没有 commit                              | `git remote add` + 首次提交 + push，见第 2 步                                 |
+| PgSQL             | 控制台「存储 → PostgreSQL」建一个，绑到项目，前缀 `AEC_DATA` | 见第 6 步                                                                     |
+| Blob 存储         | 可用（命名空间不用建）                                       | 首次调用 `/api/internal/blob` 时自动创建                                      |
+| GitHub PAT        | 没有                                                         | fine-grained，只选这个仓库，只给 `Contents: read and write`                   |
+| EdgeOne API Token | 没有                                                         | 控制台建一个，给 CI 用；建项目的首次部署可以直接用同一个                      |
+| 国内发信机        | 有服务器，脚本还没写                                         | 邮件发不出去不影响投稿能否成功，可以先上线再补                                |
 
 ## 1. 本地最后一遍
 
@@ -49,6 +49,10 @@ git push -u origin main
 **不要用「导入 Git 仓库」的方式建项目**：那会让平台在每次 push 时自己构建部署，绕过 CI 门禁。
 正确做法是建一个 CLI 部署的项目，之后所有部署都从 Actions 走。
 
+> 项目**已经建好**、而且控制台「项目 → 设置 → Git 管理」里显示挂着仓库时，整节跳过、第 8 节也跳过：
+> 平台会在每次 push 时自己构建上线，CI 的 `deploy` 步骤会因为没配变量自动 skip。
+> 想改成严格门禁再回来走这两节（先「解除关联」，再配 Token）。
+
 ```powershell
 npx --yes edgeone pages deploy -n aiexpclub -a overseas -t <你的 EdgeOne API Token>
 ```
@@ -62,9 +66,14 @@ npx --yes edgeone pages deploy -n aiexpclub -a overseas -t <你的 EdgeOne API T
 
 ## 4. 绑域名
 
-在项目 → 域名管理里加 `aiexpclub.com`（建议再加 `www`，设 301 到主域）。
+在项目 → 域名管理里加 `aiexpclub.com` 和 `www.aiexpclub.com`，两个都绑。
+裸域是 SEO 规范地址（`src/shared/config/site.ts` 的 `url`），www 是实际跑着的主机名；
+两者都能打开后，把裸域 301 到 www（或反过来，二选一，别两个都当主站）。
 DNS 已经在 TeoDNS 上，同一账号下通常一键写入；手动加的话就是 CNAME 到平台给的加速域名。
-绑完就等证书签发，`https://aiexpclub.com` 能打开即成功。
+绑完就等证书签发，`https://www.aiexpclub.com` 能打开且浏览器不报证书错误即成功。
+
+**目前裸域 `aiexpclub.com` 还没有解析**，只有 www 能打开。所以 `SITE_URL` 填 www，
+等裸域解析好、证书签下来之后再考虑是否换回裸域。
 
 大陆访问**项目默认域名**会 401，这是海外加速区的策略，不是配置错误——必须用自定义域。
 
@@ -72,16 +81,15 @@ DNS 已经在 TeoDNS 上，同一账号下通常一键写入；手动加的话�
 
 | 变量             | 怎么来                                                                 |
 | ---------------- | ---------------------------------------------------------------------- |
-| `DATABASE_URL`   | PgSQL 实例的连接串，带 `sslmode=require`；有 pooler 就用 pooler 地址   |
 | `TOKEN_SECRET`   | 随机 32 字节 base64url，签激活/登录/预览令牌用，换了所有人都要重新登录 |
-| `SITE_URL`       | `https://aiexpclub.com`                                                |
+| `SITE_URL`       | `https://www.aiexpclub.com`（填实际能打开的地址，邮件里的链接靠它拼）  |
 | `INTERNAL_TOKEN` | 随机串，只给国内发信机                                                 |
 | `ADMIN_TOKEN`    | 随机串，`/admin/` 页面登录用，别和上面两个复用                         |
-| `GITHUB_REPO`    | `账号/仓库名`                                                          |
+| `GITHUB_REPO`    | `FXnadu/aiexpclub`                                                     |
 | `GITHUB_TOKEN`   | fine-grained PAT，仅此仓库，`Contents: read and write`                 |
 | `GITHUB_BRANCH`  | `main`（可选，默认就是 main）                                          |
-| `BLOB_STORE`     | `aiexpclub`（可选，默认就是这个）                                      |
-| `PG_POOL_MAX`    | `3`（可选；serverless 下连接数要省着用）                               |
+
+数据库的 `AEC_DATA_URL` / `AEC_DATA_SECRET_KEY` **不用手填**，绑定数据库时平台自动注入（见第 6 节）。
 
 生成随机串：
 
@@ -91,45 +99,70 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 
 三个密钥各跑一次，别用同一个值。填完重新部署一次让变量生效。
 
-## 6. 数据库
+## 6. 数据库（EdgeOne 托管 PostgreSQL）
 
-1. 控制台开通 PgSQL 并绑定到本项目，把连接串填进 `DATABASE_URL`。
-2. 建表不用手动跑：`edgeone.json` 里 `integrations.postgres.migrations` 指向 `db/migrations`，
-   生产部署构建成功后平台会按文件名顺序执行 `0001_init.sql`。脚本全是 `create ... if not exists`，
-   跑几次都一样。
-3. 不想等流水线，也可以本地用 `psql` 直接执行 `db/migrations/0001_init.sql`，两者不冲突。
-4. 想确认真的建好了，调 `/api/internal/cleanup`（带内部令牌，只做超时清理，安全）：
+项目用的就是控制台「存储 → PostgreSQL」里的托管库，不需要外部数据库。
+
+1. **建库**：控制台 → 存储 → PostgreSQL → 创建数据库，名称 `aiexpclub_data`，地域选新加坡
+   （函数在新加坡，同区延迟最低；地域建后不可改）。
+2. **绑定到项目**：数据库详情 → 项目绑定 → 选 `aiexpclub` 项目，变量前缀填 `AEC_DATA`，确认。
+   绑定后平台自动注入 `AEC_DATA_URL`、`AEC_DATA_PUBLISHABLE_KEY`、`AEC_DATA_SECRET_KEY`，下次部署生效。
+   （不要填 `VITE_` / `NEXT_PUBLIC_` / `PUBLIC_` 这类前缀，否则私钥会被打进前端。）
+3. **重新部署**：让注入的变量和 `db/migrations` 里的建表脚本一起生效——生产部署构建成功后，
+   平台按文件名顺序执行 `0001_init.sql`（建表）和 `0002_functions.sql`（Data API 用的 SQL 函数）。
+4. **确认连通**（部署后跑）：
 
 ```powershell
 curl.exe -X POST https://aiexpclub.com/api/internal/cleanup `
   -H "x-internal-token: <INTERNAL_TOKEN>"
 ```
 
-返回 `{"ok":true,...}` 说明连接串和表都通；报 `relation "submissions" does not exist` 就是建表没跑。
+返回 `{"ok":true,...}` 说明变量、表、函数都通了；报 `42P01` 就是迁移没执行，用控制台 SQL 编辑器
+手动跑一遍 `db/migrations` 下两个文件。
 
-## 7. 邮箱
+## 7. 邮箱（可以先跳过）
 
 这一层只做两件事：**收申请**、**发通知**。字节一律不走邮件。
+**没配邮箱也能把其他部分全部跑起来**，区别只有一个：链路上的「链接」由你自己递过去。
+
+没有任何收信/发信能力时这么用：
+
+1. 打开 `/admin/`，填 `ADMIN_TOKEN` 进入。
+2. 点「待发邮件」。有人申请入会，这里就会出现一条「激活信」，正文里有链接。
+3. 点「复制链接」，用微信/QQ 发给本人。对方点开就是激活页，页面上给出 `mk_…` 密钥。
+4. 发完点「标记已投递」，这条就从队列里消失。
+5. 成员换了浏览器、丢了密钥，就在这一页填他的邮箱点「生成登录链接」，把新链接发给他。
+
+这一步让激活链接经过你手上，等于**你就是那道审核**：谁能入会由你控制，别在公开群里直接转发。
+
+真正接邮箱时再补这些（不影响前面跑通）：
 
 - **收**：`hi@aiexpclub.com` 必须能收信。用 Email Routing 转发到你的常用邮箱最省事，
   也可以在域名上配企业邮的 MX。配完从外部邮箱发一封测试信确认。
 - **发**：由国内那台机器用企业邮 SMTP 出站（脚本见 submission-pipeline.md 末节）。
   境外函数出站 25 端口常被封，且发往 QQ/163 的到达率靠国内出口才有保障。
+  接上之后，管理员「复制链接」那一步就可以不做了。
 - **四条 DNS 记录**：MX、SPF（`v=spf1 include:... ~all`）、DKIM（服务商给的公钥）、
   DMARC（先 `p=none` 收报告）。缺 DKIM 会被大量判垃圾邮件。
 - 邮件发不出去不影响投稿成功：所有信都先进 `mail_outbox`，发信机失败三次进 `failed`，
   内容仍然在库里，补发即可。
 
-## 8. CI 部署（让发布真的过门禁）
+## 8. CI 部署（可选：只在要「门禁过了才上线」时做）
 
-仓库 → Settings：
+**先看这一条**：如果控制台「项目 → 设置 → Git 管理 → 当前仓库」已经显示你的仓库，
+说明平台自己在 main 上构建部署，`/admin/` 发布的 commit 也会自动上线。
+这种情况下**本节整节可以不做**，`ci.yml` 里的 `deploy` 步骤会因为没配变量自动 skip；
+代价是 CI 红了平台照样部署，门禁变成事后警报。
 
-- Secrets：`EDGEONE_API_TOKEN`
+要做严格门禁时才配这两个（先把项目里的 Git 关联「解除关联」，否则平台仍会自己部署）：
+
+仓库 → Settings → Secrets and variables → Actions：
+
+- Secrets：`EDGEONE_API_TOKEN`（控制台 设置 → Tokens 里创建或复制）
 - Variables：`EDGEONE_PROJECT` = `aiexpclub`
 
 配好后，`main` 上的 push 会先跑 `verify`（架构 / 格式 / 护栏 / 类型 / 构建 / SEO 校验），
-通过后才跑 `deploy` 调 `edgeone pages deploy`。没配这两个值时 `deploy` 自动跳过，
-所以先把它们配好，再开始用 `/admin/` 发布内容。
+通过后才跑 `deploy` 调 `edgeone pages deploy`。
 
 ## 9. 验收清单
 
@@ -150,7 +183,8 @@ curl.exe https://aiexpclub.com/api/internal/blob `
 
 浏览器层（大陆手机 + 微信内置浏览器各走一遍）：
 
-1. `/submit/` 申请入会 → 收到激活信 → 点链接拿到 `mk_` 开头的密钥（只显示一次，存好）。
+1. `/submit/` 申请入会 → 去 `/admin/` 的「待发邮件」复制那条激活链接（配了邮箱就是收信）→
+   打开链接拿到 `mk_` 开头的密钥（只显示一次，存好）。
 2. 选一份 HTML → 预检面板显示期号、类型、标题字数、摘要字数、体积、发布路径，没有红字。
 3. 提交 → `/submissions/` 里状态是「待审核」，能点开预览（预览页独立沙箱，样式正常）。
 4. `/admin/` 用 `ADMIN_TOKEN` 登录 → 通过 → 收到发布信 → 列表里出现新一期 → 直接访问
@@ -160,11 +194,11 @@ curl.exe https://aiexpclub.com/api/internal/blob `
 ## 10. 出问题时
 
 - **部署成功但 `/api/*` 全 404**：函数目录名不对，或 `src/pages/` 里有同名静态路由把它盖住了。
-- **`/api/health` 200 但其他接口 500**：多半是 `DATABASE_URL` 没配对，看函数日志里的报错；
-  也可能是 `integrations.postgres.migrations` 没跑（项目没绑库时它静默跳过）。
+- **`/api/health` 200 但其他接口 500**：先看 `/api/health` 的 `missing` 里有没有 `AEC_DATA_*`——有就是没绑库
+  或绑了没重新部署；再看函数日志，`42P01` 是迁移没跑（用控制台 SQL 编辑器手动执行 `db/migrations`）。
 - **上传 403**：PUT 时带的 `Content-Type` 和签发时不一致，前端要用接口回传的 `contentType` 原样带。
-- **构建日志报 `Could not resolve "pg"`**：在 `edgeone.json` 的 `cloudFunctions.nodejs.externalNodeModules`
-  里加 `"pg"`，让构建器把它整体拷进产物而不是打进来。
+- **构建日志报 `Could not resolve "@edgeone/makers-pg"`**：在 `edgeone.json` 的
+  `cloudFunctions.nodejs.externalNodeModules` 里加 `"@edgeone/makers-pg"`，让构建器把它整体拷进产物。
 - **构建日志报 `Could not resolve ".../meta.ts"`**：把 `src/shared/content/meta.ts` 改名为 `meta.mjs`
   （内容不用动），同步改 `cloud-functions/api/[[default]].js` 与 `src/features/monthly/lib/monthly.ts` 两处 import。
 - **绑域名后大陆打不开**：确认加速区域是海外、用的是自定义域而不是 `*.edgeone.app` 默认域。

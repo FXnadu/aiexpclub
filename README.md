@@ -230,6 +230,8 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 
 - 接口与环境变量清单：[docs/submission-pipeline.md](docs/submission-pipeline.md)
 - 前端三页：`/submit/`（选文件 → 浏览器里预检 → 提交）、`/submissions/`（我的清单）、`/admin/`（审核台）
+- 没有邮箱服务商也能跑：激活与登录链接会进 `mail_outbox`，管理员在 `/admin/` 的「待发邮件」里
+  复制链接人工发出去；接上发信机后这一步可以省掉
 - 元数据规则的唯一来源：`src/shared/content/meta.ts`（构建期扫描、上传接口、浏览器预检共用）
 - 浏览器端 API 客户端：`src/shared/lib/submit-api.ts`
 - 服务端代码：`cloud-functions/`（EdgeOne Pages 的 Node Functions），表结构在 `db/migrations/0001_init.sql`

@@ -52,6 +52,9 @@ import Container from '@/shared/ui/Container.astro';
         <button class="tab" type="button" data-status="">
           全部
         </button>
+        <button class="tab" type="button" data-view="outbox">
+          待发邮件
+        </button>
       </div>
       <button class="btn btn-ghost btn-sm" id="exitBtn" type="button">
         退出
@@ -59,6 +62,25 @@ import Container from '@/shared/ui/Container.astro';
     </div>
 
     <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="outbox-bar" id="outboxBar" hidden>
+      <p class="outbox-hint">
+        没有配邮箱服务商时，这里就是「发信」：复制正文里的链接，用微信或其他方式发给本人即可。
+      </p>
+      <div class="outbox-form">
+        <input
+          class="input"
+          id="loginEmail"
+          type="email"
+          placeholder="成员邮箱，生成一条登录链接"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="btn btn-sm" id="loginBtn" type="button">
+          生成登录链接
+        </button>
+      </div>
+    </div>
 
     <div class="board" id="board" hidden>
       <ul class="queue" id="queue"></ul>
@@ -73,14 +95,17 @@ import Container from '@/shared/ui/Container.astro';
   import {
     ApiError,
     adminApprove,
+    adminListOutbox,
     adminListSubmissions,
+    adminMarkOutboxSent,
     adminReject,
     clearAdminToken,
     fetchPreviewHtml,
     readAdminToken,
+    requestLoginLink,
     saveAdminToken,
   } from '@/shared/lib/submit-api';
-  import type { SubmissionRow, SubmissionStatus } from '@/shared/lib/submit-api';
+  import type { OutboxMail, SubmissionRow, SubmissionStatus } from '@/shared/lib/submit-api';
 
   const STATUS_LABEL: Record<SubmissionStatus, string> = {
     pending: '待上传完成',
@@ -89,6 +114,13 @@ import Container from '@/shared/ui/Container.astro';
     rejected: '已驳回',
     published: '已发布',
     abandoned: '已过期',
+  };
+
+  const MAIL_STATUS_LABEL: Record<OutboxMail['status'], string> = {
+    queued: '待投递',
+    sending: '发送中',
+    sent: '已投递',
+    failed: '发送失败',
   };
 
   function pick(id: string): HTMLElement {
@@ -115,11 +147,18 @@ import Container from '@/shared/ui/Container.astro';
   const board = pick('board');
   const queue = pick('queue');
   const detail = pick('detail');
+  const outboxBar = pick('outboxBar');
+  const loginEmail = pick('loginEmail') as HTMLInputElement;
+  const loginBtn = pick('loginBtn');
 
   let token = readAdminToken();
   let currentStatus: SubmissionStatus | '' = 'validated';
   let rows: SubmissionRow[] = [];
   let selectedId = '';
+  /** 两个视图共用同一个队列与详情区：投稿队列 / 待发邮件 */
+  let view: 'submissions' | 'outbox' = 'submissions';
+  let mails: OutboxMail[] = [];
+  let selectedMailId = 0;
 
   function setStatus(text: string, tone: 'idle' | 'ok' | 'bad' = 'idle'): void {
     statusLine.textContent = text;
@@ -225,6 +264,98 @@ import Container from '@/shared/ui/Container.astro';
     }
   }
 
+  // ─── 待发邮件：人工投递 ──────────────────────────────────
+  function linkIn(body: string): string {
+    return (body.match(/https?:\/\/[^\s<>"'）)]+/) ?? [''])[0];
+  }
+
+  function renderOutboxQueue(): void {
+    if (mails.length === 0) {
+      queue.innerHTML = '<li class="placeholder">没有待发邮件。</li>';
+      return;
+    }
+    queue.innerHTML = mails
+      .map((mail) => {
+        const time = new Date(mail.created_at).toLocaleString('zh-CN', { hour12: false });
+        const active = mail.id === selectedMailId ? ' is-active' : '';
+        return `<li class="queue-item${active}" data-mail-id="${mail.id}">
+          <div class="queue-head">
+            <span class="badge">${escapeHtml(mail.kind)}</span>
+            <span class="issue">#${mail.id}</span>
+          </div>
+          <p class="queue-title">${escapeHtml(mail.subject)}</p>
+          <p class="queue-time">${escapeHtml(mail.to_email)} · ${escapeHtml(time)}</p>
+        </li>`;
+      })
+      .join('');
+  }
+
+  function renderMailDetail(mail: OutboxMail): void {
+    const link = linkIn(mail.body);
+    const linkBlock = link
+      ? `<div class="link-row">
+           <p class="link-label">发给本人的链接</p>
+           <p class="link-value">${escapeHtml(link)}</p>
+           <button class="btn btn-sm" type="button" data-action="copy-link">复制链接</button>
+         </div>`
+      : '';
+    const failed = mail.last_error
+      ? `<p class="reason">上次发送失败：${escapeHtml(mail.last_error)}</p>`
+      : '';
+
+    detail.innerHTML = `
+      <div class="detail-head">
+        <div>
+          <p class="detail-title">${escapeHtml(mail.subject)}</p>
+          <p class="detail-sub">${escapeHtml(mail.to_email)} · ${escapeHtml(mail.kind)} · ${escapeHtml(
+            MAIL_STATUS_LABEL[mail.status] ?? mail.status,
+          )}</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="mark-sent">标记已投递</button>
+      </div>
+      ${failed}
+      ${linkBlock}
+      <pre class="mail-body">${escapeHtml(mail.body)}</pre>
+    `;
+  }
+
+  async function loadOutbox(): Promise<void> {
+    setStatus('加载待发邮件…');
+    try {
+      mails = await adminListOutbox(token, 'queued');
+      board.hidden = false;
+      renderOutboxQueue();
+      const stillThere = mails.find((mail) => mail.id === selectedMailId);
+      if (stillThere) {
+        renderMailDetail(stillThere);
+      } else if (mails.length > 0) {
+        selectedMailId = mails[0].id;
+        renderOutboxQueue();
+        renderMailDetail(mails[0]);
+      } else {
+        selectedMailId = 0;
+        detail.innerHTML = '<p class="placeholder">队列是空的。</p>';
+      }
+      setStatus(`${mails.length} 封待投递`, 'ok');
+    } catch (error) {
+      if (error instanceof ApiError && error.isUnauthorized) {
+        lockOut('令牌不对或已过期，重新填一次。');
+        return;
+      }
+      setStatus(error instanceof ApiError ? error.message : '加载失败', 'bad');
+    }
+  }
+
+  function switchView(next: 'submissions' | 'outbox'): void {
+    view = next;
+    outboxBar.hidden = next !== 'outbox';
+    selectedId = '';
+    selectedMailId = 0;
+    detail.innerHTML = '<p class="placeholder">左栏选一条。</p>';
+    if (next === 'outbox') void loadOutbox();
+    else void load();
+  }
+
   async function load(): Promise<void> {
     setStatus('加载队列…');
     try {
@@ -256,7 +387,9 @@ import Container from '@/shared/ui/Container.astro';
     token = '';
     board.hidden = true;
     toolbar.hidden = true;
+    outboxBar.hidden = true;
     gate.hidden = false;
+    view = 'submissions';
     setStatus(message, 'bad');
   }
 
@@ -270,6 +403,8 @@ import Container from '@/shared/ui/Container.astro';
     token = value;
     gate.hidden = true;
     toolbar.hidden = false;
+    outboxBar.hidden = true;
+    view = 'submissions';
     selectedId = '';
     await load();
   }
@@ -291,17 +426,30 @@ import Container from '@/shared/ui/Container.astro';
     if (!tab) return;
     for (const item of tabs.querySelectorAll('.tab')) item.classList.remove('is-active');
     tab.classList.add('is-active');
-    const value = tab.dataset.status ?? '';
-    currentStatus = value as SubmissionStatus | '';
-    selectedId = '';
-    void load();
+    if (tab.dataset.view === 'outbox') {
+      switchView('outbox');
+      return;
+    }
+    currentStatus = (tab.dataset.status ?? '') as SubmissionStatus | '';
+    switchView('submissions');
   });
 
   queue.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
     const item = target.closest<HTMLElement>('.queue-item');
-    const id = item?.dataset.id;
+    if (!item) return;
+
+    const mailId = Number(item.dataset.mailId ?? 0);
+    if (view === 'outbox' && mailId) {
+      selectedMailId = mailId;
+      renderOutboxQueue();
+      const mail = mails.find((entry) => entry.id === mailId);
+      if (mail) renderMailDetail(mail);
+      return;
+    }
+
+    const id = item.dataset.id;
     if (!id) return;
     selectedId = id;
     renderQueue();
@@ -309,11 +457,62 @@ import Container from '@/shared/ui/Container.astro';
     if (row) renderDetail(row);
   });
 
+  loginBtn.addEventListener('click', async () => {
+    const email = loginEmail.value.trim();
+    if (!email) {
+      setStatus('先填一个邮箱。', 'bad');
+      return;
+    }
+    setStatus('生成中…');
+    try {
+      await requestLoginLink(email);
+      loginEmail.value = '';
+      setStatus('已生成，列表里最上面那条就是。', 'ok');
+      await loadOutbox();
+    } catch (error) {
+      setStatus(error instanceof ApiError ? error.message : '生成失败', 'bad');
+    }
+  });
+
   detail.addEventListener('click', async (event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
     const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
-    if (!action || !selectedId) return;
+    if (!action) return;
+
+    if (view === 'outbox') {
+      if (!selectedMailId) return;
+
+      if (action === 'copy-link') {
+        const mail = mails.find((entry) => entry.id === selectedMailId);
+        const link = mail ? linkIn(mail.body) : '';
+        if (!link) {
+          setStatus('这封信里没有链接，直接复制正文就行。', 'bad');
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(link);
+          setStatus('链接已复制，去发给本人。', 'ok');
+        } catch {
+          setStatus('浏览器不让写剪贴板，选中正文里的链接手动复制。', 'bad');
+        }
+        return;
+      }
+
+      if (action === 'mark-sent') {
+        setStatus('标记中…');
+        try {
+          await adminMarkOutboxSent(token, selectedMailId);
+          setStatus('已标记为投递完成。', 'ok');
+          await loadOutbox();
+        } catch (error) {
+          setStatus(error instanceof ApiError ? error.message : '标记失败', 'bad');
+        }
+      }
+      return;
+    }
+
+    if (!selectedId) return;
 
     if (action === 'reload') {
       void loadPreview(selectedId);
@@ -413,6 +612,7 @@ import Container from '@/shared/ui/Container.astro';
 
   .gate[hidden],
   .toolbar[hidden],
+  .outbox-bar[hidden],
   .board[hidden] {
     display: none;
   }
@@ -480,6 +680,68 @@ import Container from '@/shared/ui/Container.astro';
 
   .status[data-tone='bad'] {
     color: #d94a3d;
+  }
+
+  .outbox-bar {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+  }
+
+  .outbox-hint {
+    margin: 0 0 10px;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .outbox-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .outbox-form .input {
+    flex: 1 1 16em;
+  }
+
+  .link-row {
+    margin: 0 0 16px;
+  }
+
+  .link-label {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .link-value {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    word-break: break-all;
+  }
+
+  .mail-body {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
   }
 
   .board {

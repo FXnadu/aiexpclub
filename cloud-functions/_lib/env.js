@@ -36,7 +36,7 @@ export function optional(name) {
   return read(name);
 }
 
-export const siteUrl = () => env('SITE_URL', 'https://aiexpclub.com').replace(/\/+$/, '');
+export const siteUrl = () => env('SITE_URL', 'https://www.aiexpclub.com').replace(/\/+$/, '');
 
 /** 本地开发模式：Blob 落磁盘、跳过直传。 */
 export const isLocalBlob = () => Boolean(read('LOCAL_BLOB_DIR'));

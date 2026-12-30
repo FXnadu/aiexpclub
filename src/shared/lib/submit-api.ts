@@ -65,6 +65,21 @@ export interface ApproveResult {
   commit?: { sha?: string; html_url?: string; message?: string };
 }
 
+/** 待发邮件：没有发信机时，管理员从这里把链接人工发出去 */
+export interface OutboxMail {
+  id: number;
+  dedupe_key: string;
+  /** 激活信 / 登录链接 / 投稿回执 / 发布通知 / 驳回通知 */
+  kind: string;
+  to_email: string;
+  subject: string;
+  body: string;
+  status: 'queued' | 'sending' | 'sent' | 'failed';
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+}
+
 export interface SimpleOk {
   ok: boolean;
   message?: string;
@@ -299,6 +314,19 @@ export async function adminReject(token: string, id: string, reason: string): Pr
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason }),
   });
+}
+
+/** 待发邮件队列：没有邮箱服务商时，管理员在这里复制链接人工投递 */
+export async function adminListOutbox(token: string, status = 'queued'): Promise<OutboxMail[]> {
+  const data = await request<{ mails: OutboxMail[] }>(
+    `/api/admin/outbox?status=${encodeURIComponent(status)}`,
+    { token },
+  );
+  return data.mails ?? [];
+}
+
+export async function adminMarkOutboxSent(token: string, id: number): Promise<void> {
+  await request<SimpleOk>(`/api/admin/outbox/${id}/sent`, { method: 'POST', token });
 }
 
 /** 读预览正文：管理员用 Bearer，成员用自己的 cookie。返回原始 HTML 交给 iframe 的 sandbox */

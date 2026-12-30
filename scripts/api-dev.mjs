@@ -3,7 +3,7 @@
  *
  *   npm run api:dev
  *
- * 前置：`.env.local` 里有 DATABASE_URL、TOKEN_SECRET、INTERNAL_TOKEN、ADMIN_TOKEN，
+ * 前置：`.env.local` 里有 AEC_DATA_URL、AEC_DATA_SECRET_KEY、TOKEN_SECRET、INTERNAL_TOKEN、ADMIN_TOKEN，
  * 以及 `LOCAL_BLOB_DIR`（指向仓库外的一个目录，别放 public/ 下）。
  * 这样上传、校验、预览、回执入库整条链都能在 Windows 上跑通，
  * 唯一不发的是邮件本身——待发邮件会停在 mail_outbox 表里，用 SQL 就能看到。

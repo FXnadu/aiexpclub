@@ -7,17 +7,11 @@
  *
  * `dedupe_key` 唯一：同一件事只发一封信，重复投递、重试都不会重复打扰用户。
  */
-import { query } from './pg.js';
+import { enqueueMail } from './db.js';
 import { siteUrl } from './env.js';
 
-export async function enqueue(client, { dedupeKey, to, subject, body }) {
-  const runner = client ?? { query };
-  await runner.query(
-    `insert into mail_outbox (dedupe_key, to_email, subject, body)
-     values ($1, $2, $3, $4)
-     on conflict (dedupe_key) do nothing`,
-    [dedupeKey, to, subject, body],
-  );
+export async function enqueue(_client, { dedupeKey, to, subject, body }) {
+  await enqueueMail({ dedupeKey, to, subject, body });
 }
 
 const footer = () => `\n\n——\nAIExpClub（AI 探索俱乐部）\n${siteUrl()}\n`;

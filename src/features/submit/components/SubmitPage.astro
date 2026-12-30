@@ -499,7 +499,11 @@ const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     setStatus('提交登记…', 'busy');
     try {
       const data = await requestJoin(name, email);
-      setStatus(data.message ?? '激活链接已发出，也看一眼垃圾箱。', 'ok');
+      setStatus(
+        data.message ??
+          '激活链接已发出，也看一眼垃圾箱。几分钟还没收到，就把邮箱发给管理员，他能直接把链接给你。',
+        'ok',
+      );
     } catch (error) {
       await handleError(error);
     }

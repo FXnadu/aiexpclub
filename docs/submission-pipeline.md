@@ -8,6 +8,9 @@
 - **通知**：邮件只发信，不承载内容；发不出去不影响投稿是否成功
 - **发布**：调 GitHub API 提交一次 commit，让 Actions 跑门禁后由 Pages 部署
 
+「发信」这一步是可替换的：国内机器跑 SMTP 是一种；**没有邮箱服务商时，管理员在 `/admin/`
+的「待发邮件」里复制链接人工发出去**，是同样合法的一条通路。上线不依赖邮箱，只依赖数据库与 Blob。
+
 ## 目录
 
 ```text
@@ -49,6 +52,8 @@ scripts/api-dev.mjs           本地跑 API
 | POST | `/api/internal/cleanup`              | 内部令牌                     | 清理超时未上传的投稿（默认 7 天）                                 |
 | POST | `/api/admin/submissions/:id/approve` | 管理员                       | 提交到仓库 → 状态 `published` → 发发布通知                        |
 | POST | `/api/admin/submissions/:id/reject`  | 管理员                       | 驳回 + 原因回信                                                   |
+| GET  | `/api/admin/outbox?status=queued`    | 管理员                       | 待发邮件队列：没有发信机时从这里复制链接人工投递                  |
+| POST | `/api/admin/outbox/:id/sent`         | 管理员                       | 人工已投递，标记完成，不再出现在队列里                            |
 
 三种凭证：
 
@@ -84,14 +89,17 @@ scripts/api-dev.mjs           本地跑 API
 
 ## 环境变量
 
-见 `.env.example`。必填七项：`DATABASE_URL`、`TOKEN_SECRET`、`SITE_URL`、`INTERNAL_TOKEN`、
-`ADMIN_TOKEN`、`GITHUB_REPO`、`GITHUB_TOKEN`。
+见 `.env.example`。必填六项：`TOKEN_SECRET`、`SITE_URL`、`INTERNAL_TOKEN`、`ADMIN_TOKEN`、
+`GITHUB_REPO`、`GITHUB_TOKEN`；数据库的 `AEC_DATA_URL` / `AEC_DATA_SECRET_KEY` 由控制台
+「绑定数据库」自动注入（前缀 `AEC_DATA`），不手填。
 
 ## 本地跑通（不需要 EdgeOne）
 
-1. 复制 `.env.example` 为 `.env.local`，填上 `DATABASE_URL` 等，并把 `LOCAL_BLOB_DIR`
-   指向仓库外的一个目录（比如 `E:/junyudeng/aiexpclub-local-blob`）。
-2. 在数据库里执行 `db/migrations/0001_init.sql`。
+1. 复制 `.env.example` 为 `.env.local`，填上 `AEC_DATA_URL` / `AEC_DATA_SECRET_KEY`（控制台
+   `makers db credential <db>` 可查），并把 `LOCAL_BLOB_DIR` 指向仓库外的一个目录
+   （比如 `E:/junyudeng/aiexpclub-local-blob`）。
+2. 数据库的表和函数由平台在部署时自动执行 `db/migrations/*.sql`；本地要手动时用控制台
+   SQL 编辑器跑一遍这两个文件。
 3. `npm run api:dev`，然后：
 
 ```bash
@@ -169,7 +177,8 @@ if (mail) {
 
 ## 仍需实测
 
-- **EdgeOne PgSQL 是否提供 pooler / HTTP API**。有就用它，没有就维持 `PG_POOL_MAX=3` 的直连。
+- **Data API 的实际表现**：这是 Beta 服务，单请求单语句、无事务，所有多步操作都走 `rpc()` 调 SQL 函数。
+  部署后要跑一遍完整链路（申请→激活→投稿→审核→发布）确认无遗漏。
 - **`cloud-functions` 能否跨目录引用 `src/shared/content/meta.ts`**。EdgeOne 用 esbuild 打包，
   理论上认 `.ts`；如果构建时提示解析失败，把这个文件改名为 `meta.mjs`，
   同步改两处 import（`monthly.ts` 与 `api/[[default]].js`）即可，逻辑不用动。

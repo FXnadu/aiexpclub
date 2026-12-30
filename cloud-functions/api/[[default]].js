@@ -26,6 +26,36 @@ import {
   putText,
   remove,
 } from '../_lib/blob.js';
+import {
+  abandonSubmissions,
+  activateMember,
+  claimOutbox,
+  DB_SECRET_KEY_KEY,
+  DB_URL_KEY,
+  findActiveMemberByKeyHash,
+  findDuplicateSha,
+  findMemberByEmail,
+  findMemberById,
+  findMemberEmailById,
+  findPublishedByIssue,
+  findStaleSubmissions,
+  findSubmissionForReview,
+  findSubmissionOwnedBy,
+  getSubmissionForPreview,
+  getSubmissionById,
+  getSubmissionQuota,
+  insertMember,
+  insertSubmission,
+  listOutbox,
+  listSubmissions,
+  markOutboxSentByAdmin,
+  markPublished,
+  outboxFailed,
+  outboxSent,
+  rejectSubmission,
+  updateMemberName,
+  updateSubmissionAfterCheck,
+} from '../_lib/db.js';
 import { env, isLocalBlob, optional, primeEnv, siteUrl } from '../_lib/env.js';
 import { commitFile } from '../_lib/github.js';
 import {
@@ -50,7 +80,6 @@ import {
   receiptOkMail,
   rejectedMail,
 } from '../_lib/mail.js';
-import { query } from '../_lib/pg.js';
 import {
   PURPOSES,
   hashMemberKey,
@@ -71,7 +100,8 @@ const LIST_PREVIEW_TTL = 3600;
 
 /** 上线自查用：这几个没配，接口会一个个报错，`/api/health` 直接把缺的名字列出来 */
 const REQUIRED_ENV = [
-  'DATABASE_URL',
+  DB_URL_KEY,
+  DB_SECRET_KEY_KEY,
   'TOKEN_SECRET',
   'INTERNAL_TOKEN',
   'ADMIN_TOKEN',
@@ -101,20 +131,14 @@ async function resolveActor(request) {
   }
 
   if (presented && presented.startsWith('mk_')) {
-    const { rows } = await query(
-      `select id, email, name, status from members where key_hash = $1 and status = 'active'`,
-      [hashMemberKey(presented)],
-    );
-    if (rows[0]) return { role: 'member', member: rows[0] };
+    const member = await findActiveMemberByKeyHash(hashMemberKey(presented));
+    if (member) return { role: 'member', member };
   }
 
   const session = verify(readCookie(request, 'aec_session'), PURPOSES.session);
   if (session?.m) {
-    const { rows } = await query(
-      `select id, email, name, status from members where id = $1 and status = 'active'`,
-      [session.m],
-    );
-    if (rows[0]) return { role: 'member', member: rows[0] };
+    const member = await findMemberById(session.m);
+    if (member?.status === 'active') return { role: 'member', member };
   }
 
   return null;
@@ -147,20 +171,16 @@ async function handleCreateMember(request) {
   if (!name) return problem(400, '请填一个昵称');
   if (charLength(name) > 24) return problem(400, '昵称最多 24 个字');
 
-  const existing = await query('select id, status from members where email = $1', [email]);
-  if (existing.rows[0]?.status === 'active') {
+  const existing = await findMemberByEmail(email);
+  if (existing?.status === 'active') {
     return json({ ok: true, message: '这个邮箱已经是成员，直接去登录即可' });
   }
 
-  const memberId = existing.rows[0]?.id ?? randomId('m');
-  if (existing.rows[0]) {
-    await query('update members set name = $2 where id = $1', [memberId, name]);
+  const memberId = existing?.id ?? randomId('m');
+  if (existing) {
+    await updateMemberName(memberId, name);
   } else {
-    await query(`insert into members (id, email, name) values ($1, $2, $3)`, [
-      memberId,
-      email,
-      name,
-    ]);
+    await insertMember({ id: memberId, email, name });
   }
 
   // 每天最多补发一封激活信，既防刷屏，也允许「没收到就再点一次」
@@ -182,10 +202,7 @@ async function handleVerifyMember(request) {
   const payload = verify(token, PURPOSES.activate);
   if (!payload?.m) return html(page('链接无效', '这个激活链接无效或已过期。'), { status: 410 });
 
-  const { rows } = await query('select id, email, name, status from members where id = $1', [
-    payload.m,
-  ]);
-  const member = rows[0];
+  const member = await findMemberById(payload.m);
   if (!member) return html(page('链接无效', '找不到对应的成员记录。'), { status: 404 });
 
   if (member.status === 'active') {
@@ -193,10 +210,7 @@ async function handleVerifyMember(request) {
   }
 
   const memberKey = randomMemberKey();
-  await query(
-    `update members set status = 'active', key_hash = $2, activated_at = now() where id = $1`,
-    [member.id, hashMemberKey(memberKey)],
-  );
+  await activateMember(member.id, hashMemberKey(memberKey));
 
   const sessionToken = sign({ m: member.id, p: PURPOSES.session }, SESSION_MAX_AGE);
   return html(
@@ -219,12 +233,8 @@ async function handleCreateSession(request) {
   const email = normalizeEmail(body?.email);
   if (!EMAIL_PATTERN.test(email)) return problem(400, '邮箱格式不对');
 
-  const { rows } = await query(
-    `select id, name from members where email = $1 and status = 'active'`,
-    [email],
-  );
-  const member = rows[0];
-  if (member) {
+  const member = await findMemberByEmail(email);
+  if (member?.status === 'active') {
     const url = `${siteUrl()}/api/session/verify?t=${sign(
       { m: member.id, p: PURPOSES.login },
       LOGIN_TTL,
@@ -246,13 +256,11 @@ async function handleVerifySession(request) {
   if (!payload?.m)
     return html(page('链接无效', '这个登录链接无效或已过期，请重新获取。'), { status: 410 });
 
-  const { rows } = await query(
-    `select id, status from members where id = $1 and status = 'active'`,
-    [payload.m],
-  );
-  if (!rows[0]) return html(page('链接无效', '找不到对应的成员。'), { status: 404 });
+  const member = await findMemberById(payload.m);
+  if (member?.status !== 'active')
+    return html(page('链接无效', '找不到对应的成员。'), { status: 404 });
 
-  const sessionToken = sign({ m: rows[0].id, p: PURPOSES.session }, SESSION_MAX_AGE);
+  const sessionToken = sign({ m: member.id, p: PURPOSES.session }, SESSION_MAX_AGE);
   return redirect('/submissions/', {
     'Set-Cookie': buildCookie(request, 'aec_session', sessionToken, SESSION_MAX_AGE),
   });
@@ -289,37 +297,29 @@ async function handleSignUpload(request, actor) {
   if (!metaResult.ok) return problem(422, '元数据不合格', { issues: metaResult.issues });
   const meta = metaResult.value;
 
-  const { rows } = await query(
-    `select
-       count(*) filter (where created_at > now() - interval '24 hours') as daily,
-       count(*) filter (where status in ('pending', 'validated')) as pending
-     from submissions where member_id = $1`,
-    [actor.member.id],
-  );
-  const daily = Number(rows[0]?.daily ?? 0);
-  const pending = Number(rows[0]?.pending ?? 0);
+  const quota = await getSubmissionQuota(actor.member.id);
+  const daily = Number(quota.daily ?? 0);
+  const pending = Number(quota.pending ?? 0);
   if (daily >= DAILY_QUOTA) return problem(429, `24 小时内最多提交 ${DAILY_QUOTA} 份`);
   if (pending >= PENDING_QUOTA) return problem(429, `待审的已有 ${PENDING_QUOTA} 份，先等审核`);
 
   const providedSha = String(body?.sha256 ?? '').toLowerCase();
   if (providedSha) {
-    const dup = await query(
-      `select id from submissions where sha256 = $1 and status <> 'rejected' limit 1`,
-      [providedSha],
-    );
-    if (dup.rows[0]) {
-      return problem(409, '这份内容和之前提交过的完全相同', { submissionId: dup.rows[0].id });
-    }
+    const dup = await findDuplicateSha(providedSha);
+    if (dup) return problem(409, '这份内容和之前提交过的完全相同', { submissionId: dup.id });
   }
 
   const id = randomId('s');
   const storageKey = pendingKey(id);
 
-  await query(
-    `insert into submissions (id, member_id, kind, meta, sha256, storage_key)
-     values ($1, $2, $3, $4, $5, $6)`,
-    [id, actor.member.id, kind, meta, providedSha || '', storageKey],
-  );
+  await insertSubmission({
+    id,
+    memberId: actor.member.id,
+    kind,
+    meta,
+    sha256: providedSha,
+    storageKey,
+  });
 
   const signed = await createUploadUrl(storageKey, UPLOAD_TTL);
 
@@ -337,11 +337,7 @@ async function handleSignUpload(request, actor) {
 }
 
 async function handleCompleteUpload(request, actor, id) {
-  const owner = await query(`select * from submissions where id = $1 and member_id = $2`, [
-    id,
-    actor.member.id,
-  ]);
-  const submission = owner.rows[0];
+  const submission = await findSubmissionOwnedBy(id, actor.member.id);
   if (!submission) return problem(404, '找不到这份投稿');
   if (submission.status === 'published') return problem(409, '这一期已经发布了');
 
@@ -374,11 +370,11 @@ async function handleCompleteUpload(request, actor, id) {
   const checked = validateMonthlyDocument(content, { strict: true, bytes });
 
   if (!checked.ok) {
-    await query(`update submissions set meta = $2, sha256 = $3 where id = $1`, [
-      id,
-      { ...submission.meta, lastIssues: checked.issues },
-      digest,
-    ]);
+    await updateSubmissionAfterCheck(id, {
+      meta: { ...submission.meta, lastIssues: checked.issues },
+      sha256: digest,
+      validated: false,
+    });
     await enqueue(null, {
       dedupeKey: `receipt:${id}:fail`,
       to: actor.member.email,
@@ -387,12 +383,7 @@ async function handleCompleteUpload(request, actor, id) {
     return problem(422, '文件不符合约定', { issues: checked.issues, submissionId: id });
   }
 
-  await query(
-    `update submissions
-       set meta = $2, sha256 = $3, status = 'validated', validated_at = now()
-     where id = $1`,
-    [id, checked.value, digest],
-  );
+  await updateSubmissionAfterCheck(id, { meta: checked.value, sha256: digest, validated: true });
 
   const previewUrl = `${siteUrl()}/api/preview/${id}?t=${sign(
     { s: id, p: PURPOSES.preview },
@@ -411,26 +402,10 @@ async function handleCompleteUpload(request, actor, id) {
 // ─── 查询 ───────────────────────────────────────────────────
 async function handleListSubmissions(request, actor) {
   const status = new URL(request.url).searchParams.get('status');
-  const params = [];
-  const where = [];
-
-  if (actor.role !== 'admin') {
-    params.push(actor.member.id);
-    where.push(`member_id = $${params.length}`);
-  }
-  if (status) {
-    params.push(status);
-    where.push(`status = $${params.length}`);
-  }
-
-  const { rows } = await query(
-    `select id, member_id, kind, meta, status, published_path, reject_reason, created_at
-       from submissions
-      ${where.length ? `where ${where.join(' and ')}` : ''}
-      order by created_at desc
-      limit 100`,
-    params,
-  );
+  const rows = await listSubmissions({
+    memberId: actor.role === 'admin' ? null : actor.member.id,
+    status: status || null,
+  });
 
   // 列表里直接给出短期预览地址：成员可能是靠 member_key 进来的，没有 cookie，
   // iframe 带不上 Authorization，所以预览必须走签名参数。
@@ -443,12 +418,7 @@ async function handleListSubmissions(request, actor) {
 }
 
 async function handleGetSubmission(request, actor, id) {
-  const { rows } = await query(
-    `select id, member_id, kind, meta, status, published_path, reject_reason, created_at
-       from submissions where id = $1`,
-    [id],
-  );
-  const submission = rows[0];
+  const submission = await getSubmissionById(id);
   if (!submission) return problem(404, '找不到这份投稿');
   if (actor.role !== 'admin' && submission.member_id !== actor.member.id) {
     return problem(403, '这不是你的投稿');
@@ -461,10 +431,7 @@ async function handlePreview(request, actor, id) {
   const token = new URL(request.url).searchParams.get('t');
   const signed = verify(token, PURPOSES.preview);
 
-  const { rows } = await query('select storage_key, member_id from submissions where id = $1', [
-    id,
-  ]);
-  const submission = rows[0];
+  const submission = await getSubmissionForPreview(id);
   if (!submission) return problem(404, '找不到这份投稿');
 
   const isOwner = actor?.role === 'member' && actor.member.id === submission.member_id;
@@ -483,21 +450,8 @@ async function handlePreview(request, actor, id) {
 async function handleClaimOutbox(request) {
   if (!requireInternal(request)) return problem(401, '内部令牌不对');
 
-  const { rows } = await query(
-    `update mail_outbox
-        set status = 'sending', claimed_at = now(), attempts = attempts + 1
-      where id = (
-        select id from mail_outbox
-         where status = 'queued'
-            or (status = 'sending' and claimed_at < now() - interval '10 minutes')
-         order by id
-         limit 1
-         for update skip locked
-      )
-      returning id, to_email, subject, body, attempts`,
-  );
-
-  return json({ ok: true, mail: rows[0] ?? null });
+  const mail = await claimOutbox();
+  return json({ ok: true, mail });
 }
 
 async function handleOutboxResult(request, id) {
@@ -505,24 +459,12 @@ async function handleOutboxResult(request, id) {
 
   const body = await readJson(request);
   if (body?.ok) {
-    await query(
-      `update mail_outbox set status = 'sent', sent_at = now(), last_error = null where id = $1`,
-      [id],
-    );
+    await outboxSent(id);
     return json({ ok: true });
   }
 
-  const { rows } = await query(
-    `update mail_outbox
-        set status = case when attempts >= 3 then 'failed' else 'queued' end,
-            claimed_at = null,
-            last_error = $2
-      where id = $1
-      returning status, attempts`,
-    [id, String(body?.error ?? '发送失败')],
-  );
-
-  return json({ ok: true, ...rows[0] });
+  const result = await outboxFailed(id, String(body?.error ?? '发送失败'));
+  return json({ ok: true, ...result });
 }
 
 // ─── 内部：Blob 诊断与清理 ─────────────────────────────────
@@ -545,15 +487,10 @@ async function handleCleanup(request) {
   const body = await readJson(request);
   const days = Math.min(Math.max(Number(body?.days ?? 7), 1), 90);
 
-  const stale = await query(
-    `select id, storage_key from submissions
-      where status = 'pending' and created_at < now() - make_interval(days => $1)
-      limit 200`,
-    [days],
-  );
+  const stale = await findStaleSubmissions(days);
 
   let removed = 0;
-  for (const row of stale.rows) {
+  for (const row of stale) {
     try {
       await remove(row.storage_key);
       removed += 1;
@@ -562,19 +499,14 @@ async function handleCleanup(request) {
     }
   }
 
-  if (stale.rows.length > 0) {
-    await query(`update submissions set status = 'abandoned' where id = any($1::text[])`, [
-      stale.rows.map((row) => row.id),
-    ]);
-  }
+  await abandonSubmissions(stale.map((row) => row.id));
 
-  return json({ ok: true, days, removed, abandoned: stale.rows.length });
+  return json({ ok: true, days, removed, abandoned: stale.length });
 }
 
 // ─── 后台：审核发布 ─────────────────────────────────────────
 async function handleApprove(request, id) {
-  const { rows } = await query('select * from submissions where id = $1', [id]);
-  const submission = rows[0];
+  const submission = await findSubmissionForReview(id);
   if (!submission) return problem(404, '找不到这份投稿');
   if (!['validated', 'rejected'].includes(submission.status)) {
     return problem(409, `当前状态是 ${submission.status}，不能发布`);
@@ -584,13 +516,9 @@ async function handleApprove(request, id) {
   if (!meta?.issue) return problem(409, '这份投稿没有期号，无法发布');
 
   const fileName = monthlyFileName(meta.issue);
-  const clash = await query(
-    `select id from submissions
-      where status = 'published' and meta->>'issue' = $1 and id <> $2 limit 1`,
-    [meta.issue, id],
-  );
-  if (clash.rows[0]) {
-    return problem(409, `第 ${meta.issue} 期已经发布过（${clash.rows[0].id}），请先处理重复期号`);
+  const clash = await findPublishedByIssue(meta.issue, id);
+  if (clash) {
+    return problem(409, `第 ${meta.issue} 期已经发布过（${clash.id}），请先处理重复期号`);
   }
 
   const content = await getText(submission.storage_key);
@@ -602,19 +530,14 @@ async function handleApprove(request, id) {
     message: `publish(monthly): ${meta.title} (${id})`,
   });
 
-  const member = await query('select email from members where id = $1', [submission.member_id]);
+  const memberEmail = await findMemberEmailById(submission.member_id);
   const publicPath = `/monthly/${fileName}`;
 
-  await query(
-    `update submissions
-        set status = 'published', published_path = $2, reviewed_at = now(), reviewed_by = $3
-      where id = $1`,
-    [id, publicPath, 'admin'],
-  );
+  await markPublished(id, { path: publicPath });
 
   await enqueue(null, {
     dedupeKey: `published:${id}`,
-    to: member.rows[0]?.email ?? '',
+    to: memberEmail,
     ...publishedMail({ meta, url: `${siteUrl()}${publicPath}` }),
   });
 
@@ -625,24 +548,56 @@ async function handleReject(request, id) {
   const body = await readJson(request);
   const reason = String(body?.reason ?? '').slice(0, 500);
 
-  const { rows } = await query(
-    `update submissions
-        set status = 'rejected', reject_reason = $2, reviewed_at = now(), reviewed_by = 'admin'
-      where id = $1 and status in ('validated', 'approved')
-      returning id, member_id`,
-    [id, reason],
-  );
-  const updated = rows[0];
+  const updated = await rejectSubmission(id, reason);
   if (!updated) return problem(409, '这份投稿当前不可驳回');
 
-  const member = await query('select email from members where id = $1', [updated.member_id]);
+  const memberEmail = await findMemberEmailById(updated.member_id);
   await enqueue(null, {
     dedupeKey: `rejected:${id}:${Date.now()}`,
-    to: member.rows[0]?.email ?? '',
+    to: memberEmail,
     ...rejectedMail({ reason, id }),
   });
 
   return json({ ok: true, status: 'rejected' });
+}
+
+// ─── 管理员：外发队列（没有发信机时的人工投递）────────────────
+/**
+ * 邮件只进 `mail_outbox`，谁来发是可替换的：国内机器跑 SMTP 是一种，
+ * 没有邮箱服务商时就让管理员在这里把链接复制出去（微信、QQ、当面发都算送达）。
+ * 所以这一组接口不是「调试工具」，是链路的正式一条通路。
+ */
+const MAIL_KIND_LABEL = {
+  activation: '激活信',
+  login: '登录链接',
+  receipt: '投稿回执',
+  published: '发布通知',
+  rejected: '驳回通知',
+};
+
+function mailKindOf(dedupeKey) {
+  const prefix = String(dedupeKey ?? '').split(':')[0];
+  return MAIL_KIND_LABEL[prefix] ?? prefix ?? '其他';
+}
+
+async function handleAdminOutbox(request) {
+  const url = new URL(request.url);
+  const status = url.searchParams.get('status') || 'queued';
+  const limit = Math.min(Number(url.searchParams.get('limit')) || 30, 100);
+
+  const rows = await listOutbox({ status, limit });
+
+  return json({
+    ok: true,
+    mails: rows.map((row) => ({ ...row, kind: mailKindOf(row.dedupe_key) })),
+  });
+}
+
+/** 人工已投递：标成 sent，避免下次看板里再出现同一条 */
+async function handleMarkOutboxSent(request, id) {
+  const updated = await markOutboxSentByAdmin(id);
+  if (!updated) return problem(404, '这封邮件不在待发状态');
+  return json({ ok: true });
 }
 
 // ─── 页面骨架（激活页与错误页） ─────────────────────────────
@@ -725,6 +680,20 @@ const routes = [
     /^\/api\/admin\/submissions\/([\w-]+)\/reject$/,
     (request, actor, id) =>
       actor?.role === 'admin' ? handleReject(request, id) : problem(403, '需要管理员令牌'),
+  ],
+  [
+    'GET',
+    /^\/api\/admin\/outbox$/,
+    (request, actor) =>
+      actor?.role === 'admin' ? handleAdminOutbox(request) : problem(403, '需要管理员令牌'),
+  ],
+  [
+    'POST',
+    /^\/api\/admin\/outbox\/(\d+)\/sent$/,
+    (request, actor, id) =>
+      actor?.role === 'admin'
+        ? handleMarkOutboxSent(request, Number(id))
+        : problem(403, '需要管理员令牌'),
   ],
 ];
 
