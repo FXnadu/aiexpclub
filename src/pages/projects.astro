@@ -1,0 +1,15 @@
+---
+/**
+ * 成员项目页路由：使用全站页头与页脚。
+ */
+import { ProjectsPage } from '@/features/projects';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="成员项目"
+  description="AIExpClub 成员项目：成员自己发起的小项目，进度、记录与产出都公开，欢迎围观或加入，也欢迎提交自己的项目。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '成员项目' }]}
+>
+  <ProjectsPage />
+</BaseLayout>

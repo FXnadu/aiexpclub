@@ -1,0 +1,211 @@
+---
+/**
+ * 社群月报列表页：只放期目本身，不放说明文字。
+ * 说明与写法约定都在 Skill `aiexpclub-monthly-report` 和 public/monthly/README.md 里。
+ */
+import Container from '@/shared/ui/Container.astro';
+import { getMonthlyIssues } from '../lib/monthly';
+
+const issues = getMonthlyIssues();
+---
+
+<div class="monthly-page">
+  <Container width="narrow">
+    <header>
+      <p class="label">Monthly</p>
+      <h1 class="page-title">社群月报</h1>
+    </header>
+
+    {issues.length > 0 ? (
+      <ul class="issue-list">
+        {issues.map((issue) => (
+          <li class="issue-item">
+            <div class="issue-side">
+              <span class="issue-id">{issue.kind === '日报' ? issue.id : `NO. ${issue.id}`}</span>
+              <span class="issue-kind">{issue.kind}</span>
+            </div>
+            <div class="issue-main">
+              <a class="issue-title" href={issue.href}>
+                {issue.title}
+              </a>
+              <p class="issue-summary">{issue.summary}</p>
+              <p class="issue-byline">
+                {[issue.period === issue.date ? undefined : issue.period, issue.author]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+            <time class="issue-date" datetime={issue.date}>
+              {issue.date}
+            </time>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="issue-item issue-item--empty">
+        <div class="issue-side">
+          <span class="issue-id">NO. 001</span>
+          <span class="issue-kind">月报</span>
+        </div>
+        <div class="issue-main">
+          <p class="issue-summary">第一期正在整理，攒够一个月就发。</p>
+        </div>
+      </div>
+    )}
+  </Container>
+</div>
+
+<style>
+  .monthly-page {
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .label {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: clamp(30px, 4.5vw, 46px);
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .issue-list {
+    margin: 44px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .issue-item {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: baseline;
+    padding: 22px 0 24px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .issue-item--empty {
+    margin-top: 44px;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .issue-side {
+    display: grid;
+    gap: 4px;
+  }
+
+  .issue-id,
+  .issue-kind,
+  .issue-date {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .issue-id {
+    white-space: nowrap;
+  }
+
+  .issue-kind {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+
+  .issue-title {
+    display: inline-block;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid transparent;
+  }
+
+  .issue-title:hover {
+    border-bottom-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .issue-summary {
+    margin: 6px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .issue-item--empty .issue-summary {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .issue-byline {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  @media (max-width: 767px) {
+    .monthly-page {
+      padding: 20px 0 24px;
+    }
+
+    .page-title {
+      font-size: clamp(28px, 8vw, 34px);
+      line-height: 1.25;
+    }
+
+    .issue-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+      border-top: 0;
+    }
+
+    .issue-item {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      padding: 16px 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+    }
+
+    .issue-item--empty {
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+      background: transparent;
+    }
+
+    .issue-side {
+      display: flex;
+      gap: 10px;
+      order: -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .monthly-page *,
+    .monthly-page *::before,
+    .monthly-page *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

@@ -1,0 +1,9 @@
+dist/
+node_modules/
+.astro/
+.npm-cache/
+.tmp-arch-test-*
+.tmp-preview/
+package-lock.json
+# Skill prompts are authored content, not source code to reflow.
+src/features/skills/packages/**/SKILL.md

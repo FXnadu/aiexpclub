@@ -1,0 +1,15 @@
+---
+/**
+ * 问题反馈页路由（用户自己填写的动作页，不是 Agent Skill）。
+ */
+import { FeedbackPage } from '@/features/feedback';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="反馈"
+  description="AIExpClub 问题反馈：直接写，发到 hi@aiexpclub.com。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '反馈' }]}
+>
+  <FeedbackPage />
+</BaseLayout>

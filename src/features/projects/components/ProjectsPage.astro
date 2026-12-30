@@ -1,0 +1,199 @@
+---
+/**
+ * 成员项目页面：标题、简介、项目列表（暂无数据时显示空状态）。
+ * 页头与页脚由 BaseLayout 提供，右下角为提交项目悬浮按钮。
+ */
+import Container from '@/shared/ui/Container.astro';
+import { projects } from '../lib/projects';
+import SubmitProjectFab from './SubmitProjectFab.astro';
+---
+
+<div class="projects-page">
+  <Container>
+    <header class="projects-head">
+      <h1 class="hero-title">成员项目</h1>
+      <p class="projects-intro">成员自己发起的小项目：进度、记录和产出都公开，欢迎围观或加入。</p>
+    </header>
+
+    {projects.length > 0 ? (
+      <ul class="project-list">
+        {projects.map((project) => (
+          <li class="project-item">
+            <div class="project-body">
+              <h2>{project.href ? <a href={project.href}>{project.title}</a> : project.title}</h2>
+              <p>{project.summary}</p>
+            </div>
+            <p class="project-meta">
+              {project.owner && <span>{project.owner}</span>}
+              {project.status && <span class="project-status">{project.status}</span>}
+            </p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="projects-empty">
+        项目记录还在整理，新项目会陆续出现在这里。想先把自己的项目放上来，
+        <span class="projects-empty-desktop">点右下角的「提交项目」。</span>
+        <span class="projects-empty-mobile">点底部中间的「提交」。</span>
+      </p>
+    )}
+  </Container>
+</div>
+
+<SubmitProjectFab />
+
+<style>
+  .projects-page {
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .projects-intro {
+    margin: 16px 0 0;
+    max-width: 34em;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .projects-empty {
+    margin: 44px 0 0;
+    padding: 24px 0 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.85;
+  }
+
+  .projects-empty-mobile {
+    display: none;
+  }
+
+  .project-list {
+    margin: 44px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .project-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .project-body h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+  }
+
+  .project-body h2 a {
+    transition: color 0.2s ease;
+  }
+
+  .project-body h2 a:hover {
+    color: var(--blue);
+  }
+
+  .project-body p {
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .project-meta {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 767px) {
+    .projects-page {
+      padding: 20px 0 24px;
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 8vw, 34px);
+      line-height: 1.25;
+    }
+
+    .projects-intro {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .projects-empty {
+      margin-top: 22px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      font-size: 13.5px;
+      line-height: 1.8;
+    }
+
+    .projects-empty-desktop {
+      display: none;
+    }
+
+    .projects-empty-mobile {
+      display: inline;
+    }
+
+    .project-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 22px;
+      border-top: 0;
+    }
+
+    .project-item {
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+    }
+
+    .project-body p {
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-body h2 a {
+      transition: none;
+    }
+  }
+</style>

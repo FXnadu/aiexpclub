@@ -1,0 +1,12 @@
+---
+import { AboutPage } from '@/features/about';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="关于 AIExpClub"
+  description="AIExpClub（aiexpclub.com）是一个开放、免费、非盈利的 AI 探索与共学俱乐部。探索 AI，动手实验，分享经验，一起专长。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '关于 AIExpClub' }]}
+>
+  <AboutPage />
+</BaseLayout>

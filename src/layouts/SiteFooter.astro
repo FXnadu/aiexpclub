@@ -1,0 +1,230 @@
+---
+import { siteConfig } from '@/shared/config/site';
+import Container from '@/shared/ui/Container.astro';
+
+interface Props {
+  variant?: 'default' | 'home';
+}
+
+interface FooterItem {
+  label: string;
+  href?: string;
+}
+
+const { variant = 'default' } = Astro.props;
+const isHome = variant === 'home';
+const year = Math.max(2024, new Date().getFullYear());
+const domain = new URL(siteConfig.url).host;
+
+const joinItems: FooterItem[] = [
+  { label: '加入俱乐部', href: '/join/' },
+  { label: '加入维护组', href: '/contribute/' },
+  { label: '问题反馈', href: '/feedback/' },
+  { label: siteConfig.contactEmail, href: `mailto:${siteConfig.contactEmail}` },
+];
+
+const pages: FooterItem[] = [
+  { label: '关于我们', href: '/about/' },
+  { label: '贡献者', href: '/contributors/' },
+  { label: 'RSS 订阅', href: '/monthly/feed.xml' },
+];
+
+/** 页脚栏目列：复用全站导航，但不展示 Skills 入口 */
+const navItems: FooterItem[] = siteConfig.nav
+  .filter((item) => item.href !== '/skills/')
+  .map((item) => ({ label: item.label, href: item.href }));
+
+const columns: { title: string; items: FooterItem[] }[] = isHome
+  ? [
+      { title: '栏目', items: navItems },
+      { title: '参与', items: joinItems },
+      { title: '更多', items: pages },
+    ]
+  : [
+      { title: '参与', items: joinItems },
+      { title: '更多', items: pages },
+    ];
+---
+
+<footer class:list={['site-footer', isHome && 'site-footer--home']}>
+  <Container>
+    <div class:list={['footer-main', `footer-main--${columns.length}col`]}>
+      <div class="footer-brand">
+        <p class="footer-brand-title">
+          {siteConfig.shortName} / {siteConfig.nameZh}
+        </p>
+        <p>探索AI，漫游未来</p>
+      </div>
+
+      {columns.map((column) => (
+        <div class="footer-col">
+          <h3>{column.title}</h3>
+          <ul>
+            {column.items.map((item) => (
+              <li>
+                {item.href ? <a href={item.href}>{item.label}</a> : <span>{item.label}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <div class="footer-bottom">
+      <span>
+        © 2024–{year} {siteConfig.shortName}
+      </span>
+      <span class="footer-meta">
+        <a href="/skills/">Skills</a>
+        <span>{domain}</span>
+      </span>
+    </div>
+  </Container>
+</footer>
+
+<style>
+  .site-footer {
+    padding: 56px 0 40px;
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .site-footer--home {
+    border-top: 0;
+    background:
+      radial-gradient(
+        140% 90% at 50% 100%,
+        color-mix(in srgb, var(--blue) 10%, transparent) 0%,
+        color-mix(in srgb, var(--blue) 4%, transparent) 42%,
+        transparent 72%
+      ),
+      var(--paper);
+  }
+
+  .footer-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.7fr));
+    gap: 48px;
+    padding-bottom: 36px;
+  }
+
+  .footer-brand {
+    max-width: 24em;
+  }
+
+  .footer-brand-title {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .footer-brand p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.85;
+    color: var(--muted);
+  }
+
+  .footer-main--2col {
+    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.7fr));
+  }
+
+  .footer-main--3col {
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
+  }
+
+  .footer-col h3 {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .footer-col ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer-col a,
+  .footer-col span {
+    font-size: 13px;
+    color: var(--ink-2);
+    transition: color 0.2s ease;
+  }
+
+  .footer-col a:hover {
+    color: var(--blue);
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .footer-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .footer-meta a {
+    transition: color 0.2s ease;
+  }
+
+  .footer-meta a:hover {
+    color: var(--blue);
+  }
+
+  @media (max-width: 960px) {
+    .footer-main {
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+    }
+
+    .footer-brand {
+      grid-column: 1 / -1;
+      max-width: 30em;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .site-footer {
+      padding: 48px 0 32px;
+    }
+
+    .footer-main {
+      grid-template-columns: 1fr;
+      gap: 32px;
+      padding-bottom: 28px;
+    }
+  }
+
+  /* 移动端底部由 App Tab 接管，桌面页脚只在 768px 以上显示。 */
+  @media (max-width: 767px) {
+    .site-footer {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .footer-col a,
+    .footer-meta a {
+      transition: none;
+    }
+  }
+</style>

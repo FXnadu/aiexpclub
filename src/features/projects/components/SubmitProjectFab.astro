@@ -1,0 +1,141 @@
+---
+/**
+ * 提交项目悬浮按钮：固定在右下角，链接到提交项目页。
+ * 页脚进入视口时整体上移，避免压住页脚内容；位置与全站「回到顶部」按钮错开。
+ */
+interface Props {
+  href?: string;
+  label?: string;
+}
+
+const { href = '/submit/', label = '提交项目' } = Astro.props;
+---
+
+<a class="submit-fab" href={href} aria-label={label}>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 5v14M5 12h14"></path>
+  </svg>
+  <span>{label}</span>
+</a>
+
+<script>
+  (() => {
+    const fab = document.querySelector<HTMLElement>('.submit-fab');
+    const footer = document.querySelector('footer');
+    if (!fab) return;
+
+    const isCompact = () => window.matchMedia('(max-width: 600px)').matches;
+    const getGap = () => (isCompact() ? 16 : 24);
+    /** 让开右下角「回到顶部」按钮所需的额外高度 */
+    const getClearance = () => (isCompact() ? 52 : 56);
+
+    let ticking = false;
+
+    const update = () => {
+      const gap = getGap();
+      const viewportH = window.innerHeight;
+      const scrollable = document.documentElement.scrollHeight > viewportH + 1;
+
+      // 页面不足一屏时贴在右下角；可滚动时为「回到顶部」按钮上方留位
+      let bottom = scrollable ? gap + getClearance() : gap;
+
+      if (scrollable && footer) {
+        const footerTop = footer.getBoundingClientRect().top;
+        if (footerTop < viewportH) {
+          // 页脚进入视口时上移，避免压住页脚内容
+          bottom = Math.max(bottom, viewportH - footerTop + gap + getClearance());
+        }
+      }
+
+      fab.style.bottom = `calc(${bottom}px + env(safe-area-inset-bottom))`;
+    };
+
+    const requestUpdate = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        update();
+        ticking = false;
+      });
+    };
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    update();
+  })();
+</script>
+
+<style>
+  .submit-fab {
+    position: fixed;
+    right: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 55;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 20px;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    background: var(--ink);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 22%, transparent);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .submit-fab:hover {
+    border-color: var(--blue);
+    background: var(--blue);
+    transform: translateY(-1px);
+  }
+
+  .submit-fab:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  .submit-fab svg {
+    display: block;
+    width: 15px;
+    height: 15px;
+  }
+
+  @media (max-width: 600px) {
+    .submit-fab {
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      padding: 12px 16px;
+    }
+  }
+
+  /* 移动端「提交」是底部 Tab 的中央主操作，不再显示右下角悬浮按钮。 */
+  @media (max-width: 767px) {
+    .submit-fab {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .submit-fab {
+      transition: none;
+    }
+
+    .submit-fab:hover {
+      transform: none;
+    }
+  }
+</style>

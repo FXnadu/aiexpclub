@@ -1,0 +1,11 @@
+#!/bin/sh
+# Local pre-commit gate. Enable once with: npm run hooks:install
+# Emergency bypass: git commit --no-verify
+npm run check
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo ""
+  echo "Pre-commit gate failed. Fix the violations above, then commit again."
+  echo "Use 'git commit --no-verify' only in a genuine emergency."
+  exit "$status"
+fi

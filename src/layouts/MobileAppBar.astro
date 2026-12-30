@@ -1,0 +1,199 @@
+---
+/**
+ * 移动端 App 顶栏。
+ * - 一级 Tab 页面：左侧显示 App 图标与页面标题；
+ * - 其余页面：左侧返回，中间显示标题；
+ * - 右侧固定保留主题切换。
+ * 桌面端由样式隐藏，不影响桌面页头。
+ */
+import { siteConfig } from '@/shared/config/site';
+import AppIcon from '@/shared/ui/AppIcon.astro';
+import ThemeToggle from '@/shared/ui/ThemeToggle.astro';
+
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+const pathname = Astro.url.pathname;
+
+const ROOT_TITLES: Record<string, string> = {
+  '/': siteConfig.name,
+  '/projects/': '成员项目',
+  '/skills/': 'Skills',
+  '/submit/': '提交项目',
+};
+
+/** 一级页面不显示返回按钮；标题由路由传入，缺失时回退到固定映射。 */
+const isRootPage = Object.prototype.hasOwnProperty.call(ROOT_TITLES, pathname);
+const pageTitle = isRootPage
+  ? title?.trim() || ROOT_TITLES[pathname]
+  : title?.trim() || 'AIExpClub';
+const backHref = pathname.startsWith('/skills/')
+  ? '/skills/'
+  : pathname.startsWith('/projects/')
+    ? '/projects/'
+    : '/';
+---
+
+<header class="mobile-appbar" data-mobile-appbar>
+  <div class="mobile-appbar__inner">
+    {isRootPage ? (
+      <a class="mobile-appbar__brand" href="/" aria-label={`${siteConfig.name} 首页`}>
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <span>{pageTitle}</span>
+      </a>
+    ) : (
+      <a class="mobile-appbar__back" href={backHref} data-mobile-back aria-label="返回">
+        <AppIcon name="back" />
+      </a>
+    )}
+
+    {!isRootPage && <span class="mobile-appbar__title">{pageTitle}</span>}
+
+    <div class="mobile-appbar__actions">
+      <ThemeToggle />
+    </div>
+  </div>
+</header>
+
+<script>
+  (() => {
+    const backButton = document.querySelector<HTMLAnchorElement>('[data-mobile-back]');
+    if (!backButton) return;
+
+    backButton.addEventListener('click', (event) => {
+      // 站内跳转时优先走浏览器历史；直接打开的链接仍使用 href 兜底。
+      if (!document.referrer || window.history.length <= 1) return;
+
+      try {
+        const referrer = new URL(document.referrer);
+        if (referrer.origin !== window.location.origin) return;
+        event.preventDefault();
+        window.history.back();
+      } catch {
+        // referrer 不是合法 URL 时保留默认跳转
+      }
+    });
+  })();
+</script>
+
+<style>
+  .mobile-appbar {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    display: none;
+    padding-top: env(safe-area-inset-top);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  .mobile-appbar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: var(--mobile-appbar-h);
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 6px 0 16px;
+  }
+
+  .mobile-appbar__brand {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    height: 44px;
+    color: var(--ink);
+  }
+
+  .mobile-appbar__brand img {
+    display: block;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .mobile-appbar__brand span {
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-appbar__back {
+    display: grid;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-left: -10px;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--ink);
+    font-size: 23px;
+    transition:
+      background-color 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .mobile-appbar__back:active {
+    background: var(--paper-2);
+    transform: scale(0.94);
+  }
+
+  .mobile-appbar__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-appbar__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .mobile-appbar :global(.theme-toggle) {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    transition:
+      background-color 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .mobile-appbar :global(.theme-toggle:active) {
+    background: var(--paper-2);
+    transform: scale(0.94);
+  }
+
+  @media (max-width: 767px) {
+    .mobile-appbar {
+      display: block;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-appbar__back,
+    .mobile-appbar :global(.theme-toggle) {
+      transition: none;
+    }
+  }
+</style>

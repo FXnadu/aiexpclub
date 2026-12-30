@@ -1,0 +1,237 @@
+---
+import { siteConfig } from '@/shared/config/site';
+import Container from '@/shared/ui/Container.astro';
+import ThemeToggle from '@/shared/ui/ThemeToggle.astro';
+
+interface Props {
+  overlay?: boolean;
+}
+
+const { overlay = false } = Astro.props;
+const currentPath = Astro.url.pathname;
+
+/** 主导航：首页固定打头，其余来自全站导航配置 */
+const navItems = [{ label: '首页', href: '/' }, ...siteConfig.nav];
+
+function isCurrent(href: string): boolean {
+  if (href.startsWith('/#')) return false;
+  if (href === '/') return currentPath === '/';
+  return currentPath === href || currentPath.startsWith(`${href.replace(/\/$/, '')}/`);
+}
+---
+
+<header
+  class:list={['site-header', overlay && 'site-header-overlay']}
+  data-header-overlay={overlay ? '' : undefined}
+>
+  <Container class="flex h-full items-center justify-between gap-4 sm:gap-6">
+    <a href="/" class="flex flex-none items-center" aria-label={`${siteConfig.name} 首页`}>
+      <svg class="brand-logo" viewBox="0 0 430 120" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="butt">
+          <path d="M 97.24 38.50 A 43 43 0 1 1 81.50 22.76"></path>
+        </g>
+        <g transform="translate(60 60) rotate(-45)" fill="currentColor">
+          <path
+            fill-rule="evenodd"
+            d="M -32 0 L -2 -5.2 L 36 0 L -2 5.2 Z
+               M 0 -1.8 A 1.8 1.8 0 1 0 0 1.8
+               A 1.8 1.8 0 1 0 0 -1.8 Z"
+          ></path>
+          <circle cx="41" cy="0" r="3.8"></circle>
+        </g>
+
+        <text x="130" y="55" fill="currentColor" font-size="43" letter-spacing="-0.4">
+          <tspan font-family="'Inter', 'Helvetica Neue', Arial, sans-serif" font-weight="500">
+            AI
+          </tspan>
+          <tspan
+            dx="6"
+            font-family="'M PLUS Rounded 1c', 'SF Pro Rounded', ui-rounded, sans-serif"
+            font-weight="700"
+          >
+            E
+          </tspan>
+          <tspan
+            dx="0"
+            font-family="'Inter', 'Helvetica Neue', Arial, sans-serif"
+            font-weight="700"
+          >
+            xp
+          </tspan>
+          <tspan
+            dx="8"
+            font-family="'Inter', 'Helvetica Neue', Arial, sans-serif"
+            font-weight="300"
+          >
+            Club
+          </tspan>
+        </text>
+
+        <text
+          x="130"
+          y="101"
+          fill="currentColor"
+          font-size="37.5"
+          font-family="'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
+          font-weight="500"
+          letter-spacing="0.2"
+        >
+          AI<tspan dx="2">探索俱乐部</tspan>
+        </text>
+      </svg>
+    </a>
+
+    <nav class="nav-links" aria-label="主导航">
+      {navItems.map((item) => (
+        <a
+          href={item.href}
+          class="nav-link"
+          aria-current={isCurrent(item.href) ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+
+    <ThemeToggle />
+  </Container>
+</header>
+
+<script>
+  (() => {
+    const header = document.querySelector<HTMLElement>('[data-header-overlay]');
+    if (!header) return;
+
+    const hero = document.getElementById('hero');
+    if (!hero) {
+      header.classList.add('is-visible');
+      return;
+    }
+
+    let ticking = false;
+
+    const update = () => {
+      header.classList.toggle('is-visible', hero.getBoundingClientRect().bottom <= 0);
+      ticking = false;
+    };
+
+    const requestUpdate = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    update();
+  })();
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--header-h);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
+    backdrop-filter: blur(10px);
+  }
+
+  .site-header-overlay {
+    position: fixed;
+    right: 0;
+    left: 0;
+    border-bottom-color: transparent;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.25s ease,
+      border-color 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  .site-header-overlay.is-visible {
+    border-bottom-color: var(--line);
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition:
+      opacity 0.25s ease,
+      border-color 0.25s ease,
+      visibility 0s;
+  }
+
+  .brand-logo {
+    display: block;
+    flex: 0 0 auto;
+    width: auto;
+    height: 38px;
+    color: var(--ink);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .nav-link {
+    position: relative;
+    padding: 4px 0;
+    transition: color 0.2s ease;
+  }
+
+  .nav-link::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 1px;
+    background: var(--ink);
+    content: '';
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+  }
+
+  .nav-link:hover,
+  .nav-link[aria-current='page'] {
+    color: var(--ink);
+  }
+
+  .nav-link:hover::after,
+  .nav-link[aria-current='page']::after {
+    transform: scaleX(1);
+  }
+
+  @media (max-width: 720px) {
+    .nav-links {
+      display: none;
+    }
+  }
+
+  /* 767px 及以下改由移动端 App 顶栏接管，桌面页头不参与移动端布局。 */
+  @media (max-width: 767px) {
+    .site-header {
+      display: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .brand-logo {
+      height: 30px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-link,
+    .nav-link::after,
+    .site-header-overlay {
+      transition: none;
+    }
+  }
+</style>

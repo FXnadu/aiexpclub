@@ -1,0 +1,85 @@
+---
+/**
+ * 全站基础布局：只负责 <html> 骨架、全局样式、主题初始化、SEO 元信息与页头页脚。
+ * 页面级结构由各 feature 提供的页面组件决定。
+ * 传入的 title / description / image / noindex / jsonLd 等都会转交给 Seo 组件。
+ */
+import '@/shared/styles/global.css';
+import { siteConfig } from '@/shared/config/site';
+import { THEME_STORAGE_KEY } from '@/shared/lib/theme';
+import Seo from '@/shared/seo/Seo.astro';
+import type { SeoInput } from '@/shared/seo/seo';
+import MobileAppBar from './MobileAppBar.astro';
+import MobileTabBar from './MobileTabBar.astro';
+import SiteFooter from './SiteFooter.astro';
+import SiteHeader from './SiteHeader.astro';
+
+interface Props extends SeoInput {
+  /** sticky：始终吸顶（默认）；overlay：首页首屏隐藏，滚过 hero 后固定出现 */
+  headerBehavior?: 'sticky' | 'overlay';
+  /** default：关于页等默认页脚；home：首页的栏目导航与底部渐变 */
+  footerVariant?: 'default' | 'home';
+  /** false：不渲染页头与页脚（仅用于确实不需要站点导航的特殊页面；普通页面保持默认 true） */
+  chrome?: boolean;
+}
+
+const {
+  headerBehavior = 'sticky',
+  footerVariant = 'default',
+  chrome = true,
+  title,
+  ...seo
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang={siteConfig.locale} class="scroll-smooth">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <Seo title={title} {...seo} />
+    <script is:inline define:vars={{ THEME_STORAGE_KEY }}>
+      // 在首次绘制前恢复主题，避免深色模式闪白
+      (() => {
+        try {
+          const stored = localStorage.getItem(THEME_STORAGE_KEY);
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (stored === 'dark' || (stored !== 'light' && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch {
+          // localStorage 不可用时退回浅色主题
+        }
+      })();
+    </script>
+  </head>
+  <body
+    class:list={[
+      'min-h-screen bg-paper font-sans leading-[1.65] text-ink antialiased transition-colors duration-300',
+      chrome && 'has-mobile-app',
+    ]}
+  >
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-[2px] focus:border focus:border-line-strong focus:bg-paper focus:px-4 focus:py-2 focus:text-sm focus:text-ink focus:shadow-lg"
+    >
+      跳到主要内容
+    </a>
+    {chrome && <SiteHeader overlay={headerBehavior === 'overlay'} />}
+    {chrome && <MobileAppBar title={title} />}
+    <main id="main">
+      <slot />
+    </main>
+    {chrome && <SiteFooter variant={footerVariant} />}
+    {chrome && <MobileTabBar />}
+  </body>
+</html>
+
+<script>
+  import { registerServiceWorker } from '@/shared/lib/register-service-worker';
+
+  registerServiceWorker();
+</script>

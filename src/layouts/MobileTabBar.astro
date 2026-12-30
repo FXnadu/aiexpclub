@@ -1,0 +1,599 @@
+---
+/**
+ * 移动端底部 Tab 与「更多」抽屉。
+ * 移动端独立于桌面页脚，提供 App 式的固定导航、功能入口与安装到主屏提示。
+ * 桌面端隐藏，不参与桌面交互。
+ */
+import { MOBILE_MORE_GROUPS, MOBILE_TABS, type MobileTabId } from '@/shared/config/mobile-nav';
+import { siteConfig } from '@/shared/config/site';
+import AppIcon from '@/shared/ui/AppIcon.astro';
+
+const pathname = Astro.url.pathname;
+const siteHost = new URL(siteConfig.url).host;
+
+function getActiveTab(path: string): MobileTabId {
+  if (path === '/') return 'home';
+  if (path.startsWith('/projects/')) return 'projects';
+  if (path.startsWith('/skills/')) return 'skills';
+  if (path.startsWith('/submit/')) return 'submit';
+  return 'more';
+}
+
+const activeTab = getActiveTab(pathname);
+---
+
+<nav class="mobile-tabbar" aria-label="移动端主导航">
+  <div class="mobile-tabbar__inner">
+    {MOBILE_TABS.map((tab) =>
+      tab.href ? (
+        <a
+          class:list={['tab', tab.primary && 'tab--primary', activeTab === tab.id && 'is-active']}
+          href={tab.href}
+          aria-current={activeTab === tab.id ? 'page' : undefined}
+        >
+          <span class="tab__icon">
+            <AppIcon name={tab.icon} />
+          </span>
+          <span class="tab__label">{tab.label}</span>
+        </a>
+      ) : (
+        <button
+          class:list={['tab', activeTab === tab.id && 'is-active']}
+          type="button"
+          data-more-trigger
+          aria-haspopup="dialog"
+          aria-controls="mobile-more-sheet"
+          aria-expanded="false"
+          aria-label="更多功能"
+        >
+          <span class="tab__icon">
+            <AppIcon name={tab.icon} />
+          </span>
+          <span class="tab__label">{tab.label}</span>
+        </button>
+      ),
+    )}
+  </div>
+</nav>
+
+<dialog class="mobile-more-sheet" id="mobile-more-sheet" aria-labelledby="mobile-more-title">
+  <div class="more-sheet__handle" aria-hidden="true"></div>
+  <header class="more-sheet__head">
+    <div>
+      <p class="more-sheet__eyebrow">{siteConfig.name}</p>
+      <h2 id="mobile-more-title">更多</h2>
+    </div>
+    <button class="more-sheet__close" type="button" data-more-close aria-label="关闭更多菜单">
+      <AppIcon name="close" />
+    </button>
+  </header>
+
+  <div class="more-sheet__body">
+    {MOBILE_MORE_GROUPS.map((group, groupIndex) => (
+      <section class="more-group" aria-labelledby={`more-group-${groupIndex}`}>
+        <h3 id={`more-group-${groupIndex}`}>{group.title}</h3>
+        <div class="more-list">
+          {group.items.map((item) => (
+            <a class="more-link" href={item.href}>
+              <span class="more-link__icon">
+                <AppIcon name={item.icon} />
+              </span>
+              <span class="more-link__text">
+                <span class="more-link__label">{item.label}</span>
+                <span class="more-link__desc">{item.description}</span>
+              </span>
+              <span class="more-link__chevron">
+                <AppIcon name="chevron-right" />
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+
+    <div class="more-install">
+      <button class="more-install__button" type="button" data-install-button hidden>
+        <span class="more-install__icon">
+          <AppIcon name="download" />
+        </span>
+        <span>安装到手机桌面</span>
+      </button>
+      <p class="more-install__hint" data-install-hint hidden>
+        在 Safari 中点击底部的「分享」按钮，再选择「添加到主屏幕」，就能像 App 一样打开。
+      </p>
+    </div>
+
+    <p class="more-sheet__foot">
+      {siteConfig.name} · {siteHost}
+    </p>
+  </div>
+</dialog>
+
+<script>
+  (() => {
+    const dialog = document.getElementById('mobile-more-sheet');
+    const trigger = document.querySelector<HTMLButtonElement>('[data-more-trigger]');
+    if (!(dialog instanceof HTMLDialogElement) || !(trigger instanceof HTMLButtonElement)) return;
+
+    const root = document.documentElement;
+    const closeButton = dialog.querySelector<HTMLButtonElement>('[data-more-close]');
+
+    const syncOpenState = () => {
+      trigger.setAttribute('aria-expanded', String(dialog.open));
+      root.classList.toggle('sheet-open', dialog.open);
+    };
+
+    const closeSheet = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    trigger.addEventListener('click', () => {
+      if (dialog.open) return;
+      dialog.showModal();
+      syncOpenState();
+    });
+
+    closeButton?.addEventListener('click', closeSheet);
+
+    // 点击遮罩关闭：dialog 自身的点击事件目标就是 dialog，内容区域有内层容器。
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeSheet();
+    });
+
+    dialog.addEventListener('close', syncOpenState);
+
+    // --- 安装到主屏：支持 beforeinstallprompt 的浏览器走原生安装，iOS 给出分享菜单指引 ---
+    const installButton = dialog.querySelector<HTMLButtonElement>('[data-install-button]');
+    const installHint = dialog.querySelector<HTMLElement>('[data-install-hint]');
+    if (!installButton) return;
+
+    const isStandalone = () =>
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    const isIOS =
+      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    type InstallPromptEvent = Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+    };
+
+    let installPrompt: InstallPromptEvent | null = null;
+    const updateInstallVisibility = (visible: boolean) => {
+      installButton.hidden = !visible;
+    };
+
+    if (isStandalone()) {
+      updateInstallVisibility(false);
+    } else if (isIOS) {
+      installButton.dataset.installMode = 'ios';
+      updateInstallVisibility(true);
+    }
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      installPrompt = event as InstallPromptEvent;
+      installButton.dataset.installMode = '';
+      if (!isStandalone()) updateInstallVisibility(true);
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      installButton.dataset.installMode = '';
+      updateInstallVisibility(false);
+      installHint?.setAttribute('hidden', '');
+    });
+
+    installButton.addEventListener('click', async () => {
+      if (installButton.dataset.installMode === 'ios') {
+        if (installHint) installHint.hidden = !installHint.hidden;
+        return;
+      }
+      if (!installPrompt) return;
+
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice.catch(() => null);
+      if (choice?.outcome === 'accepted') updateInstallVisibility(false);
+      installPrompt = null;
+    });
+  })();
+</script>
+
+<style>
+  .mobile-tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 55;
+    display: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent);
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    backdrop-filter: saturate(180%) blur(22px);
+  }
+
+  .mobile-tabbar__inner {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    width: 100%;
+    max-width: 620px;
+    height: var(--mobile-tabbar-h);
+    margin: 0 auto;
+    padding: 0 6px;
+  }
+
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .tab__icon {
+    display: grid;
+    width: 48px;
+    height: 28px;
+    place-items: center;
+    border-radius: 999px;
+    font-size: 22px;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      transform 0.16s ease;
+  }
+
+  .tab__label {
+    white-space: nowrap;
+  }
+
+  .tab.is-active {
+    color: var(--blue);
+    font-weight: 600;
+  }
+
+  .tab.is-active .tab__icon {
+    background: var(--blue-soft);
+  }
+
+  .tab:active .tab__icon {
+    transform: scale(0.88);
+  }
+
+  .tab--primary {
+    justify-content: flex-start;
+    gap: 2px;
+  }
+
+  .tab--primary .tab__icon {
+    width: 46px;
+    height: 46px;
+    margin-top: -18px;
+    border-radius: 15px;
+    background: var(--blue);
+    box-shadow:
+      0 10px 22px color-mix(in srgb, var(--blue) 28%, transparent),
+      0 0 0 3px var(--paper);
+    color: var(--paper);
+    font-size: 24px;
+  }
+
+  .tab--primary .tab__label {
+    margin-top: 1px;
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+
+  .tab--primary.is-active .tab__label {
+    color: var(--blue);
+  }
+
+  .tab--primary.is-active .tab__icon {
+    background: var(--blue);
+    color: var(--paper);
+  }
+
+  .mobile-more-sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 80;
+    display: none;
+    width: 100%;
+    max-width: 560px;
+    max-height: min(84svh, 720px);
+    margin: 0 auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    border-bottom: 0;
+    border-radius: 26px 26px 0 0;
+    background: var(--paper);
+    box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.2);
+    color: var(--ink);
+  }
+
+  .mobile-more-sheet::backdrop {
+    background: rgba(12, 12, 10, 0.42);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .more-sheet__handle {
+    flex: none;
+    width: 38px;
+    height: 4px;
+    margin: 8px auto 4px;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+
+  .more-sheet__head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 16px 10px 22px;
+  }
+
+  .more-sheet__eyebrow {
+    margin: 0 0 2px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .more-sheet__head h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+
+  .more-sheet__close {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 18px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .more-sheet__close:active {
+    background: var(--line);
+    transform: scale(0.94);
+  }
+
+  .more-sheet__body {
+    flex: 1;
+    min-height: 0;
+    padding: 6px 16px calc(18px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .more-group + .more-group {
+    margin-top: 20px;
+  }
+
+  .more-group h3 {
+    margin: 0 0 8px 6px;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+
+  .more-list {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+  }
+
+  .more-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 12px;
+    color: var(--ink);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease;
+  }
+
+  .more-link + .more-link {
+    border-top: 1px solid var(--line);
+  }
+
+  .more-link:active {
+    background: var(--paper-2);
+  }
+
+  .more-link__icon {
+    display: grid;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 20px;
+  }
+
+  .more-link__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .more-link__label {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .more-link__desc {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .more-link__chevron {
+    flex: none;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .more-install {
+    margin-top: 20px;
+  }
+
+  .more-install__button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--blue) 22%, transparent);
+    border-radius: 16px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .more-install__button:active {
+    transform: scale(0.985);
+  }
+
+  .more-install__button[hidden],
+  .more-install__hint[hidden] {
+    display: none !important;
+  }
+
+  .more-install__icon {
+    display: grid;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+    font-size: 19px;
+  }
+
+  .more-install__hint {
+    margin: 8px 4px 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .more-sheet__foot {
+    margin: 22px 0 4px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-align: center;
+  }
+
+  @keyframes more-sheet-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes more-sheet-up {
+    from {
+      opacity: 0.5;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .mobile-tabbar {
+      display: block;
+    }
+
+    .mobile-more-sheet[open] {
+      display: flex;
+      flex-direction: column;
+      animation: more-sheet-up 0.28s cubic-bezier(0.22, 0.8, 0.28, 1);
+    }
+
+    .mobile-more-sheet[open]::backdrop {
+      animation: more-sheet-fade 0.2s ease-out;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab__icon,
+    .more-link,
+    .mobile-more-sheet[open],
+    .mobile-more-sheet[open]::backdrop {
+      animation: none;
+      transition: none;
+    }
+
+    .tab:active .tab__icon,
+    .more-sheet__close:active,
+    .more-install__button:active {
+      transform: none;
+    }
+  }
+</style>

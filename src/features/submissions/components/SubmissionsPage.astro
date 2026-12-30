@@ -1,0 +1,441 @@
+---
+/**
+ * 我的投稿：成员看自己那份清单，以及审核状态与驳回理由。
+ *
+ * 数据全部来自 `/api/submissions`（cookie 会话或投稿密钥），不在构建期生成——
+ * 这份清单只对本人有意义，进 sitemap 和静态产物都没有价值，所以整页 noindex。
+ * 预览走 `/api/preview/<id>`：响应头带 CSP sandbox，iframe 里是隔离的不透明源。
+ */
+import Container from '@/shared/ui/Container.astro';
+---
+
+<div class="submissions-page">
+  <Container width="narrow">
+    <header>
+      <p class="label">Mine</p>
+      <h1 class="hero-title">我的投稿</h1>
+      <p class="hero-desc">
+        状态灯：待审 → 已发布，或者被驳回并写明原因。这里的每一份都在审核队列里排队，不用重复提交。
+      </p>
+    </header>
+
+    <div class="bar">
+      <p class="who" id="who">
+        正在确认身份…
+      </p>
+      <div class="row">
+        <a class="btn btn-ghost btn-sm" href="/submit/">
+          再交一份
+        </a>
+        <button class="btn btn-ghost btn-sm" id="reloadBtn" type="button">
+          刷新
+        </button>
+      </div>
+    </div>
+
+    <div class="guest" id="guest" hidden>
+      <p>没看到登录状态。从登录邮件点回来，或者在投稿页粘一次投稿密钥。</p>
+      <a class="btn btn-sm" href="/submit/">
+        去投稿页登录
+      </a>
+    </div>
+
+    <p class="empty" id="empty" hidden>
+      还没有投稿。交第一个 HTML 试试。
+    </p>
+
+    <ul class="list" id="list"></ul>
+  </Container>
+</div>
+
+<script>
+  import { ApiError, fetchMe, listSubmissions } from '@/shared/lib/submit-api';
+  import type { SubmissionRow, SubmissionStatus } from '@/shared/lib/submit-api';
+
+  const STATUS_LABEL: Record<SubmissionStatus, string> = {
+    pending: '待上传完成',
+    validated: '待审核',
+    approved: '已通过',
+    rejected: '已驳回',
+    published: '已发布',
+    abandoned: '已过期',
+  };
+
+  function pick(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`缺少 #${id}`);
+    return element;
+  }
+
+  function escapeHtml(value: string): string {
+    return value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function formatTime(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  const who = pick('who');
+  const guest = pick('guest');
+  const empty = pick('empty');
+  const list = pick('list');
+  const reloadBtn = pick('reloadBtn');
+
+  function renderRow(row: SubmissionRow): string {
+    const meta = row.meta ?? {};
+    const issue = meta.issue ? `第 ${escapeHtml(meta.issue)} 期` : '未命名';
+    const title = meta.title ? escapeHtml(meta.title) : '（缺标题）';
+    const summary = meta.summary ? `<p class="summary">${escapeHtml(meta.summary)}</p>` : '';
+    const reason = row.reject_reason
+      ? `<p class="reason">驳回原因：${escapeHtml(row.reject_reason)}</p>`
+      : '';
+    const path = row.published_path
+      ? `<a class="link" href="${escapeHtml(row.published_path)}">看线上页面</a>`
+      : '';
+    // 文件还没上传完成时预览接口会 404，别给一个注定打不开的按钮
+    const preview =
+      row.status === 'pending' || !row.previewUrl
+        ? ''
+        : `<button class="link" type="button" data-preview="${escapeHtml(row.previewUrl)}">预览</button>`;
+
+    return `<li class="item">
+      <div class="item-head">
+        <span class="status" data-status="${escapeHtml(row.status)}">${escapeHtml(
+          STATUS_LABEL[row.status] ?? row.status,
+        )}</span>
+        <span class="issue">${issue}</span>
+        <span class="time">${escapeHtml(formatTime(row.created_at))}</span>
+      </div>
+      <p class="title">${title}</p>
+      ${summary}
+      ${reason}
+      <div class="item-foot">${preview}${path}</div>
+      <div class="frame-wrap" hidden></div>
+    </li>`;
+  }
+
+  async function load(): Promise<void> {
+    list.innerHTML = '';
+    empty.hidden = true;
+    guest.hidden = true;
+    who.textContent = '正在确认身份…';
+
+    try {
+      const me = await fetchMe();
+      who.textContent =
+        me.role === 'admin'
+          ? '当前身份：管理员'
+          : `${me.member?.name ?? '成员'} · ${me.member?.email ?? ''}`;
+    } catch {
+      who.textContent = '未登录';
+      guest.hidden = false;
+      return;
+    }
+
+    try {
+      const rows = await listSubmissions();
+      if (rows.length === 0) {
+        empty.hidden = false;
+        return;
+      }
+      const pending = rows.filter((row) => row.status === 'validated').length;
+      who.textContent = `${who.textContent} · ${rows.length} 份投稿，${pending} 份在审`;
+      list.innerHTML = rows.map(renderRow).join('');
+    } catch (error) {
+      if (error instanceof ApiError && error.isUnauthorized) {
+        guest.hidden = false;
+        who.textContent = '登录状态已失效';
+        return;
+      }
+      who.textContent = error instanceof ApiError ? error.message : '列表加载失败';
+    }
+  }
+
+  list.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const trigger = target.closest<HTMLElement>('[data-preview]');
+    if (!trigger) return;
+
+    const url = trigger.dataset.preview ?? '';
+    const item = trigger.closest('.item');
+    const wrap = item?.querySelector<HTMLElement>('.frame-wrap');
+    if (!url || !wrap) return;
+
+    if (!wrap.hidden) {
+      wrap.hidden = true;
+      wrap.innerHTML = '';
+      trigger.textContent = '预览';
+      return;
+    }
+
+    wrap.innerHTML = `<iframe src="${escapeHtml(url)}" title="投稿预览" sandbox="allow-scripts" loading="lazy"></iframe>`;
+    wrap.hidden = false;
+    trigger.textContent = '收起预览';
+  });
+
+  reloadBtn.addEventListener('click', () => void load());
+
+  void load();
+</script>
+
+<style>
+  .submissions-page {
+    --radius: 4px;
+
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .label {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+  }
+
+  .hero-desc {
+    max-width: 34em;
+    margin: 20px 0 0;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.85;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  .who {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 13.5px;
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .guest,
+  .empty {
+    margin: 22px 0 0;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink-2);
+    font-size: 13.5px;
+  }
+
+  .guest[hidden],
+  .empty[hidden] {
+    display: none;
+  }
+
+  .guest p {
+    margin: 0 0 14px;
+  }
+
+  .list {
+    display: grid;
+    gap: 14px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+
+  .item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .status {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .status[data-status='validated'],
+  .status[data-status='approved'] {
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+
+  .status[data-status='published'] {
+    background: rgba(43, 182, 115, 0.14);
+    color: var(--green);
+  }
+
+  .status[data-status='rejected'],
+  .status[data-status='abandoned'] {
+    background: rgba(217, 74, 61, 0.1);
+    color: #d94a3d;
+  }
+
+  .issue {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+
+  .time {
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .summary {
+    margin: 6px 0 0;
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .reason {
+    margin: 8px 0 0;
+    color: #d94a3d;
+    font-size: 12.5px;
+  }
+
+  .item-foot {
+    display: flex;
+    gap: 14px;
+    margin-top: 12px;
+  }
+
+  .link {
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    background: none;
+    color: var(--blue);
+    font-size: 12.5px;
+    font-family: var(--font-sans);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .link:hover {
+    border-color: var(--blue);
+  }
+
+  .frame-wrap {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--paper-2);
+  }
+
+  .frame-wrap[hidden] {
+    display: none;
+  }
+
+  .frame-wrap iframe {
+    display: block;
+    width: 100%;
+    height: 460px;
+    border: 0;
+    background: #fff;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 11px 22px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .btn-sm {
+    min-height: 32px;
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+
+  .btn-ghost {
+    border-color: var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--ink);
+    background: var(--blue-soft);
+  }
+
+  @media (max-width: 767px) {
+    .submissions-page {
+      --radius: 12px;
+
+      padding: 20px 0 24px;
+    }
+
+    .hero-title {
+      font-size: clamp(26px, 7vw, 34px);
+    }
+
+    .bar {
+      margin-top: 24px;
+    }
+
+    .frame-wrap iframe {
+      height: 380px;
+    }
+  }
+</style>

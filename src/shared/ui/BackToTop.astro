@@ -1,0 +1,140 @@
+<button class="to-top" id="toTop" type="button" aria-label="回到顶部">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 14l7-7 7 7"></path>
+  </svg>
+</button>
+
+<script>
+  (() => {
+    const toTop = document.getElementById('toTop');
+    const footer = document.querySelector('footer');
+    if (!(toTop instanceof HTMLButtonElement)) return;
+
+    const BTN_SIZE = 44;
+    const getGap = () => (window.matchMedia('(max-width: 600px)').matches ? 16 : 24);
+    const getHeaderH = () => {
+      const value = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--header-h'),
+      );
+      return Number.isFinite(value) ? value : 72;
+    };
+
+    let ticking = false;
+
+    const update = () => {
+      const show = window.scrollY > window.innerHeight * 0.5;
+      toTop.classList.toggle('is-visible', show);
+
+      const gap = getGap();
+      const viewportH = window.innerHeight;
+      let bottom = gap;
+
+      if (footer) {
+        const footerTop = footer.getBoundingClientRect().top;
+        if (footerTop < viewportH) {
+          bottom = viewportH - footerTop + gap;
+        }
+      }
+
+      const maxBottom = viewportH - getHeaderH() - 16 - BTN_SIZE;
+      if (bottom > maxBottom) {
+        bottom = Math.max(gap, maxBottom);
+      }
+
+      toTop.style.bottom = `calc(${bottom}px + env(safe-area-inset-bottom))`;
+    };
+
+    const requestUpdate = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        update();
+        ticking = false;
+      });
+    };
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    update();
+
+    toTop.addEventListener('click', () => {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    });
+  })();
+</script>
+
+<style>
+  .to-top {
+    position: fixed;
+    right: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+    cursor: pointer;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease,
+      background 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .to-top.is-visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .to-top:hover {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .to-top svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (max-width: 600px) {
+    .to-top {
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* 移动端 App 壳层已有底部导航，隐藏桌面悬浮按钮避免遮挡与重复操作。 */
+  @media (max-width: 767px) {
+    .to-top {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .to-top {
+      transition: none;
+    }
+  }
+</style>

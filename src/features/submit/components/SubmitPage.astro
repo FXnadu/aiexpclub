@@ -1,0 +1,1049 @@
+---
+/**
+ * 投稿页：一次只交一个 HTML，正文与元数据都在文件里。
+ *
+ * 与旧版最大的差别：不走 `mailto` 附件，也不要求用户重复填一遍元数据。
+ * 浏览器里直接把文件跑一遍 `validateMonthlyDocument`（和构建期、服务端同一份规则），
+ * 预检通过才允许提交，随后 `sign → 直传 → complete`，结果进审核队列。
+ *
+ * 身份只要邮箱：成员登记 → 激活链接 → 长期投稿密钥；日常用 cookie 会话。
+ * 页头页脚由 BaseLayout 提供，颜色字体沿用全站令牌（含深色模式）。
+ */
+import { siteConfig } from '@/shared/config/site';
+import Container from '@/shared/ui/Container.astro';
+
+const contactEmail = siteConfig.contactEmail;
+/** 月报 Skill 原文：src/features/skills/packages/aiexpclub-monthly-report/SKILL.md */
+const specUrl = `${siteConfig.url}/skills/aiexpclub-monthly-report/SKILL.md`;
+const promptText = `读 ${specUrl} ，然后按里面的要求帮我写这一期社群月报的 HTML。`;
+const fallbackHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
+  siteConfig.subjectPrefix.project,
+)}`;
+---
+
+<div class="submit-page">
+  <Container width="narrow">
+    <header>
+      <p class="label">Submit</p>
+      <h1 class="hero-title">
+        交一个 HTML，
+        <br />
+        <span class="hl">剩下交给流程。</span>
+      </h1>
+      <p class="hero-desc">
+        投稿不用发邮件附件。选一个
+        HTML，页面上先跑一遍和服务器完全一样的校验，通过就直接进审核队列；
+        每一步的回执都会发到你的邮箱，不用一直盯着这个页面。
+      </p>
+    </header>
+
+    <section class="section" aria-label="身份">
+      <h2>1 · 身份</h2>
+      <p class="state" id="identityState">
+        正在确认登录状态…
+      </p>
+
+      <div class="signed-in" id="signedIn" hidden>
+        <p class="who">
+          当前身份：<strong id="whoName"></strong>
+          <span class="who-mail" id="whoMail"></span>
+        </p>
+        <div class="row">
+          <a class="btn btn-ghost btn-sm" href="/submissions/">
+            我的投稿
+          </a>
+          <button class="btn btn-ghost btn-sm" id="signOutBtn" type="button">
+            退出登录
+          </button>
+        </div>
+      </div>
+
+      <div class="auth" id="authPanel" hidden>
+        <div class="auth-block">
+          <h3>已经是成员</h3>
+          <p class="hint">填登记用的邮箱，给你发一条登录链接，点开就回到这里。</p>
+          <div class="row">
+            <input
+              class="input"
+              id="loginEmail"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+            />
+            <button class="btn" id="loginBtn" type="button">
+              发登录链接
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-block">
+          <h3>还不是成员</h3>
+          <p class="hint">
+            昵称 + 邮箱，确认邮件后会拿到一串长期投稿密钥（只显示一次），之后 AI 也能替你投。
+          </p>
+          <div class="row">
+            <input class="input" id="joinName" type="text" placeholder="昵称" maxlength="24" />
+            <input
+              class="input"
+              id="joinEmail"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+            />
+            <button class="btn" id="joinBtn" type="button">
+              申请加入
+            </button>
+          </div>
+        </div>
+
+        <details class="key-block">
+          <summary>用投稿密钥（给 AI 用）</summary>
+          <p class="hint">
+            激活邮件里那串 <code>mk_…</code>。粘进来存好，这个浏览器之后就是登录状态。
+          </p>
+          <div class="row">
+            <input
+              class="input mono"
+              id="keyInput"
+              type="text"
+              placeholder="mk_..."
+              spellcheck="false"
+            />
+            <button class="btn btn-ghost" id="keyBtn" type="button">
+              保存并验证
+            </button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" aria-label="文件">
+      <h2>2 · 文件</h2>
+      <p class="hint">
+        单个 HTML，脚本可以跑（预览与发布都在隔离环境里渲染）。元数据写在
+        <code>&lt;script id="aiexpclub-monthly"&gt;</code> 里，校验规则与构建期同一份。 上限 5MB。
+      </p>
+
+      <label class="drop" id="drop" for="fileInput">
+        <input class="file" id="fileInput" type="file" accept=".html,text/html" />
+        <span class="drop-title" id="dropTitle">
+          选一个 HTML，或者拖进来
+        </span>
+        <span class="drop-sub" id="dropSub">
+          选完之后这里会显示文件名、体积和期号
+        </span>
+      </label>
+
+      <details class="paste-block">
+        <summary>没有文件？直接粘贴 HTML</summary>
+        <textarea
+          class="input area"
+          id="pasteArea"
+          rows="8"
+          placeholder="<!doctype html> …"
+          spellcheck="false"
+        ></textarea>
+        <div class="row row-end">
+          <button class="btn btn-ghost btn-sm" id="pasteBtn" type="button">
+            用这段文本
+          </button>
+        </div>
+      </details>
+    </section>
+
+    <section class="section" id="checkSection" aria-label="预检" hidden>
+      <h2>3 · 预检</h2>
+      <div class="check" id="check"></div>
+    </section>
+
+    <section class="section" aria-label="提交">
+      <h2>4 · 提交</h2>
+      <div class="row row-end">
+        <button class="btn" id="submitBtn" type="button" disabled>
+          提交待审
+        </button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <div class="result" id="result" hidden></div>
+    </section>
+
+    <section class="section" aria-label="让 AI 写">
+      <h2>让 AI 写这一期</h2>
+      <div class="ai-card">
+        <div class="ai-block">
+          <h3>把这句话发给任何 AI</h3>
+          <code class="ai-cmd">
+            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我写这一期社群月报的 HTML。
+          </code>
+          <div class="ai-foot">
+            <button
+              class="btn btn-ghost btn-sm"
+              id="copyBtn"
+              type="button"
+              data-copy-text={promptText}
+            >
+              复制这句话
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">
+        规则原文：<a href={specUrl}>{specUrl}</a>
+      </p>
+    </section>
+
+    <p class="note">
+      成员项目与分享的通道还在做，暂时还走邮件：<a href={fallbackHref}>{contactEmail}</a>
+      ，主题写明是项目还是分享。
+    </p>
+  </Container>
+</div>
+
+<script>
+  import type { MonthlyMeta } from '@/shared/content/meta';
+  import { monthlyFileName, validateMonthlyDocument } from '@/shared/content/meta';
+  import {
+    ApiError,
+    completeUpload,
+    completeWithForm,
+    completeWithJson,
+    fetchMe,
+    logout,
+    putToBlob,
+    requestJoin,
+    requestLoginLink,
+    saveMemberKey,
+    sha256Hex,
+    signUpload,
+  } from '@/shared/lib/submit-api';
+
+  function pick(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`缺少 #${id}`);
+    return element;
+  }
+
+  function escapeHtml(value: string): string {
+    return value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  }
+
+  const identityState = pick('identityState');
+  const signedIn = pick('signedIn');
+  const whoName = pick('whoName');
+  const whoMail = pick('whoMail');
+  const authPanel = pick('authPanel');
+  const signOutBtn = pick('signOutBtn');
+  const loginEmail = pick('loginEmail') as HTMLInputElement;
+  const loginBtn = pick('loginBtn');
+  const joinName = pick('joinName') as HTMLInputElement;
+  const joinEmail = pick('joinEmail') as HTMLInputElement;
+  const joinBtn = pick('joinBtn');
+  const keyInput = pick('keyInput') as HTMLInputElement;
+  const keyBtn = pick('keyBtn');
+  const drop = pick('drop');
+  const fileInput = pick('fileInput') as HTMLInputElement;
+  const dropTitle = pick('dropTitle');
+  const dropSub = pick('dropSub');
+  const pasteArea = pick('pasteArea') as HTMLTextAreaElement;
+  const pasteBtn = pick('pasteBtn');
+  const checkSection = pick('checkSection');
+  const check = pick('check');
+  const submitBtn = pick('submitBtn') as HTMLButtonElement;
+  const status = pick('status');
+  const result = pick('result');
+
+  /** 通过预检的正文与元数据；两者都在通过之后才允许提交 */
+  let pageHtml = '';
+  let pageMeta: MonthlyMeta | null = null;
+
+  function setIdentity(mode: 'loading' | 'member' | 'guest', name = '', mail = ''): void {
+    if (mode === 'loading') {
+      identityState.textContent = '正在确认登录状态…';
+      return;
+    }
+    if (mode === 'member') {
+      identityState.textContent = '已登录，可以提交。';
+      identityState.classList.add('is-ok');
+      whoName.textContent = name;
+      whoMail.textContent = mail ? `（${mail}）` : '';
+      signedIn.hidden = false;
+      authPanel.hidden = true;
+      return;
+    }
+    identityState.textContent = '还没登录：先收一条登录链接，或者花半分钟登记。';
+    identityState.classList.remove('is-ok');
+    signedIn.hidden = true;
+    authPanel.hidden = false;
+  }
+
+  async function refreshIdentity(): Promise<void> {
+    setIdentity('loading');
+    try {
+      const me = await fetchMe();
+      if (me.role === 'admin') {
+        setIdentity('member', '管理员', '');
+        return;
+      }
+      setIdentity('member', me.member?.name ?? '成员', me.member?.email ?? '');
+    } catch {
+      setIdentity('guest');
+    }
+  }
+
+  function setStatus(text: string, tone: 'idle' | 'busy' | 'ok' | 'bad' = 'idle'): void {
+    status.textContent = text;
+    status.dataset.tone = tone;
+  }
+
+  function setBusy(busy: boolean): void {
+    submitBtn.disabled = busy || !pageMeta;
+    submitBtn.textContent = busy ? '提交中…' : '提交待审';
+  }
+
+  function showResult(html: string, tone: 'ok' | 'bad'): void {
+    result.innerHTML = html;
+    result.dataset.tone = tone;
+    result.hidden = false;
+  }
+
+  function renderIssues(issues: { field: string; message: string }[]): string {
+    const items = issues
+      .map(
+        (issue) =>
+          `<li><span class="field">${escapeHtml(issue.field)}</span>${escapeHtml(issue.message)}</li>`,
+      )
+      .join('');
+    return `<p class="result-title">有 ${issues.length} 处不符合约定</p><ul class="issues">${items}</ul>`;
+  }
+
+  /** 预检：与服务端 `validateMonthlyDocument(strict)` 同一份规则 */
+  function inspect(text: string, label: string): void {
+    const bytes = new TextEncoder().encode(text).length;
+    dropTitle.textContent = label;
+    dropSub.textContent = formatBytes(bytes);
+
+    const checked = validateMonthlyDocument(text, { strict: true, bytes });
+    checkSection.hidden = false;
+
+    if (!checked.ok) {
+      pageHtml = '';
+      pageMeta = null;
+      check.dataset.tone = 'bad';
+      check.innerHTML = `<p class="check-title">还不能提交</p>${renderIssues(checked.issues)}`;
+      setBusy(false);
+      setStatus('把上面几处改好，另存后再选一次。', 'bad');
+      submitBtn.disabled = true;
+      return;
+    }
+
+    pageHtml = text;
+    pageMeta = checked.value;
+    check.dataset.tone = 'ok';
+    const meta = checked.value;
+    const rows = [
+      ['期号', meta.issue],
+      ['类型', meta.kind],
+      ['发布日', meta.date],
+      ['标题', meta.title],
+      ['摘要', `${meta.summary.length} 字`],
+      ['看点', `${meta.highlights?.length ?? 0} 条`],
+      ['标签', `${meta.tags?.length ?? 0} 个`],
+      ['体积', formatBytes(bytes)],
+      ['发布路径', `/monthly/${monthlyFileName(meta.issue)}`],
+    ]
+      .map(
+        ([key, value]) =>
+          `<div class="kv"><dt>${escapeHtml(String(key))}</dt><dd>${escapeHtml(String(value))}</dd></div>`,
+      )
+      .join('');
+    check.innerHTML = `<p class="check-title">预检通过</p><dl class="kv-list">${rows}</dl>`;
+    submitBtn.disabled = false;
+    setStatus('可以提交了。');
+  }
+
+  async function handleError(error: unknown): Promise<void> {
+    if (error instanceof ApiError) {
+      if (error.isUnauthorized) {
+        setIdentity('guest');
+        setStatus('登录状态失效了，重新登录或粘一次投稿密钥。', 'bad');
+        return;
+      }
+      setStatus(error.message, 'bad');
+      if (error.issues.length > 0) {
+        showResult(renderIssues(error.issues), 'bad');
+        checkSection.hidden = false;
+        check.dataset.tone = 'bad';
+        check.innerHTML = `<p class="check-title">服务器校验没通过</p>${renderIssues(error.issues)}`;
+      }
+      return;
+    }
+    console.error(error);
+    setStatus('出了点意外，稍后再试一次。', 'bad');
+  }
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    inspect(text, file.name);
+  });
+
+  drop.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    drop.classList.add('is-over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+  drop.addEventListener('drop', async (event) => {
+    event.preventDefault();
+    drop.classList.remove('is-over');
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    inspect(text, file.name);
+  });
+
+  pasteBtn.addEventListener('click', () => {
+    const text = pasteArea.value.trim();
+    if (!text) {
+      setStatus('先粘一段 HTML 进来。', 'bad');
+      return;
+    }
+    inspect(text, '粘贴的 HTML');
+  });
+
+  submitBtn.addEventListener('click', async () => {
+    if (!pageMeta || !pageHtml) return;
+    const meta = pageMeta;
+    const selected = fileInput.files?.[0];
+    // 没有选文件（粘贴进来的）也照常走上传：包一层 File 让两条路径共用同一段逻辑
+    const payload =
+      selected ?? new File([pageHtml], monthlyFileName(meta.issue), { type: 'text/html' });
+
+    setBusy(true);
+    showResult('', 'ok');
+    result.hidden = true;
+
+    try {
+      setStatus('① 申请上传地址…', 'busy');
+      // 指纹交给服务端拦重复投稿：同一份内容换个文件名重投会被立刻挡下
+      const signed = await signUpload(meta, await sha256Hex(pageHtml));
+
+      let completed;
+      if (signed.local) {
+        setStatus('② 写入本地存储…', 'busy');
+        completed = await completeWithJson(signed.submissionId, pageHtml);
+      } else if (signed.uploadUrl) {
+        setStatus('② 直传文件…', 'busy');
+        try {
+          await putToBlob(signed.uploadUrl, payload, signed.contentType ?? 'text/html');
+          setStatus('③ 校验中…', 'busy');
+          completed = await completeUpload(signed.submissionId);
+        } catch (error) {
+          if (error instanceof ApiError && error.isUnauthorized) throw error;
+          // 预签名地址失效 / 跨域被拦：退回函数体上传，5MB 以内都能过
+          setStatus('② 直传没成功，改用表单上传…', 'busy');
+          completed = await completeWithForm(signed.submissionId, payload);
+        }
+      } else {
+        setStatus('② 上传文件…', 'busy');
+        completed = await completeWithForm(signed.submissionId, payload);
+      }
+
+      setStatus('已进入审核队列。', 'ok');
+      showResult(
+        `<p class="result-title">收下了：第 ${escapeHtml(meta.issue)} 期</p>
+         <p class="result-line">状态 ${escapeHtml(completed.status)}，可以先看一眼渲染效果：</p>
+         <p class="row"><a class="btn btn-ghost btn-sm" href="${escapeHtml(completed.previewUrl)}" target="_blank" rel="noopener">打开预览</a>
+         <a class="btn btn-ghost btn-sm" href="/submissions/">我的投稿</a></p>`,
+        'ok',
+      );
+    } catch (error) {
+      await handleError(error);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  loginBtn.addEventListener('click', async () => {
+    const email = loginEmail.value.trim();
+    if (!email) {
+      setStatus('先填邮箱。', 'bad');
+      return;
+    }
+    setStatus('发登录链接…', 'busy');
+    try {
+      const data = await requestLoginLink(email);
+      setStatus(data.message ?? '如果这个邮箱是成员，登录链接已经发出。', 'ok');
+    } catch (error) {
+      await handleError(error);
+    }
+  });
+
+  joinBtn.addEventListener('click', async () => {
+    const name = joinName.value.trim();
+    const email = joinEmail.value.trim();
+    if (!name || !email) {
+      setStatus('昵称和邮箱都要填。', 'bad');
+      return;
+    }
+    setStatus('提交登记…', 'busy');
+    try {
+      const data = await requestJoin(name, email);
+      setStatus(data.message ?? '激活链接已发出，也看一眼垃圾箱。', 'ok');
+    } catch (error) {
+      await handleError(error);
+    }
+  });
+
+  keyBtn.addEventListener('click', async () => {
+    const key = keyInput.value.trim();
+    if (!key.startsWith('mk_')) {
+      setStatus('投稿密钥以 mk_ 开头。', 'bad');
+      return;
+    }
+    saveMemberKey(key);
+    try {
+      const me = await fetchMe();
+      if (me.role === 'admin') {
+        setIdentity('member', '管理员', '');
+        setStatus('密钥有效。', 'ok');
+        return;
+      }
+      if (!me.member) throw new Error('empty');
+      setIdentity('member', me.member.name, me.member.email);
+      setStatus('密钥有效，之后这个浏览器就是登录状态。', 'ok');
+    } catch {
+      saveMemberKey('');
+      setIdentity('guest');
+      setStatus('这串密钥不对或已作废。', 'bad');
+    }
+  });
+
+  signOutBtn.addEventListener('click', async () => {
+    await logout();
+    await refreshIdentity();
+    setStatus('已退出。', 'idle');
+  });
+
+  const copyBtn = pick('copyBtn');
+  copyBtn.addEventListener('click', async () => {
+    const text = copyBtn.dataset.copyText?.trim() ?? '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // 非安全上下文兜底：选中提示文本让用户自己复制
+      const range = document.createRange();
+      range.selectNodeContents(copyBtn.parentElement ?? copyBtn);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+    const original = copyBtn.textContent;
+    copyBtn.textContent = '已复制';
+    setTimeout(() => {
+      copyBtn.textContent = original;
+    }, 1600);
+  });
+
+  void refreshIdentity();
+</script>
+
+<style>
+  .submit-page {
+    --radius: 4px;
+
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .label {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .hl {
+    color: var(--blue);
+  }
+
+  .hero-desc {
+    max-width: 34em;
+    margin: 20px 0 0;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .section {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .section h2 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .hint {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.75;
+  }
+
+  .hint code,
+  .ai-cmd strong {
+    color: var(--blue);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .state {
+    margin: 0 0 14px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+  }
+
+  .state.is-ok::before {
+    content: '●';
+    margin-right: 8px;
+    color: var(--green);
+    font-size: 10px;
+  }
+
+  .signed-in[hidden],
+  .auth[hidden],
+  .section[hidden],
+  .result[hidden] {
+    display: none;
+  }
+
+  .who {
+    margin: 0 0 12px;
+    font-size: 14px;
+  }
+
+  .who-mail {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .auth {
+    display: grid;
+    gap: 18px;
+  }
+
+  .auth-block h3 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .row-end {
+    justify-content: flex-end;
+  }
+
+  .input {
+    flex: 1 1 14em;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+  }
+
+  .input:focus-visible {
+    border-color: var(--blue);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+
+  .input.mono {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+
+  .input.area {
+    display: block;
+    width: 100%;
+    min-height: 140px;
+    margin-bottom: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+
+  .key-block {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+  }
+
+  .key-block summary {
+    cursor: pointer;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+
+  .key-block[open] summary {
+    margin-bottom: 10px;
+  }
+
+  .drop {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 26px 20px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--card);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      border-color 0.2s ease,
+      background 0.2s ease;
+  }
+
+  .drop:hover,
+  .drop.is-over {
+    border-color: var(--blue);
+    background: var(--blue-soft);
+  }
+
+  .drop-title {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .drop-sub {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .paste-block {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+  }
+
+  .paste-block summary {
+    cursor: pointer;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+
+  .paste-block[open] summary {
+    margin-bottom: 12px;
+  }
+
+  .check {
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+
+  .check[data-tone='ok'] {
+    border-left-color: var(--green);
+  }
+
+  .check[data-tone='bad'] {
+    border-left-color: #d94a3d;
+  }
+
+  .check-title,
+  .result-title {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .kv-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .kv {
+    display: grid;
+    grid-template-columns: 5.5em 1fr;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .kv dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .kv dd {
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .issues {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .issues .field {
+    margin-right: 8px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--paper-2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .status {
+    margin: 14px 0 0;
+    min-height: 1.6em;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .status[data-tone='ok'] {
+    color: var(--green);
+  }
+
+  .status[data-tone='bad'] {
+    color: #d94a3d;
+  }
+
+  .result {
+    margin-top: 16px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    font-size: 13.5px;
+  }
+
+  .result-line {
+    margin: 0 0 12px;
+    color: var(--ink-2);
+  }
+
+  .ai-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+
+  .ai-card::before {
+    content: '';
+    display: block;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--blue) 0%,
+      var(--blue) 30%,
+      color-mix(in srgb, var(--blue) 14%, transparent) 100%
+    );
+  }
+
+  .ai-block {
+    padding: 18px 20px 20px;
+  }
+
+  .ai-block h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .ai-cmd {
+    display: block;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .ai-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 11px 26px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .btn-sm {
+    min-height: 32px;
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+
+  .btn-ghost {
+    border-color: var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--ink);
+    background: var(--blue-soft);
+    color: var(--ink);
+  }
+
+  .note {
+    margin: 48px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .note a {
+    color: var(--blue);
+  }
+
+  @media (max-width: 767px) {
+    .submit-page {
+      --radius: 12px;
+
+      padding: 20px 0 24px;
+    }
+
+    .hero-title {
+      font-size: clamp(26px, 7vw, 34px);
+      line-height: 1.25;
+    }
+
+    .hero-desc {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.75;
+    }
+
+    .section {
+      margin-top: 28px;
+      padding-top: 18px;
+    }
+
+    .row .input,
+    .row .btn {
+      flex: 1 1 100%;
+    }
+
+    .drop {
+      padding: 22px 16px;
+      border-radius: 12px;
+    }
+
+    .kv {
+      grid-template-columns: 4.6em 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .submit-page * {
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

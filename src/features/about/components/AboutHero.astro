@@ -1,0 +1,60 @@
+---
+import Button from '@/shared/ui/Button.astro';
+import Container from '@/shared/ui/Container.astro';
+import ExpWordmark from '@/shared/ui/ExpWordmark.astro';
+---
+
+<section class="center-stage" aria-labelledby="about-title">
+  <Container class="text-center">
+    <ExpWordmark variant="stage" headingId="about-title" />
+
+    <div class="center-links">
+      <Button href="/join/">加入俱乐部</Button>
+    </div>
+  </Container>
+</section>
+
+<style>
+  .center-stage {
+    display: grid;
+    min-height: calc(100vh - var(--header-h));
+    min-height: calc(100svh - var(--header-h));
+    place-items: center;
+    padding: 48px 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .center-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px 22px;
+    margin-top: 40px;
+  }
+
+  @media (max-width: 960px) {
+    .center-stage {
+      padding: 40px 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .center-stage {
+      min-height: calc(100svh - var(--mobile-appbar-h) - var(--mobile-tabbar-total-h));
+      padding: 24px 0;
+      border-bottom: 0;
+    }
+
+    .center-links {
+      margin-top: 26px;
+    }
+
+    .center-links :global(a.btn) {
+      min-height: 46px;
+      padding: 12px 24px;
+      border-radius: 12px;
+    }
+  }
+</style>

@@ -1,0 +1,12 @@
+---
+/**
+ * 路由入口：只做页面装配，不放业务逻辑与展示细节。
+ * 页面内容由对应的功能模块提供。
+ */
+import { HomePage } from '@/features/home';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout headerBehavior="overlay" footerVariant="home">
+  <HomePage />
+</BaseLayout>

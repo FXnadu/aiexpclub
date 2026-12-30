@@ -1,0 +1,226 @@
+---
+import Button from '@/shared/ui/Button.astro';
+import Container from '@/shared/ui/Container.astro';
+import ExpWordmark from '@/shared/ui/ExpWordmark.astro';
+import { HOME_INDEX } from '../lib/content';
+---
+
+<section class="hero" id="hero" aria-labelledby="home-title">
+  <Container>
+    <div class="hero-grid">
+      <div class="hero-left">
+        <ExpWordmark
+          variant="compact"
+          headingId="home-title"
+          ariaLabel="AI Exp Club：探索AI、作品展示、经验分享、灵感实验与专家"
+        />
+
+        <p class="hero-desc">
+          开放、免费、非盈利的 AI 探索与共学俱乐部。 社群月报、成员项目与 Skills 都在这里。
+        </p>
+
+        <div class="hero-actions">
+          <Button href="/monthly/">读最新一期</Button>
+          <Button href="/join/" variant="secondary">
+            加入俱乐部
+          </Button>
+        </div>
+      </div>
+
+      <aside class="index" aria-label="站点索引">
+        <div class="index-group">
+          <p class="label">Index</p>
+          <div class="index-rows">
+            {HOME_INDEX.map((section) => (
+              <a class="index-row" href={section.href}>
+                <span class="index-name">{section.label}</span>
+                <span class="index-meta">{section.meta}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </Container>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100svh;
+    place-items: center;
+    padding: 64px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    gap: 64px;
+    align-items: center;
+    width: 100%;
+  }
+
+  .hero-left {
+    min-width: 0;
+  }
+
+  .hero-desc {
+    max-width: 26em;
+    margin: 26px 0 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.85;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: 32px;
+  }
+
+  .label {
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .index {
+    padding-top: 18px;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .index .label {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .index-rows {
+    border-top: 1px solid var(--line);
+  }
+
+  .index-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .index-row:hover {
+    background: var(--blue-soft);
+  }
+
+  .index-name {
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    transition: color 0.2s ease;
+  }
+
+  .index-row:hover .index-name {
+    color: var(--blue);
+  }
+
+  .index-meta {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 960px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+      gap: 44px;
+      align-items: start;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero {
+      min-height: calc(100svh - var(--mobile-appbar-h) - var(--mobile-tabbar-total-h));
+      padding: 24px 0 28px;
+      border-bottom: 0;
+    }
+
+    .hero-grid {
+      gap: 26px;
+    }
+
+    .hero-desc {
+      margin-top: 16px;
+      font-size: 14.5px;
+      line-height: 1.78;
+    }
+
+    .hero-actions {
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .hero-actions :global(a.btn) {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 46px;
+      padding: 12px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .index {
+      padding-top: 14px;
+      border-top: 0;
+    }
+
+    .index .label {
+      margin-bottom: 10px;
+      font-size: 11px;
+    }
+
+    .index-rows {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--card);
+    }
+
+    .index-row {
+      align-items: center;
+      min-height: 48px;
+      padding: 11px 14px;
+    }
+
+    .index-row:last-child {
+      border-bottom: 0;
+    }
+
+    .index-name {
+      font-size: 15px;
+    }
+
+    .index-meta {
+      font-size: 10.5px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .index-row,
+    .index-name {
+      transition: none;
+    }
+  }
+</style>

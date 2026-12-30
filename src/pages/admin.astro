@@ -1,0 +1,16 @@
+---
+/**
+ * 审核台路由：管理员令牌 + 投稿队列，依赖登录态，整页 noindex 且不进 sitemap。
+ * 放在 /admin/ 而不是 /review/：这是运营后台入口，名字要一眼能认出权限。
+ */
+import { ReviewPage } from '@/features/review';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="审核台"
+  description="AIExpClub 投稿审核：预览渲染、核对元数据、发布或驳回。"
+  noindex
+>
+  <ReviewPage />
+</BaseLayout>

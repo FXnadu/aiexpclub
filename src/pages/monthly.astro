@@ -1,0 +1,14 @@
+---
+import { MonthlyPage } from '@/features/monthly';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+// 社群月报页路由：使用全站页头与页脚。
+---
+
+<BaseLayout
+  title="社群月报"
+  description="AIExpClub 社群月报：每月把群里的讨论、经验与踩坑合订成一篇，方便没进群的人一次读完。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '社群月报' }]}
+>
+  <MonthlyPage />
+</BaseLayout>

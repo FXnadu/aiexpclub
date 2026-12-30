@@ -1,0 +1,329 @@
+---
+/**
+ * 提交分享页面：分享是「一条资源」，不需要作品介绍页。
+ * 页面只给三行模板（标题 / 一个 HTML / 分享人），再用 mailto 预填主题与正文发到 hi@aiexpclub.com。
+ * 与「提交项目」分开：项目要长期挂着、有进度与归属，走 /submit/；分享一条标题说清就完事。
+ */
+import { siteConfig } from '@/shared/config/site';
+import Container from '@/shared/ui/Container.astro';
+
+const shareEmail = siteConfig.contactEmail;
+const subject = siteConfig.subjectPrefix.share;
+
+/** 邮件正文模板：标题、一个 HTML、分享人，别的都不用填 */
+const templateText = `标题：
+一个 HTML（贴地址，或把文件当附件）：
+分享人：`;
+
+const mailtoHref = `mailto:${shareEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(templateText)}`;
+---
+
+<div class="share-submit-page">
+  <Container width="narrow">
+    <header>
+      <h1 class="hero-title">提交分享</h1>
+      <p class="hero-desc">一句标题能让人想点开就够了。</p>
+    </header>
+
+    <section class="section" aria-label="标题、一个 HTML、分享人">
+      <h2>标题、一个 HTML、分享人</h2>
+      <div class="tpl-card">
+        <div class="tpl-block">
+          <h3>复制模板，填三行就行</h3>
+          <code class="tpl-text" id="tpl">
+            <span class="tpl-line">标题：</span>
+            <span class="tpl-line">一个 HTML（贴地址，或把文件当附件）：</span>
+            <span class="tpl-line">分享人：</span>
+          </code>
+          <div class="tpl-foot">
+            <button
+              class="btn btn-ghost btn-sm"
+              id="copyBtn"
+              type="button"
+              data-copy-text={templateText}
+            >
+              复制模板
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-label="发送">
+      <h2>发送</h2>
+      <div class="send-row">
+        <a class="addr" href={`mailto:${shareEmail}`}>
+          {shareEmail}
+        </a>
+        <a class="btn" id="mailLink" href={mailtoHref}>
+          打开邮件客户端
+        </a>
+      </div>
+      <p class="note">
+        主题会预填成「提交分享」，和项目提交分开归档。也可以直接把链接丢到群里
+        <span class="note-strong">@管理员</span>，一样会收进列表。
+      </p>
+    </section>
+  </Container>
+</div>
+
+<script>
+  (() => {
+    const copyBtn = document.getElementById('copyBtn');
+    if (!(copyBtn instanceof HTMLButtonElement)) return;
+
+    const text = copyBtn.dataset.copyText?.trim() ?? '';
+    if (!text) return;
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        // execCommand 已被标记为废弃，但仍是旧浏览器 / 非安全上下文里的兜底方案。
+        const legacyClipboard = document as unknown as {
+          execCommand?: (commandId: string) => boolean;
+        };
+        legacyClipboard.execCommand?.('copy');
+        textarea.remove();
+      }
+
+      const old = copyBtn.textContent;
+      copyBtn.textContent = '已复制';
+      copyBtn.disabled = true;
+      setTimeout(() => {
+        copyBtn.textContent = old;
+        copyBtn.disabled = false;
+      }, 1600);
+    });
+  })();
+</script>
+
+<style>
+  .share-submit-page {
+    --radius: 4px;
+
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .hero-desc {
+    max-width: 34em;
+    margin: 20px 0 0;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .section {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .section h2 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .tpl-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+
+  .tpl-card::before {
+    content: '';
+    display: block;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--blue) 0%,
+      var(--blue) 30%,
+      color-mix(in srgb, var(--blue) 14%, transparent) 100%
+    );
+  }
+
+  .tpl-block {
+    padding: 18px 20px 20px;
+  }
+
+  .tpl-block h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .tpl-text {
+    display: grid;
+    gap: 2px;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .tpl-line:empty::after {
+    content: '\00a0';
+  }
+
+  .tpl-foot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .send-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+  }
+
+  .addr {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    word-break: break-all;
+  }
+
+  .addr:hover {
+    color: var(--blue);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px 20px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .btn-sm {
+    min-height: 34px;
+    padding: 7px 14px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-sm:hover {
+    border-color: var(--blue);
+    background: transparent;
+    color: var(--blue);
+  }
+
+  .btn:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+
+  .note {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .note-strong {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 767px) {
+    .share-submit-page {
+      padding: 20px 0 24px;
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 8vw, 34px);
+      line-height: 1.25;
+    }
+
+    .hero-desc {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.75;
+    }
+
+    .section {
+      margin-top: 30px;
+      padding-top: 18px;
+    }
+
+    .tpl-block {
+      padding: 16px;
+    }
+
+    .send-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 14px;
+    }
+
+    .btn {
+      min-height: 48px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,63 @@
+/**
+ * 站点级配置：全站唯一的品牌、站点地址、联系方式、SEO 与导航数据源。
+ * 只放全局、低频变更的内容；某个功能自己的配置放在对应 feature 内。
+ */
+export interface NavItem {
+  label: string;
+  href: string;
+}
+
+export const siteConfig = {
+  /** 英文品牌名（用于标题后缀、结构化数据、版权） */
+  name: 'AIExpClub',
+  /** 中文品牌名 */
+  nameZh: 'AI探索俱乐部',
+  /** 品牌短名（用于 Web App Manifest 等空间有限的位置） */
+  shortName: 'AIExpClub',
+  /** 同一品牌的其他写法，帮助搜索引擎与 AI 建立实体关联 */
+  alternateName: ['AI探索俱乐部', 'AI Exp Club', 'AI 探索俱乐部'],
+  /**
+   * 生产环境站点地址（协议 + 主机名，不带结尾斜杠）。
+   * canonical、sitemap、Open Graph、JSON-LD 与分享链接都以它为唯一来源。
+   */
+  url: 'https://aiexpclub.com',
+  /** 首页默认 <title>；未传 title 的页面也使用它 */
+  defaultTitle: 'AIExpClub · AI探索俱乐部',
+  /** 全站默认描述（用于 meta description、分享卡片、结构化数据） */
+  description:
+    'AIExpClub（aiexpclub.com）是一个开放、免费、非盈利的 AI 探索与共学俱乐部：每月把群里有价值的讨论与经验整理成社群月报，公开成员项目与 Skills，探索 AI、动手实验、分享经验。',
+  /** 页面语言，同时用于 <html lang>、og:locale 与 JSON-LD 的 inLanguage */
+  locale: 'zh-CN',
+  /**
+   * 全站唯一收件地址：所有来信都进这一个邮箱，靠主题前缀分流。
+   * 投稿正文与 HTML 不走邮件（见 /submit/），邮件只负责身份确认与通知。
+   * 新增业务线时加一个 subjectPrefix，不要再加新地址——
+   * 多地址意味着多个 MX 规则、多套模板，且发信人无法从地址判断归属。
+   */
+  contactEmail: 'hi@aiexpclub.com',
+  /** 统一收件箱的主题前缀，页面 mailto 与邮件模板共用，便于在同一邮箱里筛选 */
+  subjectPrefix: {
+    join: '加入申请',
+    feedback: '问题反馈',
+    leave: '退出申请',
+    project: '成员项目',
+    share: '成员分享',
+    monthly: '社群月报',
+  },
+  /** 俱乐部起始年份（页脚版权使用） */
+  foundedYear: 2024,
+  /**
+   * 站外入口。知识库托管在 ima 知识库，站点不自建页面；
+   * 把 ima 的分享链接填到 imaKnowledge，首页「知识库」那行入口就能点开。
+   * 留空时首页仍保留这一行，但渲染成不可点击的「链接待补」状态。
+   */
+  external: {
+    imaKnowledge: '',
+  },
+  nav: [
+    { label: '社群月报', href: '/monthly/' },
+    { label: '成员项目', href: '/projects/' },
+    { label: '成员分享', href: '/shares/' },
+    { label: 'Skills', href: '/skills/' },
+  ] satisfies NavItem[],
+} as const;

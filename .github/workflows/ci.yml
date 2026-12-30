@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Quality gates (architecture, format, tests, types)
+        run: npm run check
+      - name: Production build + postbuild SEO check
+        run: npm run build
+
+  # 发布 = 服务端往 main 提一个 commit；只有这门禁过了才真的部署到 EdgeOne Pages。
+  # 没配 EDGEONE_API_TOKEN / EDGEONE_PROJECT 时这一步自动跳过，不影响普通 push。
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+      EDGEONE_PROJECT: ${{ vars.EDGEONE_PROJECT }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Deploy to EdgeOne Pages
+        if: env.EDGEONE_API_TOKEN != '' && env.EDGEONE_PROJECT != ''
+        run: npx --yes edgeone pages deploy -n "$EDGEONE_PROJECT" -t "$EDGEONE_API_TOKEN"

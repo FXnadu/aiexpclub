@@ -1,0 +1,31 @@
+---
+/**
+ * Agent Skill 详情页路由：按 slug 生成详情模板，正文由组件安全展示为提示词原文。
+ */
+import {
+  getSkillStaticPaths,
+  getSkillTitle,
+  SkillDetailPage,
+  type SkillEntry,
+} from '@/features/skills';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+interface Props {
+  skill: SkillEntry;
+}
+
+export async function getStaticPaths() {
+  return getSkillStaticPaths();
+}
+
+const { skill } = Astro.props;
+const title = getSkillTitle(skill);
+---
+
+<BaseLayout
+  title={`${title} Skill`}
+  description={skill.data.description}
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: 'Skills', path: '/skills/' }, { name: title }]}
+>
+  <SkillDetailPage skill={skill} />
+</BaseLayout>

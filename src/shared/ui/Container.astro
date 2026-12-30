@@ -1,0 +1,21 @@
+---
+/**
+ * 页面内容容器：统一最大宽度与左右留白。
+ * wide = 首页 / 页头页脚（1180px）；narrow = 加入页等内容页（720px）。
+ */
+interface Props {
+  width?: 'wide' | 'narrow';
+  class?: string;
+}
+
+const { width = 'wide', class: className } = Astro.props;
+
+const widthClasses = {
+  wide: 'w-[min(1180px,calc(100%_-_48px))] max-[600px]:w-[calc(100%_-_32px)]',
+  narrow: 'w-[min(720px,calc(100%_-_40px))] max-[560px]:w-[calc(100%_-_32px)]',
+};
+---
+
+<div class:list={['mx-auto', widthClasses[width], className]}>
+  <slot />
+</div>

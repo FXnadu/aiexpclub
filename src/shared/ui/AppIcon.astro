@@ -1,0 +1,58 @@
+---
+/**
+ * 移动端 App 壳层使用的线性图标。
+ * 图标继承文字颜色与字号，调用方通过父元素的 font-size 控制尺寸。
+ */
+import type { MobileIconName } from '@/shared/config/mobile-nav';
+
+interface Props {
+  name: MobileIconName;
+}
+
+const { name } = Astro.props;
+
+const ICON_PATHS: Record<MobileIconName, string> = {
+  home: '<path d="m3.5 10.8 8.5-7.3 8.5 7.3"/><path d="M5.5 9.3v9.2a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.3"/><path d="M9.5 20v-5.4h5V20"/>',
+  projects:
+    '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  skills:
+    '<path d="M11 3.2 12.6 8l4.8 1.6-4.8 1.6L11 16l-1.6-4.8L4.6 9.6 9.4 8 11 3.2Z"/><path d="m18.2 14.6.8 2.4 2.4.8-2.4.8-.8 2.4-.8-2.4-2.4-.8 2.4-.8.8-2.4Z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.35" fill="currentColor" stroke="none"/>',
+  bell: '<path d="M18 8.4a6 6 0 0 0-12 0c0 7-2.5 7-2.5 8.6h17C20.5 15.4 18 15.4 18 8.4Z"/><path d="M10 20.1a2.2 2.2 0 0 0 4 0"/>',
+  info: '<circle cx="12" cy="12" r="8.8"/><path d="M12 11v5.2"/><path d="M12 7.6h.01" stroke-width="2.4"/>',
+  'user-plus':
+    '<circle cx="9.5" cy="8" r="3.3"/><path d="M3.5 20c.5-3.4 2.8-5.3 6-5.3 1 0 1.9.2 2.7.5"/><path d="M17.8 8.5v6M14.8 11.5h6"/>',
+  message:
+    '<path d="M20.5 11.4a8.2 8.2 0 0 1-11.8 7.3L4 20l1.3-4.6a8.2 8.2 0 1 1 15.2-4Z"/><path d="M8.3 11.4h.01M12 11.4h.01M15.7 11.4h.01" stroke-width="2.2"/>',
+  logout:
+    '<path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10"/><path d="m14 8 4 4-4 4M9 12h9"/>',
+  back: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  download:
+    '<path d="M12 3.5v11.4M7.5 10.4 12 14.9l4.5-4.5"/><path d="M4.5 17.5v2A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-2"/>',
+  'chevron-right': '<path d="m9 5.5 6.5 6.5L9 18.5"/>',
+};
+---
+
+<svg
+  class="app-icon"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+  set:html={ICON_PATHS[name]}
+/>
+
+<style>
+  .app-icon {
+    display: block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+  }
+</style>

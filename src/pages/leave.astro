@@ -1,0 +1,15 @@
+---
+/**
+ * 退出维护组页路由：说明页，不是申请表。
+ */
+import { LeavePage } from '@/features/leave';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="退出维护组"
+  description="退出维护组说明：退出的是贡献者 / 维护者身份，数据只归档不删除；微信说一声，或发一封邮件到 hi@aiexpclub.com 都行。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '退出维护组' }]}
+>
+  <LeavePage />
+</BaseLayout>

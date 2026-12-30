@@ -1,0 +1,194 @@
+---
+/**
+ * 贡献者名单页：只有头像与昵称，不写简介、不加统计。
+ * 名单数据在 ../lib/contributors.ts，页面只负责排版；没有头像时用昵称首字的圆圈。
+ */
+import Container from '@/shared/ui/Container.astro';
+import { monogram, type Contributor } from '../lib/contributors';
+
+interface Props {
+  contributors: readonly Contributor[];
+}
+
+const { contributors } = Astro.props;
+---
+
+<div class="contributors-page">
+  <Container width="narrow">
+    <header>
+      <p class="label">Contributors</p>
+      <h1 class="page-title">贡献者</h1>
+    </header>
+
+    {contributors.length > 0 ? (
+      <ul class="grid">
+        {contributors.map((person) => (
+          <li class="person">
+            {person.avatar ? (
+              <img
+                class="avatar"
+                src={person.avatar}
+                alt=""
+                width="92"
+                height="92"
+                loading="lazy"
+              />
+            ) : (
+              <span class="avatar avatar--mono" aria-hidden="true">
+                {monogram(person.name)}
+              </span>
+            )}
+            <span class="name">{person.name}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="empty">名单正在整理。</p>
+    )}
+
+    <p class="join-note">
+      想出现在这里？<a href="/contribute/">成为贡献者</a>
+      ，写月报、做实测、维护站点都会记在这里；想退出维护组，看<a href="/leave/">退出说明</a>。
+    </p>
+  </Container>
+</div>
+
+<style>
+  .contributors-page {
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .label {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: clamp(30px, 4.5vw, 46px);
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 92px);
+    justify-content: start;
+    gap: 34px 40px;
+    margin: 48px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .person {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+    transition:
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .avatar--mono {
+    display: grid;
+    place-items: center;
+    color: var(--ink-2);
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+
+  .person:hover .avatar {
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+
+  .name {
+    color: var(--ink);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+
+  .empty {
+    margin: 44px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .join-note {
+    margin: 40px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.75;
+  }
+
+  .join-note a {
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    color: var(--blue);
+  }
+
+  .join-note a:hover {
+    border-color: var(--blue);
+  }
+
+  @media (max-width: 767px) {
+    .contributors-page {
+      padding: 20px 0 24px;
+    }
+
+    .page-title {
+      font-size: clamp(28px, 8vw, 34px);
+      line-height: 1.25;
+    }
+
+    .grid {
+      grid-template-columns: repeat(auto-fill, 72px);
+      gap: 24px 26px;
+      margin-top: 24px;
+    }
+
+    .avatar {
+      width: 72px;
+      height: 72px;
+    }
+
+    .avatar--mono {
+      font-size: 21px;
+    }
+
+    .join-note {
+      margin-top: 24px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar {
+      transition: none;
+    }
+
+    .person:hover .avatar {
+      transform: none;
+    }
+  }
+</style>

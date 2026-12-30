@@ -1,0 +1,15 @@
+---
+/**
+ * 公告页路由：使用全站页头与页脚。
+ */
+import { NoticePage } from '@/features/notice';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="公告"
+  description="AIExpClub 公告：加入申请审核、每周共学安排、新成员与内容授权等俱乐部最新通知。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '公告' }]}
+>
+  <NoticePage />
+</BaseLayout>

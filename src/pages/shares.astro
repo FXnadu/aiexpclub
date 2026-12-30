@@ -1,0 +1,15 @@
+---
+/**
+ * 成员分享页路由：成员自己做的 HTML 页面、工具与素材。
+ */
+import { SharesPage } from '@/features/shares';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="成员分享"
+  description="成员分享：俱乐部成员自己做的 HTML 页面、工具与素材，点开直接看；想上传自己的，走提交项目的流程。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '成员分享' }]}
+>
+  <SharesPage />
+</BaseLayout>

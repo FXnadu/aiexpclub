@@ -1,0 +1,287 @@
+---
+/**
+ * 反馈页面：按设计稿实现的窄栏反馈表单。
+ * 页头与页脚由 BaseLayout 提供，颜色、字体跟随全站设计令牌（含深色模式）。
+ */
+import { siteConfig } from '@/shared/config/site';
+import Container from '@/shared/ui/Container.astro';
+
+const contactEmail = siteConfig.contactEmail;
+---
+
+<div class="feedback-page">
+  <Container width="narrow">
+    <h1 class="hero-title">问题反馈</h1>
+
+    <form class="form" id="feedbackForm" data-feedback-email={contactEmail} novalidate>
+      <div class="field">
+        <label for="body">问题描述</label>
+        <textarea
+          id="body"
+          name="body"
+          placeholder="发生了什么，在哪一步，你预期是什么。截图或链接可以直接贴在正文里。"
+        ></textarea>
+      </div>
+
+      <div class="form-foot">
+        <span class="addr">{contactEmail}</span>
+        <button class="btn" type="submit">
+          发送邮件
+        </button>
+      </div>
+
+      <p class="sent" id="sent" role="status" aria-live="polite">
+        已打开你的邮件客户端。没弹出的话，直接发到
+        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>。
+      </p>
+    </form>
+  </Container>
+</div>
+
+<script>
+  (() => {
+    const form = document.getElementById('feedbackForm');
+    const bodyEl = document.getElementById('body');
+    const sent = document.getElementById('sent');
+    if (
+      !(form instanceof HTMLFormElement) ||
+      !(bodyEl instanceof HTMLTextAreaElement) ||
+      !(sent instanceof HTMLElement)
+    ) {
+      return;
+    }
+
+    const contactEmail = form.dataset.feedbackEmail?.trim() ?? '';
+    if (!contactEmail) return;
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      const desc = bodyEl.value.trim();
+      if (!desc) {
+        bodyEl.focus();
+        return;
+      }
+
+      const firstLine = desc.split('\n')[0].trim();
+      const subject = '问题反馈 — ' + (firstLine.slice(0, 20) || '未命名');
+      const href =
+        `mailto:${contactEmail}` +
+        '?subject=' +
+        encodeURIComponent(subject) +
+        '&body=' +
+        encodeURIComponent(desc);
+
+      window.location.href = href;
+      sent.classList.add('is-visible');
+      sent.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  })();
+</script>
+
+<style>
+  .feedback-page {
+    --radius: 4px;
+
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .form {
+    display: grid;
+    gap: 16px;
+    margin-top: 40px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .field {
+    padding: 14px 16px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .field:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+
+  .field label {
+    display: block;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+  }
+
+  .field textarea {
+    display: block;
+    width: 100%;
+    min-height: 220px;
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.85;
+    resize: vertical;
+  }
+
+  .field textarea:focus {
+    outline: none;
+  }
+
+  .field textarea::placeholder {
+    color: var(--muted);
+    opacity: 0.7;
+  }
+
+  .form-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 4px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 11px 26px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .addr {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .sent {
+    display: none;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  .sent.is-visible {
+    display: block;
+  }
+
+  .sent a {
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    color: var(--blue);
+  }
+
+  @media (max-width: 767px) {
+    .feedback-page {
+      --radius: 16px;
+
+      padding: 20px 0 24px;
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 8vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .form {
+      gap: 14px;
+      margin-top: 22px;
+      padding-top: 18px;
+    }
+
+    .field {
+      padding: 14px 16px;
+      border-radius: 16px;
+    }
+
+    .field label {
+      font-size: 11px;
+    }
+
+    .field textarea {
+      min-height: 200px;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .form-foot {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .form-foot .btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .addr {
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .sent {
+      font-size: 12.5px;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .feedback-page *,
+    .feedback-page *::before,
+    .feedback-page *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

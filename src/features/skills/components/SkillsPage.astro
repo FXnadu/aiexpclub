@@ -1,0 +1,271 @@
+---
+/**
+ * Skills 目录页：简洁列出全部 Agent Skill 的名称、说明与链接。
+ * 新增 Skill 包后自动出现，不在模板里硬编码条目。
+ */
+import Container from '@/shared/ui/Container.astro';
+import { getSkillTitle, skillHref, type SkillEntry } from '../lib/skills';
+
+interface Props {
+  skills: readonly SkillEntry[];
+}
+
+const { skills } = Astro.props;
+---
+
+<div class="skills-page">
+  <Container width="narrow">
+    <header class="head">
+      <h1>
+        Skills
+        <span class="period" aria-hidden="true">
+          .
+        </span>
+      </h1>
+      <p>每个 Skill 都是一份给 AI 用的 SKILL.md。把链接交给 AI，让它打开即可。</p>
+    </header>
+
+    <ol class="list">
+      {skills.map((skill) => (
+        <li class="item">
+          <div class="body">
+            <h2>
+              <a href={skillHref(skill)}>{getSkillTitle(skill)}</a>
+            </h2>
+            <p class="summary">{skill.data.description}</p>
+            <a class="path" href={skillHref(skill)}>
+              {skillHref(skill)}
+            </a>
+          </div>
+        </li>
+      ))}
+    </ol>
+
+    <p class="more">
+      <a href="/skills/index.json">机器可读目录：index.json</a>
+    </p>
+  </Container>
+</div>
+
+<style>
+  .skills-page {
+    padding: 64px 0 88px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  .head {
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+  }
+
+  .period {
+    color: var(--blue);
+  }
+
+  .head p {
+    max-width: 34em;
+    margin: 14px 0 0;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    padding: 26px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .body {
+    min-width: 0;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  h2 a {
+    color: var(--ink);
+    transition: color 0.2s ease;
+  }
+
+  h2 a:hover {
+    color: var(--blue);
+  }
+
+  .summary {
+    margin: 8px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .path {
+    display: inline-block;
+    margin-top: 9px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+    transition: color 0.2s ease;
+  }
+
+  .path:hover {
+    color: var(--blue);
+  }
+
+  .more {
+    margin: 26px 0 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .more a {
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .more a:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  @media (max-width: 767px) {
+    .skills-page {
+      padding: 20px 0 24px;
+    }
+
+    .head {
+      padding-bottom: 18px;
+      border-bottom: 0;
+    }
+
+    h1 {
+      font-size: clamp(28px, 8vw, 34px);
+    }
+
+    .head p {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .item {
+      position: relative;
+      padding: 16px 44px 16px 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      transition:
+        background-color 0.18s ease,
+        transform 0.18s ease;
+    }
+
+    .item::after {
+      position: absolute;
+      top: 50%;
+      right: 18px;
+      width: 8px;
+      height: 8px;
+      border-top: 1.5px solid var(--muted);
+      border-right: 1.5px solid var(--muted);
+      content: '';
+      pointer-events: none;
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    .item:active {
+      background: var(--paper-2);
+      transform: scale(0.985);
+    }
+
+    h2 {
+      font-size: 19px;
+    }
+
+    h2 a::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      content: '';
+    }
+
+    .summary {
+      margin-top: 6px;
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+
+    .path {
+      display: none;
+    }
+
+    .more {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .more a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      text-decoration: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    h2 a,
+    .path,
+    .more a {
+      transition: none;
+    }
+
+    .item {
+      transition: none;
+    }
+
+    .item:active {
+      transform: none;
+    }
+  }
+</style>

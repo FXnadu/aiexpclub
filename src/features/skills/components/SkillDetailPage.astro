@@ -1,0 +1,205 @@
+---
+/**
+ * 单个 Agent Skill 页面：只展示标题、说明与提示词原文。
+ * 页面本身就是给 AI 或人直接打开读取的地址，不增加复制按钮等额外交互。
+ */
+import Container from '@/shared/ui/Container.astro';
+import { getSkillTitle, readSkillBody, skillRawHref, type SkillEntry } from '../lib/skills';
+
+interface Props {
+  skill: SkillEntry;
+}
+
+const { skill } = Astro.props;
+const metadata = skill.data.metadata;
+const title = getSkillTitle(skill);
+const { humanActionLabel, humanActionHref } = metadata ?? {};
+const rawHref = skillRawHref(skill);
+const promptBody = readSkillBody(skill);
+---
+
+<div class="skill-page">
+  <Container width="narrow">
+    <nav class="nav" aria-label="Skill 导航">
+      <a href="/skills/">Skills</a>
+      <span aria-hidden="true">/</span>
+      <span>{skill.id}</span>
+    </nav>
+
+    <header class="head">
+      <h1>{title}</h1>
+      <p class="desc">{skill.data.description}</p>
+    </header>
+
+    <article class="prompt">
+      <pre>{promptBody}</pre>
+    </article>
+
+    <footer class="foot">
+      <a href={rawHref}>原始文件 SKILL.md</a>
+      {humanActionLabel && humanActionHref && <a href={humanActionHref}>{humanActionLabel}</a>}
+    </footer>
+  </Container>
+</div>
+
+<style>
+  .skill-page {
+    padding: 48px 0 80px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .nav a {
+    color: var(--muted);
+    transition: color 0.2s ease;
+  }
+
+  .nav a:hover {
+    color: var(--blue);
+  }
+
+  .head {
+    margin-top: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .desc {
+    max-width: 38em;
+    margin: 12px 0 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .prompt {
+    margin-top: 24px;
+  }
+
+  .prompt pre {
+    margin: 0;
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.95;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .foot a {
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .foot a:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  @media (max-width: 767px) {
+    .skill-page {
+      padding: 18px 0 24px;
+    }
+
+    .nav {
+      display: none;
+    }
+
+    .head {
+      margin-top: 0;
+      padding-bottom: 18px;
+      border-bottom: 0;
+    }
+
+    h1 {
+      font-size: clamp(24px, 7vw, 30px);
+      line-height: 1.25;
+    }
+
+    .desc {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .prompt {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+    }
+
+    .prompt pre {
+      font-size: 12.5px;
+      line-height: 1.8;
+    }
+
+    .foot {
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .foot a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav a,
+    .foot a {
+      transition: none;
+    }
+  }
+</style>

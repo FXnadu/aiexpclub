@@ -1,0 +1,222 @@
+---
+/**
+ * 退出维护组页：说明页，不是申请表。
+ * 退出的是贡献者 / 维护者身份，不是退出俱乐部；数据只归档、不删除，
+ * 微信说一声，或发一封邮件到 hi@aiexpclub.com 都行。
+ * 页头与页脚由 BaseLayout 提供，颜色、字体跟随全站设计令牌（含深色模式）。
+ */
+import { siteConfig } from '@/shared/config/site';
+import Container from '@/shared/ui/Container.astro';
+
+const contactEmail = siteConfig.contactEmail;
+const subject = siteConfig.subjectPrefix.leave;
+const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`;
+---
+
+<div class="leave-page">
+  <Container width="narrow">
+    <header>
+      <p class="label">Maintainers</p>
+      <h1 class="page-title">退出维护组</h1>
+      <p class="lead">
+        这里退出的是贡献者 /
+        维护者身份，不是退出俱乐部：群还留着，你写过的月报、做过的项目与分享也继续公开，
+        只是不再挂在维护组里。
+      </p>
+    </header>
+
+    <section class="section" aria-label="怎么退出">
+      <h2>怎么退出</h2>
+      <p class="section-lead">微信上说一声就行，看到就处理，不用填表。</p>
+      <p class="section-lead">
+        想留个书面记录，也可以发一封邮件到
+        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>，主题写「退出申请」，原因写不写都行。
+      </p>
+      <div class="send-row">
+        <a class="btn" href={mailtoHref}>
+          发一封退出邮件
+        </a>
+      </div>
+    </section>
+
+    <p class="note">
+      退出不会删除任何数据：已经发布的月报、项目与分享都按归档保留；之后想回来，说一声再加进维护组就行。
+    </p>
+  </Container>
+</div>
+
+<style>
+  .leave-page {
+    --radius: 4px;
+
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .label {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .lead {
+    max-width: 34em;
+    margin: 20px 0 0;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .lead a,
+  .section-lead a {
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    color: var(--blue);
+  }
+
+  .lead a:hover,
+  .section-lead a:hover {
+    border-color: var(--blue);
+  }
+
+  .section {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .section h2 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .section-lead {
+    max-width: 34em;
+    margin: 0 0 14px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .send-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 11px 26px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .note {
+    margin: 36px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 767px) {
+    .leave-page {
+      --radius: 14px;
+
+      padding: 20px 0 24px;
+    }
+
+    .label {
+      font-size: 11px;
+    }
+
+    .page-title {
+      font-size: clamp(27px, 7.2vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .lead {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.75;
+    }
+
+    .section {
+      margin-top: 28px;
+      padding-top: 18px;
+    }
+
+    .section h2 {
+      margin-bottom: 12px;
+      font-size: 15px;
+    }
+
+    .section-lead {
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .send-row {
+      justify-content: stretch;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .note {
+      margin-top: 24px;
+      padding-top: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
+  }
+</style>

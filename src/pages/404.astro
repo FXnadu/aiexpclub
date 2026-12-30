@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/shared/ui/Button.astro';
+import Container from '@/shared/ui/Container.astro';
+---
+
+<BaseLayout
+  title="页面未找到"
+  description="你访问的页面不存在或已被移动，请返回 AI 探索俱乐部首页继续浏览。"
+  noindex
+>
+  <Container class="flex flex-col items-center py-24 text-center sm:py-32">
+    <p class="font-mono text-xs tracking-[0.16em] text-muted uppercase">404 / Not Found</p>
+    <h1 class="mt-5 text-3xl font-medium tracking-[-0.025em] sm:text-4xl">页面走丢了</h1>
+    <p class="mt-4 max-w-md text-pretty text-[15px] leading-[1.9] text-ink-2">
+      你访问的页面不存在，或者已经被移动。可以返回首页继续探索。
+    </p>
+    <div class="mt-8">
+      <Button href="/">返回首页</Button>
+    </div>
+  </Container>
+</BaseLayout>

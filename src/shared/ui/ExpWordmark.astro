@@ -1,0 +1,189 @@
+---
+import { EXP_WORDS } from '@/shared/config/exp-words';
+
+interface Props {
+  /** stage：关于页的超大居中字标；compact：首页首屏左栏字标 */
+  variant?: 'stage' | 'compact';
+  headingId?: string;
+  ariaLabel?: string;
+}
+
+const { variant = 'stage', headingId, ariaLabel = 'AI Exp Club，AI 探索俱乐部' } = Astro.props;
+const firstWord = EXP_WORDS[0];
+---
+
+<div
+  class:list={[
+    'exp-wordmark',
+    variant === 'stage' ? 'exp-wordmark--stage' : 'exp-wordmark--compact',
+  ]}
+  data-exp-wordmark
+>
+  <h1 class="exp-line" id={headingId} aria-label={ariaLabel}>
+    <span class="exp-ai" aria-hidden="true">
+      AI
+    </span>
+    <span class="exp-word" aria-hidden="true">
+      <span class="exp-e">E</span>xp
+    </span>
+    <span class="exp-suffix" data-exp-suffix aria-hidden="true">
+      {firstWord.suffix}
+    </span>
+    <span class="exp-club" aria-hidden="true">
+      Club
+    </span>
+  </h1>
+  <div class="exp-cn" data-exp-cn aria-hidden="true">
+    {firstWord.cn}
+  </div>
+</div>
+
+<script>
+  import { EXP_WORDS } from '@/shared/config/exp-words';
+
+  (() => {
+    const roots = document.querySelectorAll<HTMLElement>('[data-exp-wordmark]');
+    if (roots.length === 0) return;
+
+    // 减少动态效果时保留首帧静态文案，不再循环切换
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    const commonPrefix = (a: string, b: string): string => {
+      let i = 0;
+      while (i < a.length && i < b.length && a[i] === b[i]) i++;
+      return a.slice(0, i);
+    };
+
+    roots.forEach((root) => {
+      const suffixEl = root.querySelector<HTMLElement>('[data-exp-suffix]');
+      const cnEl = root.querySelector<HTMLElement>('[data-exp-cn]');
+      if (!suffixEl || !cnEl) return;
+
+      let index = 0;
+      let current: string = EXP_WORDS[0].suffix;
+
+      const setCn = (text: string, visible: boolean) => {
+        cnEl.style.opacity = visible ? '1' : '0';
+        if (visible) cnEl.textContent = text;
+      };
+
+      const run = async () => {
+        while (true) {
+          await sleep(3600);
+
+          const next = EXP_WORDS[(index + 1) % EXP_WORDS.length];
+          const shared = commonPrefix(current, next.suffix);
+
+          setCn('', false);
+
+          for (let i = current.length; i > shared.length; i--) {
+            await sleep(34);
+            suffixEl.textContent = current.slice(0, i - 1);
+          }
+
+          for (let i = shared.length; i < next.suffix.length; i++) {
+            await sleep(54);
+            suffixEl.textContent = next.suffix.slice(0, i + 1);
+          }
+
+          current = next.suffix;
+          index = (index + 1) % EXP_WORDS.length;
+
+          setCn(next.cn, true);
+        }
+      };
+
+      void run();
+    });
+  })();
+</script>
+
+<style>
+  .exp-wordmark {
+    max-width: 100%;
+  }
+
+  .exp-wordmark--stage {
+    text-align: center;
+  }
+
+  .exp-wordmark--compact {
+    text-align: left;
+  }
+
+  .exp-line {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    max-width: 100%;
+    margin: 0;
+    color: var(--ink);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.055em;
+    white-space: nowrap;
+  }
+
+  .exp-wordmark--stage .exp-line {
+    justify-content: center;
+    font-size: clamp(22px, 7vw, 112px);
+  }
+
+  .exp-wordmark--compact .exp-line {
+    font-size: clamp(24px, 4.4vw, 54px);
+  }
+
+  .exp-ai {
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 500;
+  }
+
+  .exp-word {
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 700;
+  }
+
+  .exp-e {
+    font-family: var(--font-rounded);
+    font-weight: 700;
+  }
+
+  .exp-suffix {
+    color: var(--blue);
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.065em;
+  }
+
+  .exp-club {
+    margin-left: 0.28em;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 300;
+  }
+
+  .exp-cn {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    transition: opacity 0.2s ease;
+  }
+
+  .exp-wordmark--stage .exp-cn {
+    margin-top: 24px;
+    font-size: clamp(12px, 1.1vw, 14px);
+    letter-spacing: 0.22em;
+  }
+
+  .exp-wordmark--compact .exp-cn {
+    margin-top: 16px;
+    font-size: clamp(11px, 1vw, 13px);
+    letter-spacing: 0.2em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .exp-cn {
+      transition: none;
+    }
+  }
+</style>

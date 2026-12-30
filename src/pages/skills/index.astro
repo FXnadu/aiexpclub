@@ -1,0 +1,18 @@
+---
+/**
+ * Skills 目录页路由：只负责装配目录视图与页面元信息。
+ */
+import { getSkills, SkillsPage, skillsItemListNode } from '@/features/skills';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const skills = await getSkills();
+---
+
+<BaseLayout
+  title="Skills"
+  description="AIExpClub Agent Skills 目录：每个 Skill 都是一份可执行的 SKILL.md，写明触发条件、所需信息、操作步骤与确认规则。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: 'Skills' }]}
+  jsonLd={skillsItemListNode(skills)}
+>
+  <SkillsPage skills={skills} />
+</BaseLayout>

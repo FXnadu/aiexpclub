@@ -1,0 +1,5 @@
+/**
+ * review 功能的公共出口。
+ * 外部代码（路由）只从这里导入，不直接引用 components/ 内部文件。
+ */
+export { default as ReviewPage } from './components/ReviewPage.astro';

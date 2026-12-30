@@ -1,0 +1,118 @@
+---
+/**
+ * 主题切换按钮：只负责交互与偏好持久化。
+ * 初始主题由 BaseLayout 在 <head> 中同步恢复，避免页面闪白。
+ */
+---
+
+<button
+  type="button"
+  class="theme-toggle"
+  data-theme-toggle
+  aria-label="切换深色模式"
+  aria-pressed="false"
+>
+  <svg
+    data-theme-icon="sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>
+  </svg>
+  <svg
+    data-theme-icon="moon"
+    class="hidden"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+  </svg>
+</button>
+
+<script>
+  import { THEME_STORAGE_KEY, type Theme } from '@/shared/lib/theme';
+
+  const root = document.documentElement;
+  const toggles = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+
+  function syncThemeUI() {
+    const isDark = root.classList.contains('dark');
+
+    document.querySelectorAll<SVGElement>('[data-theme-icon="sun"]').forEach((icon) => {
+      icon.classList.toggle('hidden', isDark);
+    });
+    document.querySelectorAll<SVGElement>('[data-theme-icon="moon"]').forEach((icon) => {
+      icon.classList.toggle('hidden', !isDark);
+    });
+    toggles.forEach((toggle) => toggle.setAttribute('aria-pressed', String(isDark)));
+
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute('content', isDark ? '#141412' : '#f9f7f3');
+    });
+  }
+
+  toggles.forEach((toggle) => {
+    toggle.addEventListener('click', () => {
+      const nextTheme: Theme = root.classList.toggle('dark') ? 'dark' : 'light';
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      } catch {
+        // localStorage 不可用时仅本次会话生效
+      }
+      syncThemeUI();
+    });
+  });
+
+  syncThemeUI();
+</script>
+
+<style>
+  .theme-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .theme-toggle:hover {
+    background: var(--blue-soft);
+    color: var(--ink);
+  }
+
+  .theme-toggle svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+
+  .theme-toggle .hidden {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .theme-toggle {
+      transition: none;
+    }
+  }
+</style>

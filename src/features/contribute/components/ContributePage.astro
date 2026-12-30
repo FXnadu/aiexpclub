@@ -1,0 +1,424 @@
+---
+/**
+ * 贡献者页：原来 /join/ 的邮件申请流程，改成为「成为贡献者」而写。
+ * 用 AI 按贡献者申请 Skill 的规范写邮件，再发到 hi@aiexpclub.com（主题前缀「加入申请」）。
+ * 页头与页脚由 BaseLayout 提供，颜色、字体跟随全站设计令牌（含深色模式）。
+ */
+import { siteConfig } from '@/shared/config/site';
+import Container from '@/shared/ui/Container.astro';
+
+const contactEmail = siteConfig.contactEmail;
+const subject = `${siteConfig.subjectPrefix.join} — AIExpClub`;
+const body = '昵称：\n简介：\n头像（可选）：\n邮箱（可选，不写默认用发件邮箱）：';
+const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+/**
+ * 提示词指向的技能包原文：src/features/skills/packages/contribute/SKILL.md，
+ * 构建后由 /skills/contribute/SKILL.md 端点原样输出。技能包改名时同步改这里。
+ */
+const specUrl = `${siteConfig.url}/skills/contribute/SKILL.md`;
+const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成为 AIExpClub 贡献者的邮件。`;
+---
+
+<div class="contribute-page">
+  <Container width="narrow">
+    <header>
+      <h1 class="page-title">
+        成为贡献者，
+        <br />
+        <span class="hl">发一封邮件就行。</span>
+      </h1>
+      <p class="hero-desc">
+        写社群月报、做工具实测、维护站点，都算贡献者。发到
+        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>。主题写「加入
+        AIExpClub」，正文写昵称、简介，头像可选；邮箱不写，默认用发件邮箱。
+      </p>
+    </header>
+
+    <section class="section" aria-label="让 AI 写邮件">
+      <h2>让 AI 写邮件</h2>
+      <div class="ai-card">
+        <div class="ai-block">
+          <h3>把这句话发给任何 AI</h3>
+          <code class="ai-cmd" id="cmd">
+            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我写一封成为 AIExpClub 贡献者的邮件。
+          </code>
+          <div class="ai-foot">
+            <button
+              class="btn btn-ghost btn-sm"
+              id="copyBtn"
+              type="button"
+              data-copy-text={promptText}
+            >
+              复制这句话
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-label="自己写">
+      <h2>自己写</h2>
+      <p class="lead">直接打开邮件客户端，主题和正文已填好，补完昵称和简介就能发，头像可选。</p>
+      <div class="send-row">
+        <a class="addr" href={`mailto:${contactEmail}`}>
+          {contactEmail}
+        </a>
+        <a class="btn" id="mailLink" href={mailtoHref}>
+          打开邮件客户端
+        </a>
+      </div>
+    </section>
+
+    <p class="note">
+      来信由人读，不自动通过。邮箱不写时默认用你的发件邮箱；审核通过后，名字会出现在
+      <a href="/contributors/">贡献者名单</a>。
+    </p>
+  </Container>
+</div>
+
+<script>
+  (() => {
+    const copyBtn = document.getElementById('copyBtn');
+    if (!(copyBtn instanceof HTMLButtonElement)) return;
+
+    const text = copyBtn.dataset.copyText?.trim() ?? '';
+    if (!text) return;
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        // execCommand 已被标记为废弃，但仍是旧浏览器 / 非安全上下文里的兜底方案。
+        const legacyClipboard = document as unknown as {
+          execCommand?: (commandId: string) => boolean;
+        };
+        legacyClipboard.execCommand?.('copy');
+        textarea.remove();
+      }
+
+      const old = copyBtn.textContent;
+      copyBtn.textContent = '已复制';
+      copyBtn.disabled = true;
+      setTimeout(() => {
+        copyBtn.textContent = old;
+        copyBtn.disabled = false;
+      }, 1600);
+    });
+  })();
+</script>
+
+<style>
+  .contribute-page {
+    --radius: 4px;
+
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .page-title .hl {
+    color: var(--blue);
+  }
+
+  .hero-desc {
+    max-width: 34em;
+    margin: 20px 0 0;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.85;
+    text-wrap: pretty;
+  }
+
+  .hero-desc a {
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    color: var(--blue);
+  }
+
+  .hero-desc a:hover {
+    border-color: var(--blue);
+  }
+
+  .section {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .section h2 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .lead {
+    margin: 0 0 14px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  .ai-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+
+  .ai-card::before {
+    content: '';
+    display: block;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--blue) 0%,
+      var(--blue) 30%,
+      color-mix(in srgb, var(--blue) 14%, transparent) 100%
+    );
+  }
+
+  .ai-block {
+    padding: 18px 20px 20px;
+  }
+
+  .ai-block h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .ai-cmd {
+    display: block;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .ai-cmd strong {
+    color: var(--blue);
+    font-weight: 500;
+  }
+
+  .ai-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 11px 26px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .btn-sm {
+    min-height: 30px;
+    padding: 6px 12px;
+    font-size: 11.5px;
+  }
+
+  .btn-ghost {
+    border-color: var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--ink);
+    background: var(--blue-soft);
+    color: var(--ink);
+  }
+
+  .send-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .send-row .btn {
+    margin-left: auto;
+  }
+
+  .addr {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .note {
+    margin: 36px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .note a {
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    color: var(--blue);
+  }
+
+  .note a:hover {
+    border-color: var(--blue);
+  }
+
+  @media (max-width: 767px) {
+    .contribute-page {
+      --radius: 14px;
+
+      padding: 20px 0 24px;
+    }
+
+    .page-title {
+      font-size: clamp(27px, 7.2vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .hero-desc {
+      margin-top: 12px;
+      font-size: 14.5px;
+      line-height: 1.75;
+    }
+
+    .section {
+      margin-top: 28px;
+      padding-top: 18px;
+    }
+
+    .section h2 {
+      margin-bottom: 12px;
+      font-size: 15px;
+    }
+
+    .lead {
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .ai-block {
+      padding: 16px;
+    }
+
+    .ai-cmd {
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.75;
+    }
+
+    .ai-foot {
+      justify-content: stretch;
+    }
+
+    .btn-sm {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    .send-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .send-row .btn {
+      width: 100%;
+      min-height: 48px;
+      margin-left: 0;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .addr {
+      order: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      text-align: right;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .note {
+      margin-top: 24px;
+      padding-top: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .contribute-page *,
+    .contribute-page *::before,
+    .contribute-page *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>

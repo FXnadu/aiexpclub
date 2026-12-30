@@ -1,0 +1,178 @@
+@import '@fontsource/inter/latin-300.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/m-plus-rounded-1c/latin-700.css';
+@import 'tailwindcss';
+
+/*
+ * 设计令牌：全站颜色与字体。
+ * - 拉丁字体（Inter / IBM Plex Mono / M PLUS Rounded 1c）由 Fontsource 自托管；
+ *   中文使用系统无衬线字体（PingFang SC / Microsoft YaHei 等），不依赖外部字体请求。
+ * - `@theme static` 保证这些变量即使没有被 Tailwind 工具类直接引用也会输出，
+ *   供各组件 scoped CSS 使用。
+ */
+@theme static {
+  --font-sans:
+    'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+  --font-mono:
+    'IBM Plex Mono', 'Noto Sans SC', 'PingFang SC', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+  --font-display: 'M PLUS Rounded 1c', 'SF Pro Rounded', ui-rounded, sans-serif;
+
+  --color-paper: #f9f7f3;
+  --color-paper-2: #f2f0ea;
+  --color-card: #fffdf8;
+  --color-ink: #1a1a17;
+  --color-ink-2: #464640;
+  --color-muted: #74746c;
+  --color-line: rgba(26, 26, 23, 0.12);
+  --color-line-strong: rgba(26, 26, 23, 0.24);
+  --color-brand: #2b4fe0;
+  --color-brand-soft: rgba(43, 79, 224, 0.07);
+  --color-success: #2bb673;
+  --color-success-ring: rgba(43, 182, 115, 0.14);
+}
+
+/*
+ * 语义别名：组件 scoped CSS 使用 --paper / --ink / --blue 等短名称。
+ * 与 Tailwind 的 --color-* 令牌指向同一组颜色。
+ */
+:root {
+  --header-h: 72px;
+  --mobile-appbar-h: 56px;
+  --mobile-tabbar-h: 62px;
+  --mobile-tabbar-total-h: calc(var(--mobile-tabbar-h) + env(safe-area-inset-bottom));
+  color-scheme: light;
+  --paper: var(--color-paper);
+  --paper-2: var(--color-paper-2);
+  --surface: var(--color-paper);
+  --card: var(--color-card);
+  --ink: var(--color-ink);
+  --ink-2: var(--color-ink-2);
+  --muted: var(--color-muted);
+  --line: var(--color-line);
+  --line-strong: var(--color-line-strong);
+  --blue: var(--color-brand);
+  --blue-soft: var(--color-brand-soft);
+  --green: var(--color-success);
+  --font-rounded: var(--font-display);
+}
+
+/*
+ * 深色主题：由 html.dark 控制（ThemeToggle + BaseLayout 头部脚本）。
+ * 同时覆盖 Tailwind 令牌与语义别名，保证工具类与 scoped CSS 都生效。
+ */
+.dark {
+  color-scheme: dark;
+  --color-paper: #141412;
+  --color-paper-2: #1d1c18;
+  --color-card: #201f1b;
+  --color-ink: #f3f0e8;
+  --color-ink-2: #c8c4ba;
+  --color-muted: #98948a;
+  --color-line: rgba(243, 240, 232, 0.12);
+  --color-line-strong: rgba(243, 240, 232, 0.24);
+  --color-brand: #8da2ff;
+  --color-brand-soft: rgba(141, 162, 255, 0.12);
+  --color-success: #45d18d;
+  --color-success-ring: rgba(69, 209, 141, 0.16);
+  --paper: var(--color-paper);
+  --paper-2: var(--color-paper-2);
+  --surface: var(--color-paper);
+  --card: var(--color-card);
+  --ink: var(--color-ink);
+  --ink-2: var(--color-ink-2);
+  --muted: var(--color-muted);
+  --line: var(--color-line);
+  --line-strong: var(--color-line-strong);
+  --blue: var(--color-brand);
+  --blue-soft: var(--color-brand-soft);
+  --green: var(--color-success);
+}
+
+@media (max-width: 600px) {
+  :root {
+    --header-h: 64px;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--paper);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: var(--color-paper);
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/*
+ * 移动端 App 体验的基础规则。
+ * 页面壳层（顶栏、底部 Tab、抽屉）位于 layouts/，这里只处理全局滚动与页面进入动效。
+ */
+@media (max-width: 767px) {
+  html.sheet-open {
+    overflow: hidden;
+  }
+
+  body.has-mobile-app {
+    padding-bottom: var(--mobile-tabbar-total-h);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body.has-mobile-app a,
+  body.has-mobile-app button {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  body.has-mobile-app main {
+    animation: mobile-page-enter 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+  }
+}
+
+@keyframes mobile-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 安装为 PWA 后禁用橡皮筋回弹，让滚动更像原生 App；浏览器内保持原样。 */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}

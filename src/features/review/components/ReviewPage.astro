@@ -1,0 +1,755 @@
+---
+/**
+ * 审核台：管理员令牌进 sessionStorage，只在这个标签页有效。
+ *
+ * 发布 = 让服务端拿最终 HTML 去 GitHub 提一次 commit，CI 跑完门禁才部署，
+ * 所以这里点「发布」之后站点可能要等一次构建才更新，返回值里带 commit.
+ * 预览走 `srcdoc` + `sandbox="allow-scripts"`：投稿 HTML 在不透明源里渲染，
+ * 拿不到本站 cookie 与 DOM，这是同源渲染任意投稿内容的唯一安全做法。
+ */
+import Container from '@/shared/ui/Container.astro';
+---
+
+<div class="review-page">
+  <Container>
+    <header class="head">
+      <div>
+        <p class="label">Review</p>
+        <h1 class="hero-title">审核台</h1>
+        <p class="hero-desc">
+          只看两件事：渲染出来对不对，元数据与正文是否一致。发布走一次 commit，CI 过了才上线。
+        </p>
+      </div>
+      <div class="gate" id="gate">
+        <input
+          class="input mono"
+          id="tokenInput"
+          type="password"
+          placeholder="ADMIN_TOKEN"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="btn" id="tokenBtn" type="button">
+          进入
+        </button>
+      </div>
+    </header>
+
+    <div class="toolbar" id="toolbar" hidden>
+      <div class="tabs" id="tabs">
+        <button class="tab is-active" type="button" data-status="validated">
+          待审核
+        </button>
+        <button class="tab" type="button" data-status="published">
+          已发布
+        </button>
+        <button class="tab" type="button" data-status="rejected">
+          已驳回
+        </button>
+        <button class="tab" type="button" data-status="pending">
+          待上传
+        </button>
+        <button class="tab" type="button" data-status="">
+          全部
+        </button>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="exitBtn" type="button">
+        退出
+      </button>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="board" id="board" hidden>
+      <ul class="queue" id="queue"></ul>
+      <div class="detail" id="detail">
+        <p class="placeholder">左侧选一份投稿。</p>
+      </div>
+    </div>
+  </Container>
+</div>
+
+<script>
+  import {
+    ApiError,
+    adminApprove,
+    adminListSubmissions,
+    adminReject,
+    clearAdminToken,
+    fetchPreviewHtml,
+    readAdminToken,
+    saveAdminToken,
+  } from '@/shared/lib/submit-api';
+  import type { SubmissionRow, SubmissionStatus } from '@/shared/lib/submit-api';
+
+  const STATUS_LABEL: Record<SubmissionStatus, string> = {
+    pending: '待上传完成',
+    validated: '待审核',
+    approved: '已通过',
+    rejected: '已驳回',
+    published: '已发布',
+    abandoned: '已过期',
+  };
+
+  function pick(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`缺少 #${id}`);
+    return element;
+  }
+
+  function escapeHtml(value: string): string {
+    return value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  const gate = pick('gate');
+  const tokenInput = pick('tokenInput') as HTMLInputElement;
+  const tokenBtn = pick('tokenBtn');
+  const toolbar = pick('toolbar');
+  const tabs = pick('tabs');
+  const exitBtn = pick('exitBtn');
+  const statusLine = pick('status');
+  const board = pick('board');
+  const queue = pick('queue');
+  const detail = pick('detail');
+
+  let token = readAdminToken();
+  let currentStatus: SubmissionStatus | '' = 'validated';
+  let rows: SubmissionRow[] = [];
+  let selectedId = '';
+
+  function setStatus(text: string, tone: 'idle' | 'ok' | 'bad' = 'idle'): void {
+    statusLine.textContent = text;
+    statusLine.dataset.tone = tone;
+  }
+
+  function renderQueue(): void {
+    if (rows.length === 0) {
+      queue.innerHTML = '<li class="placeholder">这一栏是空的。</li>';
+      return;
+    }
+    queue.innerHTML = rows
+      .map((row) => {
+        const meta = row.meta ?? {};
+        const time = new Date(row.created_at).toLocaleString('zh-CN', { hour12: false });
+        const active = row.id === selectedId ? ' is-active' : '';
+        return `<li class="queue-item${active}" data-id="${escapeHtml(row.id)}">
+          <div class="queue-head">
+            <span class="badge" data-status="${escapeHtml(row.status)}">${escapeHtml(
+              STATUS_LABEL[row.status] ?? row.status,
+            )}</span>
+            <span class="issue">${meta.issue ? `第 ${escapeHtml(meta.issue)} 期` : '无期号'}</span>
+          </div>
+          <p class="queue-title">${meta.title ? escapeHtml(meta.title) : '（缺标题）'}</p>
+          <p class="queue-time">${escapeHtml(time)}</p>
+        </li>`;
+      })
+      .join('');
+  }
+
+  function renderDetail(row: SubmissionRow): void {
+    const meta = row.meta ?? {};
+    const rowsHtml = [
+      ['投稿 ID', row.id],
+      ['期号', meta.issue ?? '—'],
+      ['类型', meta.kind ?? '—'],
+      ['发布日', meta.date ?? '—'],
+      ['覆盖区间', meta.period ?? '—'],
+      ['标题', meta.title ?? '—'],
+      ['摘要', meta.summary ?? '—'],
+      ['执笔', meta.author ?? '—'],
+      ['看点', (meta.highlights ?? []).join(' / ') || '—'],
+      ['标签', (meta.tags ?? []).join('、') || '—'],
+    ]
+      .map(
+        ([key, value]) =>
+          `<div class="kv"><dt>${escapeHtml(String(key))}</dt><dd>${escapeHtml(String(value))}</dd></div>`,
+      )
+      .join('');
+
+    const lastIssues = meta.lastIssues ?? [];
+    const issuesHtml = lastIssues.length
+      ? `<div class="issues"><p class="issues-title">上次校验问题</p><ul>${lastIssues
+          .map((issue) => `<li>${escapeHtml(issue.field)}：${escapeHtml(issue.message)}</li>`)
+          .join('')}</ul></div>`
+      : '';
+
+    const actions =
+      row.status === 'validated' || row.status === 'rejected'
+        ? `<div class="actions">
+             <button class="btn" type="button" data-action="approve">发布</button>
+             <input class="input" id="reasonInput" type="text" placeholder="驳回理由（会写进邮件）" />
+             <button class="btn btn-ghost" type="button" data-action="reject">驳回</button>
+           </div>`
+        : row.published_path
+          ? `<p class="actions-note">已发布：<a href="${escapeHtml(row.published_path)}">${escapeHtml(
+              row.published_path,
+            )}</a>（等一次 CI 构建后线上才有）</p>`
+          : '';
+
+    const reason = row.reject_reason
+      ? `<p class="reason">驳回原因：${escapeHtml(row.reject_reason)}</p>`
+      : '';
+
+    detail.innerHTML = `
+      <div class="detail-head">
+        <div>
+          <p class="detail-title">${meta.title ? escapeHtml(meta.title) : '（缺标题）'}</p>
+          <p class="detail-sub">${meta.issue ? `第 ${escapeHtml(meta.issue)} 期` : '无期号'} · ${escapeHtml(
+            STATUS_LABEL[row.status] ?? row.status,
+          )}</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="reload">重新预览</button>
+      </div>
+      <dl class="kv-list">${rowsHtml}</dl>
+      ${issuesHtml}
+      ${reason}
+      <div class="frame-wrap"><iframe class="preview" title="投稿预览" sandbox="allow-scripts"></iframe></div>
+      ${actions}
+    `;
+
+    void loadPreview(row.id);
+  }
+
+  async function loadPreview(id: string): Promise<void> {
+    const frame = detail.querySelector<HTMLIFrameElement>('.preview');
+    if (!frame) return;
+    try {
+      frame.srcdoc = await fetchPreviewHtml(id, token);
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : '预览加载失败';
+      frame.srcdoc = `<p style="padding:20px;font-family:sans-serif">${escapeHtml(message)}</p>`;
+    }
+  }
+
+  async function load(): Promise<void> {
+    setStatus('加载队列…');
+    try {
+      rows = await adminListSubmissions(token, currentStatus || undefined);
+      board.hidden = false;
+      renderQueue();
+      const stillThere = rows.find((row) => row.id === selectedId);
+      if (stillThere) renderDetail(stillThere);
+      else if (rows.length > 0) {
+        selectedId = rows[0].id;
+        renderQueue();
+        renderDetail(rows[0]);
+      } else {
+        selectedId = '';
+        detail.innerHTML = '<p class="placeholder">这一栏是空的。</p>';
+      }
+      setStatus(`${rows.length} 份`, 'ok');
+    } catch (error) {
+      if (error instanceof ApiError && error.isUnauthorized) {
+        lockOut('令牌不对或已过期，重新填一次。');
+        return;
+      }
+      setStatus(error instanceof ApiError ? error.message : '加载失败', 'bad');
+    }
+  }
+
+  function lockOut(message: string): void {
+    clearAdminToken();
+    token = '';
+    board.hidden = true;
+    toolbar.hidden = true;
+    gate.hidden = false;
+    setStatus(message, 'bad');
+  }
+
+  async function enter(): Promise<void> {
+    const value = tokenInput.value.trim();
+    if (!value) {
+      setStatus('先填管理员令牌。', 'bad');
+      return;
+    }
+    saveAdminToken(value);
+    token = value;
+    gate.hidden = true;
+    toolbar.hidden = false;
+    selectedId = '';
+    await load();
+  }
+
+  tokenBtn.addEventListener('click', () => void enter());
+  tokenInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') void enter();
+  });
+
+  exitBtn.addEventListener('click', () => {
+    lockOut('已退出，令牌已从这个标签页清掉。');
+    tokenInput.value = '';
+  });
+
+  tabs.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const tab = target.closest<HTMLElement>('.tab');
+    if (!tab) return;
+    for (const item of tabs.querySelectorAll('.tab')) item.classList.remove('is-active');
+    tab.classList.add('is-active');
+    const value = tab.dataset.status ?? '';
+    currentStatus = value as SubmissionStatus | '';
+    selectedId = '';
+    void load();
+  });
+
+  queue.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const item = target.closest<HTMLElement>('.queue-item');
+    const id = item?.dataset.id;
+    if (!id) return;
+    selectedId = id;
+    renderQueue();
+    const row = rows.find((entry) => entry.id === id);
+    if (row) renderDetail(row);
+  });
+
+  detail.addEventListener('click', async (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+    if (!action || !selectedId) return;
+
+    if (action === 'reload') {
+      void loadPreview(selectedId);
+      return;
+    }
+
+    if (action === 'approve') {
+      if (!window.confirm('发布这份投稿？会向仓库提交一次 commit，CI 通过后才上线。')) return;
+      setStatus('提交中…');
+      try {
+        const result = await adminApprove(token, selectedId);
+        setStatus(
+          `已提交：${result.publishedPath}，commit ${result.commit?.sha?.slice(0, 7) ?? '—'}`,
+          'ok',
+        );
+        await load();
+      } catch (error) {
+        setStatus(error instanceof ApiError ? error.message : '发布失败', 'bad');
+      }
+      return;
+    }
+
+    if (action === 'reject') {
+      const input = detail.querySelector<HTMLInputElement>('#reasonInput');
+      const reason = input?.value.trim() ?? '';
+      if (!reason) {
+        setStatus('驳回要写理由，它会出现在成员收到的邮件里。', 'bad');
+        input?.focus();
+        return;
+      }
+      setStatus('驳回中…');
+      try {
+        await adminReject(token, selectedId, reason);
+        setStatus('已驳回，邮件已进队列。', 'ok');
+        await load();
+      } catch (error) {
+        setStatus(error instanceof ApiError ? error.message : '驳回失败', 'bad');
+      }
+    }
+  });
+
+  if (token) {
+    gate.hidden = true;
+    toolbar.hidden = false;
+    void load();
+  }
+</script>
+
+<style>
+  .review-page {
+    --radius: 4px;
+
+    padding: 80px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .label {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .hero-title {
+    margin: 0;
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 500;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+  }
+
+  .hero-desc {
+    max-width: 32em;
+    margin: 16px 0 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  .gate {
+    display: flex;
+    gap: 10px;
+  }
+
+  .gate[hidden],
+  .toolbar[hidden],
+  .board[hidden] {
+    display: none;
+  }
+
+  .input {
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+  }
+
+  .input.mono {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tab {
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .tab.is-active {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .status {
+    min-height: 1.6em;
+    margin: 16px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .status[data-tone='ok'] {
+    color: var(--green);
+  }
+
+  .status[data-tone='bad'] {
+    color: #d94a3d;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    gap: 22px;
+    margin-top: 18px;
+  }
+
+  .queue {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    margin: 0;
+    padding: 0;
+    max-height: 70vh;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .queue-item {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    cursor: pointer;
+  }
+
+  .queue-item.is-active {
+    border-color: var(--ink);
+  }
+
+  .queue-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 11px;
+  }
+
+  .badge[data-status='validated'] {
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+
+  .badge[data-status='published'] {
+    background: rgba(43, 182, 115, 0.14);
+    color: var(--green);
+  }
+
+  .badge[data-status='rejected'] {
+    background: rgba(217, 74, 61, 0.1);
+    color: #d94a3d;
+  }
+
+  .issue {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .queue-title {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .queue-time {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .detail {
+    min-width: 0;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+
+  .placeholder {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .detail-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .detail-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .detail-sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .kv-list {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 16px;
+  }
+
+  .kv {
+    display: grid;
+    grid-template-columns: 6em 1fr;
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .kv dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .kv dd {
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .issues {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-left: 2px solid #d94a3d;
+    background: var(--paper-2);
+    font-size: 12.5px;
+  }
+
+  .issues-title {
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+
+  .issues ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .reason {
+    margin: 0 0 16px;
+    color: #d94a3d;
+    font-size: 12.5px;
+  }
+
+  .frame-wrap {
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .preview {
+    display: block;
+    width: 100%;
+    height: 480px;
+    border: 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .actions .input {
+    flex: 1 1 16em;
+  }
+
+  .actions-note {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+
+  .actions-note a {
+    color: var(--blue);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 22px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    border-color: var(--blue);
+    background: var(--blue);
+  }
+
+  .btn-sm {
+    min-height: 32px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .btn-ghost {
+    border-color: var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--ink);
+    background: var(--blue-soft);
+    color: var(--ink);
+  }
+
+  @media (max-width: 900px) {
+    .board {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .queue {
+      max-height: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .review-page {
+      --radius: 12px;
+
+      padding: 20px 0 24px;
+    }
+
+    .hero-title {
+      font-size: clamp(26px, 7vw, 34px);
+    }
+
+    .gate {
+      width: 100%;
+    }
+
+    .gate .input {
+      flex: 1 1 auto;
+    }
+
+    .preview {
+      height: 360px;
+    }
+  }
+</style>
