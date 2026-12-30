@@ -75,12 +75,12 @@ JSON 必须能被直接 parse：不加注释、不结尾逗号、引号用半角
 
 ### 1. 身份
 
-用成员密钥：`Authorization: Bearer mk_...`。用户没有密钥时，让他打开 https://aiexpclub.com/submit/
+用成员密钥：`Authorization: Bearer mk_...`。用户没有密钥时，让他打开 https://www.aiexpclub.com/submit/
 用邮箱登记一次，激活邮件里会给出这串密钥（只显示一次）；或者干脆让他自己在页面上传，你不要假装成功。
 
 ### 2. 申请上传地址
 
-    curl -sS https://aiexpclub.com/api/uploads/sign \
+    curl -sS https://www.aiexpclub.com/api/uploads/sign \
       -H "Authorization: Bearer $AIEXPCLUB_KEY" \
       -H 'Content-Type: application/json' \
       -d '{"kind":"monthly","meta":{ …与元数据块同名的字段… },"sha256":"<文件 sha256>"}'
@@ -98,7 +98,7 @@ JSON 必须能被直接 parse：不加注释、不结尾逗号、引号用半角
 
 ### 4. 完成校验
 
-    curl -sS -X POST https://aiexpclub.com/api/uploads/<submissionId>/complete \
+    curl -sS -X POST https://www.aiexpclub.com/api/uploads/<submissionId>/complete \
       -H "Authorization: Bearer $AIEXPCLUB_KEY"
 
 - `200`：返回 `previewUrl`，进审核队列，回执邮件已发。
