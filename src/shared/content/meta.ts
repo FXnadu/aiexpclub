@@ -83,6 +83,11 @@ export interface PostMeta {
   highlights?: string[];
   /** 主题标签 */
   tags?: string[];
+  /**
+   * 头像，可选。贡献者页用它渲染圆形头像；不给就用署名首字。
+   * 压缩包里的相对路径（`./avatar.png`）发布后按目录解析；也可用 base64 data URL。
+   */
+  avatar?: string;
   /** 新成员投稿时前端会带上昵称，服务端建成员记录时用；发布后清掉 */
   name?: string;
 }
@@ -251,6 +256,19 @@ export function validatePostMeta(raw: unknown): MetaResult {
     });
   }
 
+  // 头像：只允许 data URL 或同目录相对路径，不允许外部域名
+  const avatar = text(record.avatar);
+  if (avatar) {
+    if (/^data:image\//i.test(avatar)) {
+      /* base64 内嵌，允许 */
+    } else if (/^(https?:)?\/\//i.test(avatar) || avatar.startsWith('/') || avatar.includes('..')) {
+      issues.push({
+        field: 'avatar',
+        message: `avatar "${avatar}" 不允许外部域名、绝对路径或父目录，请用压缩包内的相对路径或 base64`,
+      });
+    }
+  }
+
   const highlights = stringList(record.highlights);
   if (highlights && highlights.length > META_LIMITS.maxHighlights) {
     issues.push({
@@ -282,6 +300,7 @@ export function validatePostMeta(raw: unknown): MetaResult {
       date,
       highlights,
       tags,
+      avatar,
     },
   };
 }
