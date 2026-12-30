@@ -608,7 +608,12 @@ import Container from '@/shared/ui/Container.astro';
     }
 
     if (action === 'approve') {
-      if (!window.confirm('发布这份投稿？会向仓库提交一次 commit，CI 通过后才上线；成员账号也会一起通过。')) return;
+      if (
+        !window.confirm(
+          '发布这份投稿？会向仓库提交一次 commit，CI 通过后才上线；成员账号也会一起通过。',
+        )
+      )
+        return;
       setStatus('提交中…');
       try {
         const result = await adminApprove(token, selectedId);

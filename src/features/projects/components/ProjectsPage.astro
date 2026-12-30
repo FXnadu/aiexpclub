@@ -23,12 +23,16 @@ const projects = getProjects();
         {projects.map((project) => (
           <li class="project-item">
             <div class="project-body">
-              <h2><a href={project.href}>{project.title}</a></h2>
+              <h2>
+                <a href={project.href}>{project.title}</a>
+              </h2>
               <p>{project.summary}</p>
             </div>
             <p class="project-meta">
               {project.author && <span>{project.author}</span>}
-              {project.tags?.map((tag) => <span class="project-status">{tag}</span>)}
+              {project.tags?.map((tag) => (
+                <span class="project-status">{tag}</span>
+              ))}
             </p>
           </li>
         ))}

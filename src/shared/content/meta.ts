@@ -304,7 +304,10 @@ export function extractFirstH1(html: string): string | undefined {
  * 项目类允许引用**同目录下的相对路径**（`./assets/x.png`、`images/y.css`），
  * 因为项目允许带素材目录；但外部域名一律禁止。
  */
-export function findExternalRefs(html: string, options: { allowRelative?: boolean } = {}): string[] {
+export function findExternalRefs(
+  html: string,
+  options: { allowRelative?: boolean } = {},
+): string[] {
   const patterns: RegExp[] = [
     /<script[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi,
     /<link[^>]*\bhref\s*=\s*["']([^"']+)["']/gi,

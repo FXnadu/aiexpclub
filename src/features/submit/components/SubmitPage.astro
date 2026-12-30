@@ -109,14 +109,23 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     <section class="section" aria-label="文件">
       <h2>2 · 文件</h2>
       <p class="hint">
-        <strong>成员分享</strong>：单个 HTML，所有 CSS / JS 内联，图片用 base64，上限 5MB。<br />
-        <strong>成员项目</strong>：单个 HTML，或者一个 zip 压缩包（可带图片、CSS 等素材），上限 20MB。
-        压缩包里的入口文件要放在根目录，文件名 <code>index.html</code>。元数据写法见
-        <a href={specUrl} target="_blank" rel="noopener">投稿规范</a>。
+        <strong>成员分享</strong>：单个 HTML，所有 CSS / JS 内联，图片用 base64，上限 5MB。
+        <br />
+        <strong>成员项目</strong>：单个 HTML，或者一个 zip 压缩包（可带图片、CSS 等素材），上限
+        20MB。 压缩包里的入口文件要放在根目录，文件名 <code>index.html</code>。元数据写法见
+        <a href={specUrl} target="_blank" rel="noopener">
+          投稿规范
+        </a>
+        。
       </p>
 
       <label class="drop" id="drop" for="fileInput">
-        <input class="file" id="fileInput" type="file" accept=".html,.zip,text/html,application/zip" />
+        <input
+          class="file"
+          id="fileInput"
+          type="file"
+          accept=".html,.zip,text/html,application/zip"
+        />
         <span class="drop-title" id="dropTitle">
           选一个 HTML 或 zip，或者拖进来
         </span>
@@ -184,7 +193,8 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     </section>
 
     <p class="note">
-      月报由管理员发布，不开放成员投稿。其他问题联系：<a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+      月报由管理员发布，不开放成员投稿。其他问题联系：
+      <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
     </p>
   </Container>
 </div>
@@ -515,7 +525,11 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
       } else if (signed.uploadUrl) {
         setStatus('② 直传文件…', 'busy');
         try {
-          await putToBlob(signed.uploadUrl, payload, signed.contentType ?? 'application/octet-stream');
+          await putToBlob(
+            signed.uploadUrl,
+            payload,
+            signed.contentType ?? 'application/octet-stream',
+          );
           setStatus('③ 校验中…', 'busy');
           completed = await completeUpload(signed.submissionId);
         } catch (error) {

@@ -247,7 +247,9 @@ export async function fetchMe(): Promise<MeResult> {
 }
 
 /** 投稿页用它判断邮箱是否已登记、账号是否已通过 */
-export async function lookupMember(email: string): Promise<{ status: 'none' | 'pending' | 'active'; name?: string }> {
+export async function lookupMember(
+  email: string,
+): Promise<{ status: 'none' | 'pending' | 'active'; name?: string }> {
   return request<{ status: 'none' | 'pending' | 'active'; name?: string }>('/api/members/lookup', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -313,7 +315,11 @@ export async function putToBlob(
 }
 
 /** 预签名不可用时的兜底：把文件塞进 multipart 交给函数写入 Blob（≤6MB body 上限） */
-export async function completeWithForm(id: string, file: Blob, filename = 'page.html'): Promise<CompleteResult> {
+export async function completeWithForm(
+  id: string,
+  file: Blob,
+  filename = 'page.html',
+): Promise<CompleteResult> {
   const form = new FormData();
   form.set('file', file, filename);
   return request<CompleteResult>(`/api/uploads/${id}/complete`, { method: 'POST', body: form });
@@ -354,7 +360,11 @@ export function adminPackageUrl(id: string): string {
 export async function adminReplacePackage(token: string, id: string, zip: File): Promise<void> {
   const form = new FormData();
   form.set('file', zip, zip.name || 'package.zip');
-  await request<SimpleOk>(`/api/admin/submissions/${id}/replace`, { method: 'POST', token, body: form });
+  await request<SimpleOk>(`/api/admin/submissions/${id}/replace`, {
+    method: 'POST',
+    token,
+    body: form,
+  });
 }
 
 // ─── 查询 ───────────────────────────────────────────────────
