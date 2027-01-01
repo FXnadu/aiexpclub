@@ -61,7 +61,7 @@ export const seoConfig = {
           {
             title: '首页',
             path: '/',
-            description: '站点入口：了解 AIExpClub，浏览社群月报、成员项目与 Skills。',
+            description: '站点入口：了解 AIExpClub，浏览社群月报与成员项目。',
           },
           {
             title: '社群月报',

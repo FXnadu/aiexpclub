@@ -15,7 +15,7 @@ type SectionDetail = Pick<HomeSection, 'meta' | 'description' | 'cta'>;
 
 /** 首屏文案：Hero 的描述与按钮都在这里，改字不用动模板 */
 export const HOME_HERO_COPY = {
-  desc: '开放、免费、非盈利的 AI 探索俱乐部。 社群月报、成员项目与 Skills 都在这里。',
+  desc: '开放、免费、非盈利的 AI 探索俱乐部。 社群月报、成员项目与 ima 知识库都在这里。',
   joinCta: '加入俱乐部',
   joinHref: '/join/',
 } as const;
@@ -43,6 +43,8 @@ const SECTION_DETAILS: Record<string, SectionDetail> = {
     description: '按年份整理的模型档案：能力、成本、适用场景与实测笔记。',
     cta: '翻阅年鉴',
   },
+  // `/skills/` 与模型年鉴一样已从主导航下线：页面还在，只能凭链接直接访问。
+  // 详情先留在下表，恢复导航入口时把对应项加回 site.ts 的 nav 即可。
   '/skills/': {
     meta: '持续更新',
     description: '给 AI 用的 Agent Skills：每个 Skill 一份 SKILL.md，把链接交给 AI 打开即可。',
@@ -89,8 +91,8 @@ export interface HomeIndexItem {
 
 /**
  * 首页站点索引（Hero 右侧 Index 列表）：各栏目入口 + 公告等辅助页面。
- * 只列“内容型”入口：Skills 面向 AI 读者，不进首屏索引（导航与栏目介绍里仍保留）；
- * 未配置链接的站外入口也不进索引；
+ * 只列“内容型”入口：Skills 面向 AI 读者，不进首屏索引（页面仍可凭链接访问）；
+ * 站外入口（ima 知识库）只在下方「栏目介绍」里出现，不进首屏索引；
  * 月报已是首屏主按钮的落点（`/monthly/`），索引里不再重复列同一地址。
  * 公告条数由公告数据算出来传进来，不在文案里手写（见 features/notice/data/notices.json）。
  */
@@ -104,7 +106,7 @@ const INDEX_EXTRAS: readonly HomeIndexItem[] = [
 export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
   return [
     ...HOME_SECTIONS.filter(
-      (section) => section.href && !INDEX_EXCLUDED.includes(section.href),
+      (section) => section.href && !section.external && !INDEX_EXCLUDED.includes(section.href),
     ).map((section) => ({
       label: section.label,
       href: section.href,

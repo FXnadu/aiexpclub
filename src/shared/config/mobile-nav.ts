@@ -2,7 +2,8 @@
  * 移动端 App 导航配置。
  * 底部 Tab 只放真实存在且最高频的目的地；其余页面收进「更多」抽屉。
  * 新增页面时优先在此补充入口，桌面端主导航仍由 site.ts 管理。
- * 成员分享已并进知识库，不单独占位；「推荐」Tab 指向纯静态的推荐项目说明页。
+ * 成员分享已并进 ima 知识库，不单独占位；「推荐」Tab 指向纯静态的推荐项目说明页。
+ * Skills 不暴露入口（页面仍可凭链接访问），原先占用的 Tab 让给公告。
  */
 export type MobileIconName =
   | 'home'
@@ -20,7 +21,7 @@ export type MobileIconName =
   | 'download'
   | 'chevron-right';
 
-export type MobileTabId = 'home' | 'projects' | 'submit' | 'skills' | 'more';
+export type MobileTabId = 'home' | 'projects' | 'submit' | 'notice' | 'more';
 
 export interface MobileTab {
   id: MobileTabId;
@@ -35,7 +36,7 @@ export const MOBILE_TABS: readonly MobileTab[] = [
   { id: 'home', label: '首页', href: '/', icon: 'home' },
   { id: 'projects', label: '项目', href: '/projects/', icon: 'projects' },
   { id: 'submit', label: '推荐', href: '/submit/', icon: 'plus', primary: true },
-  { id: 'skills', label: 'Skills', href: '/skills/', icon: 'skills' },
+  { id: 'notice', label: '公告', href: '/notice/', icon: 'bell' },
   { id: 'more', label: '更多', icon: 'more' },
 ];
 

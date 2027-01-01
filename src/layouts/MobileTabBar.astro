@@ -14,7 +14,7 @@ const siteHost = new URL(siteConfig.url).host;
 function getActiveTab(path: string): MobileTabId {
   if (path === '/') return 'home';
   if (path.startsWith('/projects/')) return 'projects';
-  if (path.startsWith('/skills/')) return 'skills';
+  if (path.startsWith('/notice/')) return 'notice';
   if (path.startsWith('/submit/')) return 'submit';
   return 'more';
 }

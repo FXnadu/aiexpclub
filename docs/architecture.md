@@ -240,7 +240,7 @@ import { EventsPage } from '@/features/events';
 | 路径                                    | 职责                                                                |
 | --------------------------------------- | ------------------------------------------------------------------- |
 | `shared/config/site.ts`                 | 品牌、默认标题/描述、语言、站点 URL、主导航；全站唯一品牌与地址来源 |
-| `shared/config/mobile-nav.ts`           | 移动端底部 Tab、中央「提交」主操作与「更多」抽屉入口                |
+| `shared/config/mobile-nav.ts`           | 移动端底部 Tab、中央「推荐」主操作与「更多」抽屉入口                |
 | `shared/config/seo.ts`                  | 默认分享图、Organization logo、社交账号、AI 爬虫策略、llms.txt 内容 |
 | `shared/config/exp-words.ts`            | Exp 五重释义文案，首页与关于页共用                                  |
 | `shared/lib/theme.ts`                   | 主题 localStorage 键名与 Theme 类型                                 |
@@ -646,14 +646,16 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   退出页改 `src/features/leave/`；提交项目页改 `src/features/submit/`；
   Agent Skill 内容改 `src/features/skills/packages/<name>/SKILL.md`；
   目录/详情视图、查询与 JSON 清单改 `src/features/skills/components/` 与 `lib/`。
-- 主导航已统一为「社群月报 / 成员项目 / Skills」，关于页入口在页脚；模型年鉴与知识库都已从主导航下线，
+- 主导航已统一为「社群月报 / 成员项目」，关于页入口在页脚；模型年鉴与 ima 知识库都已从主导航下线，
   详情先留在 `src/features/home/lib/content.ts`，恢复时把对应路径加回 `site.ts` 的 `nav` 即可（序号按导航顺序自动生成）。
   知识库不自建页面：首页「栏目介绍」最后一行是站外入口，链接填在 `siteConfig.external.imaKnowledge`（ima 知识库），
-  留空时该行渲染为不可点击的「链接待补」，Hero 右侧索引也不会出现它。
+  留空时该行渲染为不可点击的「链接待补」；Hero 右侧索引不列站外入口。
+  Skills 同样不暴露入口：`/skills/` 与 `/skills/<name>/SKILL.md` 页面仍在、构建照常、sitemap 与 `/llms.txt` 仍收录，
+  但主导航、页头 tab、页脚、移动端 Tab 与首页「栏目介绍」里都没有链接，只能凭地址直接访问。
   `monthly`（社群月报）已上线：`src/features/monthly/` 承载页面，路由是 `src/pages/monthly.astro`；
   期目不写死在代码里，`lib/monthly.ts` 在渲染时扫 `public/monthly/*.html`，读每个文件头部的
-  `<script type="application/json" id="aiexpclub-monthly">` 元数据（规范在 Skill
-  `aiexpclub-monthly-report` 里），不合格的文件跳过并告警。`public/` 下的文件不参与 Vite 模块图，
+  `<script type="application/json" id="aiexpclub-post">` 元数据（规范在 `src/shared/content/meta.ts`），
+  不合格的文件跳过并告警。`public/` 下的文件不参与 Vite 模块图，
   新增一期后需要重启 dev 或重新构建才会出现在列表里。
   订阅走 `lib/feed.ts` 生成 RSS 2.0：路由 `src/pages/monthly/feed.xml.ts` → `/monthly/feed.xml`，
   与列表同一份扫描数据，最多最近 20 期，每条只输出标题、`<dc:creator>`、摘要与原文链接（不输出全文）；

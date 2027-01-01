@@ -231,8 +231,8 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 
 - 已建立「功能模块 + 共享层 + 轻量路由」的项目骨架，首页已迁移到 `features/home`。
 - 首页已上线：首屏左文右索引与 Exp 五重释义、一行一个的「栏目介绍」与最近更新；首页页头在首屏隐藏，
-  滚出首屏后固定出现，页脚使用栏目导航与底部蓝色渐变。栏目介绍含四项：社群月报、成员项目、Skills，
-  以及站外入口知识库（托管在 ima 知识库，链接填 `siteConfig.external.imaKnowledge`，站点不自建页面）。
+  滚出首屏后固定出现，页脚使用栏目导航与底部蓝色渐变。栏目介绍含三项：社群月报、成员项目，
+  以及站外入口 ima 知识库（托管在 ima，链接填 `siteConfig.external.imaKnowledge`，站点不自建页面）。
 - 加入俱乐部页已上线 `/join/`，承接原来首页的「加入我们」区块：QQ 群、微信群与个人微信三个二维码从首页抽出、
   单独成页，展示用的是 `public/group/qr-*.jpg`（由群图裁成的方形码，带安静边缘），原始海报仍留在同一目录。
   微信群二维码 7 天有效，换码时替换 `qr-wechat-group.jpg` 即可；群号、备注与图片地址都在
@@ -267,12 +267,16 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   站点回到零服务端；收稿靠一条 `npm run accept`，详见 [docs/submission-pipeline.md](docs/submission-pipeline.md)。
 - 已落地自动化约束：架构检查脚本、13 项护栏测试、Prettier 格式检查、CI 工作流与提交前钩子。
 - 已落地 SEO / GEO 模块与构建后 SEO 输出校验。
-- 移动端（≤767px）已切换为独立 App 式体验：顶部 App Bar、底部 5 个 Tab（中央「推荐」主操作）、「更多」底部抽屉、
-  卡片式首页 / 列表页 / 表单页，以及刘海与底部安全区适配；桌面端继续使用原页头与页脚。
+- 移动端（≤767px）已切换为独立 App 式体验：顶部 App Bar、底部 5 个 Tab（首页 / 项目 / 推荐 / 公告 / 更多，
+  中央「推荐」是主操作）、「更多」底部抽屉、卡片式首页 / 列表页 / 表单页，以及刘海与底部安全区适配；
+  桌面端继续使用原页头与页脚。
 - PWA 已补齐 `standalone` 安装模式、主屏快捷方式、「添加到主屏幕」入口与 Service Worker：
   HTML 走网络优先、静态资源走缓存优先，离线时回退到已缓存的页面。
-- 导航已统一为「社群月报 / 成员项目 / Skills」，关于页入口保留在页脚；模型年鉴已从主导航下线，
+- 导航已统一为「社群月报 / 成员项目」，关于页入口保留在页脚；模型年鉴已从主导航下线，
   ima 知识库作为站外入口出现在首页「栏目介绍」（不在主导航与页脚占位）。
+- Skills 不再暴露入口：`/skills/` 目录与 `/skills/<name>/SKILL.md` 页面都还在、构建照常、
+  sitemap 与 `/llms.txt` 也仍收录，但主导航、站头 Tab、页脚、移动端 Tab 与首页栏目介绍里都没有链接，
+  只能凭地址直接访问；`/submit/` 页里仍保留指向 `aiexpclub-post` 技能包原文的功能链接。
 - 「社群月报」`/monthly/` 已上线：每月把群里的讨论、经验与踩坑合订成一篇，攒够就发。
   每期是一个单文件 HTML，放 `public/monthly/`；`src/features/monthly/lib/monthly.ts` 在构建时扫这个
   目录、读文件头部的 `<script type="application/json" id="aiexpclub-post">` 元数据（`kind` 为 `monthly`），据此生成列表
@@ -286,7 +290,6 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   收录只写本人同意公开的昵称与头像，不写真名、公司与微信号。
 - 「成员项目」`/projects/` 已上线：列表在构建时扫 `public/projects/<slug>/index.html` 的元数据生成，
   只收自包含单文件 HTML；投稿方式是把附件发邮件，管理员跑 `npm run accept` 收进仓库后随构建上线。
-  Skills 目录、四个 Skill 页面与原始技能包也已可直接访问。
 - 关于页内容可在 `src/features/about/` 内继续调整；首页栏目数量与最近更新在
   `src/features/home/lib/content.ts` 中维护。
 - 模型年鉴、文章详情、活动、成员、招新等功能尚未实现；后续内容型功能上线时，按架构文档在

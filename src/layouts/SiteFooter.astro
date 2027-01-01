@@ -32,10 +32,11 @@ const pages: FooterItem[] = [
   { label: 'RSS 订阅', href: '/monthly/feed.xml' },
 ];
 
-/** 页脚栏目列：复用全站导航，但不展示 Skills 入口 */
-const navItems: FooterItem[] = siteConfig.nav
-  .filter((item) => item.href !== '/skills/')
-  .map((item) => ({ label: item.label, href: item.href }));
+/** 页脚栏目列：复用全站导航 */
+const navItems: FooterItem[] = siteConfig.nav.map((item) => ({
+  label: item.label,
+  href: item.href,
+}));
 
 const columns: { title: string; items: FooterItem[] }[] = isHome
   ? [
@@ -78,7 +79,6 @@ const columns: { title: string; items: FooterItem[] }[] = isHome
         © {copyrightRange} {siteConfig.shortName}
       </span>
       <span class="footer-meta">
-        <a href="/skills/">Skills</a>
         <span>{domain}</span>
       </span>
     </div>

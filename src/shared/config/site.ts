@@ -25,7 +25,7 @@ export const siteConfig = {
   defaultTitle: 'AIExpClub · AI探索俱乐部',
   /** 全站默认描述（用于 meta description、分享卡片、结构化数据） */
   description:
-    'AIExpClub（aiexpclub.com）是一个开放、免费、非盈利的 AI 探索俱乐部：每月把群里有价值的讨论与经验整理成社群月报，公开成员项目与 Skills，探索 AI、动手实验、分享经验。',
+    'AIExpClub（aiexpclub.com）是一个开放、免费、非盈利的 AI 探索俱乐部：每月把群里有价值的讨论与经验整理成社群月报，公开成员项目，探索 AI、动手实验、分享经验。',
   /** 页面语言，同时用于 <html lang>、og:locale 与 JSON-LD 的 inLanguage */
   locale: 'zh-CN',
   /**
@@ -61,17 +61,16 @@ export const siteConfig = {
   nav: [
     { label: '社群月报', href: '/monthly/' },
     { label: '成员项目', href: '/projects/' },
-    { label: 'Skills', href: '/skills/' },
   ] satisfies NavItem[],
   /**
    * 站头 tab：只放最高频的入口，允许与 nav 不一致。
    * 月报目前还没有内容，先不占 tab（首页首屏按钮与栏目介绍仍能进）；
    * 公告放在第一位。页脚栏目与首页栏目介绍继续用 nav。
+   * Skills 不再暴露入口：页面还在（`/skills/` 与 `/skills/<name>/SKILL.md`），只能凭链接直接访问。
    */
   headerNav: [
     { label: '公告', href: '/notice/' },
     { label: '成员项目', href: '/projects/' },
-    { label: 'Skills', href: '/skills/' },
   ] satisfies NavItem[],
 } as const;
 
