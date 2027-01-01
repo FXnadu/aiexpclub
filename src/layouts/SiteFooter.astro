@@ -22,13 +22,14 @@ const domain = new URL(siteConfig.url).host;
 const joinItems: FooterItem[] = [
   { label: '加入俱乐部', href: '/join/' },
   { label: '加入维护组', href: '/contribute/' },
+  // 贡献者名单（昵称与头像）收在 /contributors/，页脚按「项目组」称呼
+  { label: '项目组', href: '/contributors/' },
   { label: '问题反馈', href: '/feedback/' },
   { label: siteConfig.contactEmail, href: `mailto:${siteConfig.contactEmail}` },
 ];
 
 const pages: FooterItem[] = [
   { label: '关于我们', href: '/about/' },
-  { label: '贡献者', href: '/contributors/' },
   { label: 'RSS 订阅', href: '/monthly/feed.xml' },
 ];
 
