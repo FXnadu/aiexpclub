@@ -28,25 +28,31 @@ function goLabel(href: string, cta: string): string {
       {HOME_SECTIONS.map((section) =>
         section.href ? (
           <a class="entry" href={section.href} {...(section.external ? externalAttrs : {})}>
-            <span class="entry-top">
-              <span class="num">{section.number}</span>
-              <span class="meta">{section.meta}</span>
+            <span class="num">{section.number}</span>
+            <span class="body">
+              <span class="title-row">
+                <h3 class="title">{section.label}</h3>
+                <span class="meta">{section.meta}</span>
+              </span>
+              <span class="desc">{section.description}</span>
             </span>
-            <h3>{section.label}</h3>
-            <p>{section.description}</p>
             <span class="go">
               {goLabel(section.href, section.cta)}
-              {section.external ? ' ↗' : ''}
+              <span class="arrow" aria-hidden="true">
+                {section.external ? '↗' : '→'}
+              </span>
             </span>
           </a>
         ) : (
           <div class="entry entry--soon">
-            <span class="entry-top">
-              <span class="num">{section.number}</span>
-              <span class="meta">{section.meta}</span>
+            <span class="num">{section.number}</span>
+            <span class="body">
+              <span class="title-row">
+                <h3 class="title">{section.label}</h3>
+                <span class="meta">{section.meta}</span>
+              </span>
+              <span class="desc">{section.description}</span>
             </span>
-            <h3>{section.label}</h3>
-            <p>{section.description}</p>
             <span class="go">{section.cta} · 链接待补</span>
           </div>
         ),
@@ -63,7 +69,7 @@ function goLabel(href: string, cta: string): string {
   }
 
   .section-head {
-    margin-bottom: 28px;
+    margin-bottom: 8px;
   }
 
   .label {
@@ -82,53 +88,48 @@ function goLabel(href: string, cta: string): string {
     letter-spacing: -0.02em;
   }
 
-  /* 五个栏目并排成卡片，不排成一列长清单 */
+  /* 栏目不做卡片：一行一条，用细线与编号吃掉信息，和首屏索引同一套语言 */
   .entries {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    display: block;
   }
 
   .entry {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 26px 26px 22px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--card);
-    transition:
-      border-color 0.2s ease,
-      background 0.2s ease;
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 18px;
+    padding: 26px 0;
+    border-top: 1px solid var(--line);
   }
 
-  /* 五个栏目排在两列里，最后一个占满整行，避免右下空一格 */
   .entry:last-child {
-    grid-column: 1 / -1;
-  }
-
-  .entry:hover {
-    border-color: var(--line-strong);
-  }
-
-  .entry-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
+    border-bottom: 1px solid var(--line);
   }
 
   .num {
+    padding-top: 5px;
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 11px;
     letter-spacing: 0.16em;
   }
 
-  .entry h3 {
+  .body {
+    display: block;
+    min-width: 0;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .title {
     margin: 0;
-    font-size: 20px;
-    font-weight: 600;
+    font-size: clamp(19px, 1.6vw, 22px);
+    font-weight: 500;
     letter-spacing: -0.01em;
   }
 
@@ -140,18 +141,21 @@ function goLabel(href: string, cta: string): string {
     white-space: nowrap;
   }
 
-  .entry p {
-    margin: 0;
+  .desc {
+    display: block;
+    margin-top: 7px;
     max-width: 62ch;
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.8;
   }
 
-  /* 入口文字压到卡片底部，同排卡片不管文案长短都对得齐 */
+  /* 入口文字靠右对齐，箭头承担「可以进去」的暗示 */
   .go {
-    margin-top: auto;
-    padding-top: 6px;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding-top: 4px;
     color: var(--ink);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -160,26 +164,31 @@ function goLabel(href: string, cta: string): string {
     transition: color 0.2s ease;
   }
 
-  .entry:hover .go {
+  .arrow {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+
+  .entry:hover .go,
+  .entry:focus-visible .go {
     color: var(--blue);
   }
 
-  /* 还没上线的栏目：虚线框 + 灰字，一眼看出是占位 */
+  .entry:hover .arrow {
+    transform: translateX(3px);
+  }
+
+  .entry:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 4px;
+  }
+
+  /* 还没上线的栏目：整体压灰，没有指针反馈 */
   .entry--soon {
-    border-style: dashed;
-    background: transparent;
     cursor: default;
   }
 
   .entry--soon .go {
-    color: var(--muted);
-  }
-
-  .entry--soon:hover {
-    border-color: var(--line);
-  }
-
-  .entry--soon:hover .go {
     color: var(--muted);
   }
 
@@ -190,43 +199,36 @@ function goLabel(href: string, cta: string): string {
     }
 
     .section-head {
-      margin-bottom: 16px;
+      margin-bottom: 4px;
     }
 
     .section-head h2 {
       font-size: 24px;
     }
 
-    .entries {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
-    }
-
     .entry {
-      gap: 8px;
-      padding: 16px 16px 18px;
-      border-radius: 16px;
+      grid-template-columns: 2.2rem minmax(0, 1fr);
+      gap: 4px 12px;
+      padding: 18px 0;
     }
 
-    .entry:last-child {
-      grid-column: auto;
+    .num {
+      padding-top: 3px;
     }
 
-    .entry:active {
-      background: var(--paper-2);
+    .title {
+      font-size: 18px;
     }
 
-    .entry h3 {
-      font-size: 19px;
-    }
-
-    .entry p {
+    .desc {
+      margin-top: 5px;
       font-size: 13px;
       line-height: 1.75;
     }
 
     .go {
-      padding-top: 4px;
+      grid-column: 2;
+      padding-top: 8px;
       color: var(--blue);
     }
 
@@ -236,9 +238,13 @@ function goLabel(href: string, cta: string): string {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .entry,
-    .go {
+    .go,
+    .arrow {
       transition: none;
+    }
+
+    .entry:hover .arrow {
+      transform: none;
     }
   }
 </style>
