@@ -33,7 +33,13 @@ const hasMaintainers = maintainers.length > 0;
         <p class="group-note">{CONTRIBUTORS_COPY.maintainerNote}</p>
         <ul class="grid">
           {maintainers.map((person) => (
-            <PersonCard name={person.name} avatar={person.avatar} />
+            <PersonCard
+              name={person.name}
+              avatar={person.avatar}
+              role={person.role}
+              url={person.url}
+              shape={person.shape}
+            />
           ))}
         </ul>
       </section>
@@ -44,7 +50,7 @@ const hasMaintainers = maintainers.length > 0;
       {contributors.length > 0 ? (
         <ul class="grid">
           {contributors.map((person) => (
-            <PersonCard name={person.name} avatar={person.avatar} />
+            <PersonCard name={person.name} avatar={person.avatar} url={person.url} />
           ))}
         </ul>
       ) : (
@@ -116,9 +122,9 @@ const hasMaintainers = maintainers.length > 0;
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, 92px);
+    grid-template-columns: repeat(auto-fill, 72px);
     justify-content: start;
-    gap: 34px 40px;
+    gap: 30px 34px;
     margin: 32px 0 0;
     padding: 0;
     list-style: none;
@@ -172,8 +178,8 @@ const hasMaintainers = maintainers.length > 0;
     }
 
     .grid {
-      grid-template-columns: repeat(auto-fill, 72px);
-      gap: 24px 26px;
+      grid-template-columns: repeat(auto-fill, 60px);
+      gap: 22px 24px;
       margin-top: 20px;
     }
 

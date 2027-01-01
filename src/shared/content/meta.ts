@@ -77,6 +77,11 @@ export interface PostMeta {
    * 只允许 base64 data URL（站点只收单个 HTML，相对路径的文件不会跟着进仓库）。
    */
   avatar?: string;
+  /**
+   * 作者自己网站的主页，可选。给了就让贡献者页上的昵称变成链接（新开标签页）。
+   * 只收 http(s) 绝对地址：写 `example.com` 这种半截的会被拒。
+   */
+  homepage?: string;
 }
 
 /** 一条具体的校验失败，`field` 用于回执邮件里指名道姓。 */
@@ -252,6 +257,15 @@ export function validatePostMeta(raw: unknown): MetaResult {
     });
   }
 
+  // 主页：只收 http(s) 绝对地址，写半截的会被拼到本站路径下面，点了 404
+  const homepage = text(record.homepage);
+  if (homepage && !/^https?:\/\/[^\s]+$/i.test(homepage)) {
+    issues.push({
+      field: 'homepage',
+      message: `homepage "${homepage}" 要写成完整地址，以 http:// 或 https:// 开头`,
+    });
+  }
+
   const highlights = stringList(record.highlights);
   if (highlights && highlights.length > META_LIMITS.maxHighlights) {
     issues.push({
@@ -284,6 +298,7 @@ export function validatePostMeta(raw: unknown): MetaResult {
       highlights,
       tags,
       avatar,
+      homepage,
     },
   };
 }

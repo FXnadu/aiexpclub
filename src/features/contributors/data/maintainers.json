@@ -1,3 +1,13 @@
 {
-  "maintainers": []
+  "maintainers": [
+    { "name": "22y", "avatar": "/avatars/22y.jpg", "role": "发起人" },
+    { "name": "yu", "avatar": "/avatars/yu.jpg", "role": "网站运维" },
+    { "name": "禾月", "avatar": "/avatars/heyue.jpg", "role": "UI 美工" },
+    {
+      "name": "DCS",
+      "avatar": "/avatars/dcs.png",
+      "role": "项目整体重设",
+      "url": "https://designcompose.com"
+    }
+  ]
 }

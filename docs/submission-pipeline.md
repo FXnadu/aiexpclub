@@ -52,8 +52,9 @@ npm run accept -- .\某个.html --force             # 覆盖已存在的同名�
 ## 4. 元数据规则
 
 规则只有一份：`src/shared/content/meta.ts`（`validatePostDocument` / `validatePostMeta`）。
-必填 `kind`、`title`、`summary`；`project` 还必须署 `author`，可选 `slug`、`tags`、`avatar`；`monthly` 需要 `issue`、`date`，
-`author` 可选，另可选 `period`、`highlights`。
+必填 `kind`、`title`、`summary`；`project` 还必须署 `author`，可选 `slug`、`tags`、`avatar`、`homepage`；`monthly` 需要 `issue`、`date`，
+`author` 可选，另可选 `period`、`highlights`。`homepage` 只收 `http(s)://` 开头的完整地址，写半截（`example.com`）会被拒——
+贡献者页会把它的昵称变成链接，半截地址拼到本站路径下就是 404。
 
 规则里还拦这些常见问题：标题与 `<h1>` 不一致、摘要过短过长、引用外部域名的 CSS/JS/图片/字体、
 文件体积超限。写错了构建期会跳过该文件并在日志里打警告，收稿命令则直接拒绝——后者更早、更好改。

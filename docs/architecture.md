@@ -671,10 +671,15 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   `contributors`（贡献者）已上线：`src/features/contributors/` 承载页面，路由是 `src/pages/contributors.astro`，
   页脚「更多」列入口。页面只渲染圆形头像与昵称，不做统计；名单不手工维护，构建时从已发布的月报与成员项目
   元数据里汇总 `author` / `avatar`，按署名去重（见 `lib/contributors.ts`），`avatar` 留空时由 `monogram()`
-  取昵称首字画圆圈占位。页面分两组：**维护组**是身份，手写在 `data/maintainers.json`
-  （`getMaintainers()` 读取，`name` 必填、`avatar` 可选；写坏了只在日志里警告并跳过，不影响构建），
-  加人加一行、改人不碰模板；名单为空时这一组不渲染，页面与只有贡献者时完全一致。**贡献者**是产出，
-  即上面那份构建期汇总的名单。成员项目页面 `/projects/` 已上线（`src/features/projects/`），列表与详情都来自
-  `public/projects/<slug>/index.html` 的元数据；Skills 目录已上线。
+  取昵称首字画圆圈占位。每个人还可以带 `url`（他自己的网站，`http(s)` 完整地址）与 `role`（一行职责，
+  例如「网站运维」），有 `url` 时整张卡片（头像 + 昵称）都是一个站外链接（新开标签页 + `noopener`，
+  热区铺满卡片，点头像也算）。头像默认是**方形**（72px，`object-fit: contain` 整张图完整放进框里，不裁人脸），
+  四角用 `corner-shape: squircle` 做 G2 连续曲率圆角；想用圆形的写 `"shape": "circle"`。贡献者的 `url` 来自投稿
+  元数据的 `homepage`，同样按署名去重时取第一个给出来的。所有卡片共用 `components/PersonCard.astro`。
+  页面分两组：**维护组**是身份，手写在 `data/maintainers.json`
+  （`getMaintainers()` 读取，`name` 必填，`avatar` / `role` / `url` 可选；写坏了只在日志里警告并跳过，
+  不影响构建），加人加一行、改人不碰模板；名单为空时这一组不渲染，页面与只有贡献者时完全一致。
+  **贡献者**是产出，即上面那份构建期汇总的名单。成员项目页面 `/projects/` 已上线（`src/features/projects/`），
+  列表与详情都来自 `public/projects/<slug>/index.html` 的元数据；Skills 目录已上线。
 - 后续候选功能（各自一个独立 feature，互不依赖）：`projects` 成员项目、`knowledge` 知识库、
   `yearbook` 模型年鉴，以及活动、文章、成员、招新等。每个功能上线时按第 11 节执行。

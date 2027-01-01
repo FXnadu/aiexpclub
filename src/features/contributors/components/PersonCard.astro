@@ -1,27 +1,54 @@
 ---
 /**
- * 名单里的一个人：圆形头像 + 昵称。
- * 没有头像时用昵称首字的圆圈；样式跟着组件走，名单页只管分组与网格。
+ * 名单里的一个人：头像 + 昵称（+ 可选的一行职责）。
+ * 头像默认圆形（整张图等比缩进圆里，只让圆的边切掉四角，不裁人脸）；写 `shape: 'square'` 才用方。
+ * 有 `url` 时整张卡片（头像和昵称）都能点，新开标签页；没有就只是文字。
+ * 样式跟着组件走，名单页只管分组与网格。
  */
 import { monogram } from '../lib/contributors';
+import type { AvatarShape } from '../lib/maintainers';
 
 interface Props {
   name: string;
   avatar?: string;
+  /** 这个人干什么，例如「网站运维」；目前只有维护组会写 */
+  role?: string;
+  /** 他自己的网站，站外链接 */
+  url?: string;
+  /** 头像形状，默认 circle；写 square 才用方 */
+  shape?: AvatarShape;
 }
 
-const { name, avatar } = Astro.props;
+const { name, avatar, role, url, shape = 'circle' } = Astro.props;
 ---
 
 <li class="person">
-  {avatar ? (
-    <img class="avatar" src={avatar} alt="" width="92" height="92" loading="lazy" />
-  ) : (
-    <span class="avatar avatar--mono" aria-hidden="true">
-      {monogram(name)}
-    </span>
-  )}
-  <span class="name">{name}</span>
+  <span class="card">
+    {avatar ? (
+      <img
+        class:list={['avatar', shape === 'square' && 'avatar--square']}
+        src={avatar}
+        alt=""
+        width="72"
+        height="72"
+        loading="lazy"
+      />
+    ) : (
+      <span
+        class:list={['avatar', 'avatar--mono', shape === 'square' && 'avatar--square']}
+        aria-hidden="true"
+      >
+        {monogram(name)}
+      </span>
+    )}
+    <span class="name">{name}</span>
+    {url && (
+      <a class="stretch" href={url} target="_blank" rel="noopener">
+        {name}
+      </a>
+    )}
+  </span>
+  {role && <span class="role">{role}</span>}
 </li>
 
 <style>
@@ -29,13 +56,22 @@ const { name, avatar } = Astro.props;
     display: grid;
     justify-items: center;
     gap: 12px;
+    align-content: start;
+  }
+
+  .card {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 12px;
   }
 
   .avatar {
-    width: 92px;
-    height: 92px;
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
-    object-fit: cover;
+    /* 完整显示，不再裁：非正方形的人物照在圆里用底色补齐，脸不会被切掉 */
+    object-fit: contain;
     border: 1px solid var(--line);
     background: var(--paper-2);
     transition:
@@ -47,13 +83,33 @@ const { name, avatar } = Astro.props;
     display: grid;
     place-items: center;
     color: var(--ink-2);
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 500;
     letter-spacing: 0.02em;
     line-height: 1;
   }
 
-  .person:hover .avatar {
+  /*
+   * 方形头像：整张图完整放进方框，四角用 G2 连续曲率圆角（squircle）。
+   * `corner-shape: squircle` 是圆角的新写法，曲率一路连续到边，不是两段圆弧硬接；
+   * 不支持的浏览器就退回普通圆角，形制相同、只是收角更"硬"。
+   */
+  .avatar--square {
+    border-radius: 16px;
+    corner-shape: squircle;
+  }
+
+  /* 有网站时铺满整张卡片的热区：头像、昵称都点得中 */
+  .stretch {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    color: transparent;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .card:hover .avatar {
     border-color: var(--line-strong);
     transform: translateY(-2px);
   }
@@ -65,14 +121,40 @@ const { name, avatar } = Astro.props;
     text-align: center;
   }
 
+  .card:has(.stretch) .name {
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    transition: border-color 0.2s ease;
+  }
+
+  .card:has(.stretch):hover .name {
+    border-color: var(--ink);
+  }
+
+  .stretch:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 4px;
+  }
+
+  .role {
+    margin-top: -5px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+
   @media (max-width: 767px) {
     .avatar {
-      width: 72px;
-      height: 72px;
+      width: 60px;
+      height: 60px;
+    }
+
+    .avatar--square {
+      border-radius: 13px;
     }
 
     .avatar--mono {
-      font-size: 21px;
+      font-size: 18px;
     }
   }
 
@@ -81,7 +163,7 @@ const { name, avatar } = Astro.props;
       transition: none;
     }
 
-    .person:hover .avatar {
+    .card:hover .avatar {
       transform: none;
     }
   }

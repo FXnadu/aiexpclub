@@ -1,7 +1,7 @@
 /**
  * 贡献者名单：从已发布的投稿里自动汇总。
  *
- * 构建时扫两个目录（月报、项目），读每个文件元数据块里的 `author` 与 `avatar`，
+ * 构建时扫两个目录（月报、项目），读每个文件元数据块里的 `author`、`avatar` 与 `homepage`，
  * 按署名去重后生成名单。署名就是文章页面上显示的名字，读者看到的一致；
  * 同一个人换署名会被当成两位，这是预期行为。
  *
@@ -18,6 +18,8 @@ export interface Contributor {
   name: string;
   /** 头像地址；文章里的相对路径已按其目录解析成站内绝对路径 */
   avatar?: string;
+  /** 主页，来自元数据 homepage；给了就让昵称变成链接 */
+  url?: string;
 }
 
 interface Source {
@@ -84,9 +86,12 @@ export function getContributors(): readonly Contributor[] {
 
     const avatar = resolveAvatar(meta.avatar, source.publicDir);
     const existing = byName.get(name);
-    // 同一署名出现多次：保留第一个给了头像的
-    if (!existing || (!existing.avatar && avatar)) {
-      byName.set(name, { name, avatar });
+    // 同一署名出现多次：头像与主页各取第一个给出来的，别的字段不覆盖
+    if (!existing) {
+      byName.set(name, { name, avatar, url: meta.homepage });
+    } else {
+      if (!existing.avatar && avatar) existing.avatar = avatar;
+      if (!existing.url && meta.homepage) existing.url = meta.homepage;
     }
   }
 
