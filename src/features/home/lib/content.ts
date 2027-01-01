@@ -18,6 +18,9 @@ export const HOME_HERO_COPY = {
   desc: '开放、免费、非盈利的 AI 探索俱乐部。 社群月报、成员项目与 ima 知识库都在这里。',
   joinCta: '加入俱乐部',
   joinHref: '/join/',
+  /** 次要按钮：EEEEE 理念页，最后一个 E 用强调色（模板里拆分渲染） */
+  eeeeeCta: 'EEEEE',
+  eeeeeHref: '/eeeee/',
 } as const;
 
 /**
@@ -91,17 +94,12 @@ export interface HomeIndexItem {
 
 /**
  * 首页站点索引（Hero 右侧 Index 列表）：各栏目入口 + 公告等辅助页面。
- * 只列“内容型”入口：Skills 面向 AI 读者，不进首屏索引（页面仍可凭链接访问）；
+ * 只列“内容型”入口：Skills 面向 AI 读者且已不暴露入口，不进索引；
  * 站外入口（ima 知识库）只在下方「栏目介绍」里出现，不进首屏索引；
- * 月报已是首屏主按钮的落点（`/monthly/`），索引里不再重复列同一地址。
+ * 首屏两个按钮（加入俱乐部 / EEEEE）也不在索引里重复列；
  * 公告条数由公告数据算出来传进来，不在文案里手写（见 features/notice/data/notices.json）。
  */
-const INDEX_EXCLUDED = ['/skills/', '/monthly/'];
-
-/** 索引里的补充入口：不属于主导航，但值得从首屏直达。 */
-const INDEX_EXTRAS: readonly HomeIndexItem[] = [
-  { label: 'EEEEE', href: '/eeeee/', meta: '5 个 E' },
-];
+const INDEX_EXCLUDED = ['/skills/'];
 
 export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
   return [
@@ -112,7 +110,6 @@ export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
       href: section.href,
       meta: section.meta,
     })),
-    ...INDEX_EXTRAS,
     { label: '公告', href: '/notice/', meta: `${noticeCount} 条` },
   ];
 }

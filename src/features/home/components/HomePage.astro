@@ -16,7 +16,7 @@ interface Props {
 const { latestIssueId, noticeCount } = Astro.props;
 ---
 
-<HomeHero latestIssueId={latestIssueId} noticeCount={noticeCount} />
+<HomeHero noticeCount={noticeCount} />
 <slot />
 <HomeEntries latestIssueId={latestIssueId} />
 <BackToTop />

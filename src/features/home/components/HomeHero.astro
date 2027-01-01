@@ -5,15 +5,15 @@ import ExpWordmark from '@/shared/ui/ExpWordmark.astro';
 import { HOME_HERO_COPY, getHomeIndex } from '../lib/content';
 
 interface Props {
-  /** 最新一期月报的期号；为空表示月报还没有内容，按钮改用栏目名 */
-  latestIssueId?: string;
   /** 公告条数：索引用它显示「N 条」，来自公告数据 */
   noticeCount: number;
 }
 
-const { latestIssueId, noticeCount } = Astro.props;
-const monthlyCta = latestIssueId ? '读最新一期' : '社群月报';
+const { noticeCount } = Astro.props;
 const indexRows = getHomeIndex(noticeCount);
+// 次要按钮的 EEEEE：拆分渲染，最后一个 E 用强调色
+const eeeeeHead = HOME_HERO_COPY.eeeeeCta.slice(0, -1);
+const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
 ---
 
 <section class="hero" id="hero" aria-labelledby="home-title">
@@ -29,9 +29,16 @@ const indexRows = getHomeIndex(noticeCount);
         <p class="hero-desc">{HOME_HERO_COPY.desc}</p>
 
         <div class="hero-actions">
-          <Button href="/monthly/">{monthlyCta}</Button>
-          <Button href={HOME_HERO_COPY.joinHref} variant="secondary">
-            {HOME_HERO_COPY.joinCta}
+          <Button href={HOME_HERO_COPY.joinHref}>{HOME_HERO_COPY.joinCta}</Button>
+          <Button
+            href={HOME_HERO_COPY.eeeeeHref}
+            variant="secondary"
+            aria-label="EEEEE：5 个 E 的释义"
+          >
+            <span class="eeeee-word">
+              {eeeeeHead}
+              <span class="eeeee-accent">{eeeeeLast}</span>
+            </span>
           </Button>
         </div>
       </div>
@@ -89,6 +96,16 @@ const indexRows = getHomeIndex(noticeCount);
     align-items: center;
     gap: 12px 16px;
     margin-top: 32px;
+  }
+
+  /* 次要按钮里的 EEEEE：等宽字感，最后一个 E 用品牌强调色 */
+  .eeeee-word {
+    font-family: var(--font-mono);
+    letter-spacing: 0.14em;
+  }
+
+  .eeeee-accent {
+    color: var(--blue);
   }
 
   .label {
