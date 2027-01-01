@@ -90,16 +90,28 @@ export interface HomeIndexItem {
   label: string;
   href: string;
   meta: string;
+  /** 站外入口：新窗口打开，并带 noopener */
+  external?: boolean;
 }
 
 /**
  * 首页站点索引（Hero 右侧 Index 列表）：各栏目入口 + 公告等辅助页面。
  * 只列“内容型”入口：Skills 面向 AI 读者且已不暴露入口，不进索引；
- * 站外入口（ima 知识库）只在下方「栏目介绍」里出现，不进首屏索引；
+ * 站外入口里只有模型年鉴进索引（标明仍在完善），ima 知识库放在下方「栏目介绍」；
  * 首屏两个按钮（加入俱乐部 / EEEEE）也不在索引里重复列；
  * 公告条数由公告数据算出来传进来，不在文案里手写（见 features/notice/data/notices.json）。
  */
 const INDEX_EXCLUDED = ['/skills/'];
+
+/** 索引里额外的站外入口：不在主导航，但值得从首屏直达 */
+const INDEX_EXTRAS: readonly HomeIndexItem[] = [
+  {
+    label: '模型年鉴',
+    href: siteConfig.external.modelYearbook,
+    meta: '完善中',
+    external: true,
+  },
+];
 
 export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
   return [
@@ -110,6 +122,7 @@ export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
       href: section.href,
       meta: section.meta,
     })),
+    ...INDEX_EXTRAS,
     { label: '公告', href: '/notice/', meta: `${noticeCount} 条` },
   ];
 }

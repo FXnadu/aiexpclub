@@ -57,6 +57,8 @@ export const siteConfig = {
   external: {
     imaKnowledge:
       'https://ima.qq.com/wiki/?shareId=6ad10ff9588a0e2fa2d58cbbe7486fc3bb40c1b1b4c1dac0cc933c68fd9058bf',
+    /** 模型年鉴：独立站点，仍在完善；只在首屏索引里作为站外入口出现 */
+    modelYearbook: 'https://www.modellog.cn/',
   },
   nav: [
     { label: '社群月报', href: '/monthly/' },

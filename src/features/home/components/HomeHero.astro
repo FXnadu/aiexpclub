@@ -48,7 +48,12 @@ const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
           <p class="label">Index</p>
           <div class="index-rows">
             {indexRows.map((section) => (
-              <a class="index-row" href={section.href}>
+              <a
+                class="index-row"
+                href={section.href}
+                target={section.external ? '_blank' : undefined}
+                rel={section.external ? 'noopener' : undefined}
+              >
                 <span class="index-name">{section.label}</span>
                 <span class="index-meta">{section.meta}</span>
               </a>
