@@ -35,3 +35,7 @@ scripts/.api-dev.err
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# local dev scratch
+.tmp*
+*.log
