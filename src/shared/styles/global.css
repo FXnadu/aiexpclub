@@ -59,8 +59,6 @@
   --line-strong: var(--color-line-strong);
   --blue: var(--color-brand);
   --blue-soft: var(--color-brand-soft);
-  /* 深色底（如主按钮的墨色背景）上的品牌强调：--blue 在墨色上对比不足 */
-  --blue-bright: #8da2ff;
   --green: var(--color-success);
   --font-rounded: var(--font-display);
 }
@@ -94,7 +92,6 @@
   --line-strong: var(--color-line-strong);
   --blue: var(--color-brand);
   --blue-soft: var(--color-brand-soft);
-  --blue-bright: #a9b8ff;
   --green: var(--color-success);
 }
 

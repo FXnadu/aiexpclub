@@ -642,9 +642,9 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   `user.name` / `user.email`。钩子内的实际执行受 DSH 沙箱限制时，请在普通终端提交。
 - 首页已落地首屏双栏、三行「栏目介绍」与最近更新；细节调整改 `src/features/home/`，栏目数量与列表改
   `src/features/home/lib/content.ts`（站内栏目按 `site.ts` 的 `nav` 生成，站外入口「ima 知识库」在
-  `EXTERNAL_SECTIONS` 里）。首屏两个按钮固定在 `HOME_HERO_COPY`：主按钮「EEEEE」指向 `/eeeee/`
-  （最后一个 E 用深底强调色 `--blue-bright`，模板里拆分渲染），次按钮「加入俱乐部」指向 `/join/`；
-  Hero 右侧索引只列站内栏目与公告，不列站外入口、Skills 与这两个按钮的落点。
+  `EXTERNAL_SECTIONS` 里）。首屏两个按钮固定在 `HOME_HERO_COPY`：主按钮「加入俱乐部」指向 `/join/`，
+  次按钮「EEEEE」指向 `/eeeee/`（最后一个 E 用品牌强调色，模板里拆分渲染）；Hero 右侧索引只列
+  站内栏目与公告，不列站外入口、Skills 与这两个按钮的落点。
   关于页细节调整改 `src/features/about/`；加入俱乐部页改
   `src/features/join/`；贡献者页改 `src/features/contribute/`；公告内容调整改 `src/features/notice/`；反馈页改 `src/features/feedback/`；
   退出页改 `src/features/leave/`；提交项目页改 `src/features/submit/`；
