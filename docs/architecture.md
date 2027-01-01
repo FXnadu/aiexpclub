@@ -587,13 +587,13 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
 
 静态产物交给 EdgeOne Pages（国际版，不含中国大陆），配置全在 `edgeone.json`，步骤见 [deploy.md](deploy.md)。
 
-| 约束                          | 结论                                                                                                                 |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `nodeVersion` 只能填官方列表  | 项目 `engines` 要求 `>=22.23.4`，因此填 `24.11.0`（22.x 系列最高只到 22.21.1）                                       |
-| `headers` 上限 30 条          | 用带后缀的通配符给已发布 HTML 加 CSP `sandbox`（不打开 `allow-same-origin`），列表页不受影响；成员 HTML 必须走这条头 |
-| 发布页路径必须与 CSP 规则一致 | 目前两条规则：`/monthly/monthly-*.html`、`/projects/*`（正式地址 `/projects/<slug>/` 按目录前缀匹配）                |
-| 部署走 CI                     | push `main` → `verify` → `deploy` 调 `edgeone pages deploy`；EdgeOne 侧不要额外开 Git 自动部署，否则绕过门禁         |
-| 部署凭证必须存在              | `EDGEONE_API_TOKEN`（Secrets）与 `EDGEONE_PROJECT`（Variables）缺任一项时 `deploy` 直接失败并点名，不再静默跳过      |
+| 约束                          | 结论                                                                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nodeVersion` 只能填官方列表  | 项目 `engines` 要求 `>=22.23.4`，因此填 `24.11.0`（22.x 系列最高只到 22.21.1）                                                                |
+| `headers` 上限 30 条          | 用带后缀的通配符给已发布 HTML 加 CSP `sandbox`（不打开 `allow-same-origin`），列表页不受影响；成员 HTML 必须走这条头                          |
+| 发布页路径必须与 CSP 规则一致 | 目前三条规则：`/monthly/monthly-*.html`、`/projects/*/`、`/projects/*/index.html`；不能写 `/projects/*`，否则会连列表页 `/projects/` 一起匹配 |
+| 部署走 CI                     | push `main` → `verify` → `deploy` 调 `edgeone pages deploy`；EdgeOne 侧不要额外开 Git 自动部署，否则绕过门禁                                  |
+| 部署凭证必须存在              | `EDGEONE_API_TOKEN`（Secrets）与 `EDGEONE_PROJECT`（Variables）缺任一项时 `deploy` 直接失败并点名，不再静默跳过                               |
 
 ## 15. 当前状态与演进路线
 

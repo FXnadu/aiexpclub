@@ -81,7 +81,8 @@ Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups;
 - 打开 `allow-popups`：项目页的主要作用是「跳到项目本体」，外链必须能开新窗口。
 - `default-src 'none'` + `img-src data:`：只允许内联资源，与「不收外链素材」的约定一致。
 
-目前两条规则：`/monthly/monthly-*.html`、`/projects/*`（正式地址是 `/projects/<slug>/`，所以按目录前缀匹配）。
+目前三条规则：`/monthly/monthly-*.html`、`/projects/*/`、`/projects/*/index.html`。
+注意不能写成 `/projects/*`：通配符会连列表页 `/projects/` 自己也匹配上，把它自己的样式表拦掉。
 新增发布路径时必须同步加一条，否则新页面会裸奔。部署后用 `curl -I` 确认正式地址上确实带了 `sandbox` 头。
 
 ## 6. 部署
