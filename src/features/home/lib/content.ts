@@ -25,7 +25,7 @@ export const HOME_HERO_COPY = {
  * 序号按主导航顺序自动生成，栏目增删后不用再手工改编号。
  * 新增或改名主导航时，如果首页缺少对应详情会在构建期直接报错。
  * 注：`/yearbook/`（模型年鉴）已暂时从主导航下线，详情先留在下表，恢复时把导航项加回 site.ts 即可。
- * 注：知识库不再自建页面，改为站外入口，见下方 EXTERNAL_SECTIONS。
+ * 注：ima 知识库不再自建页面，改为站外入口，见下方 EXTERNAL_SECTIONS。
  */
 const SECTION_DETAILS: Record<string, SectionDetail> = {
   '/monthly/': {
@@ -68,13 +68,13 @@ const NAV_SECTIONS: readonly HomeSection[] = siteConfig.nav.map((item, index) =>
  */
 const EXTERNAL_SECTIONS: HomeSection[] = [
   {
-    label: '知识库',
+    label: 'ima 知识库',
     href: siteConfig.external.imaKnowledge,
     number: String(siteConfig.nav.length + 1).padStart(2, '0'),
-    meta: 'ima 知识库',
+    meta: '站外入口',
     description:
       '共读攒下的笔记、论文拆解、工具用法，还有成员分享的羊毛与 PPT，都放在 ima 知识库里。',
-    cta: '打开知识库',
+    cta: '打开 ima 知识库',
     external: true,
   },
 ];
