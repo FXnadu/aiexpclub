@@ -13,7 +13,7 @@ import { SUBMIT_COPY } from '../lib/copy';
 const contactEmail = siteConfig.contactEmail;
 const subject = siteConfig.subjectPrefix.project;
 const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`;
-const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
+const skillUrl = `${siteConfig.url}/skills/aiexpclubskills/SKILL.md`;
 ---
 
 <div class="submit-page">
@@ -24,36 +24,25 @@ const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
       <p class="lead">{SUBMIT_COPY.lead}</p>
     </header>
 
-    <section class="section" aria-label={SUBMIT_COPY.flowTitle}>
-      <h2>{SUBMIT_COPY.flowTitle}</h2>
-      <ol class="steps">
-        {SUBMIT_COPY.steps.map((step, index) => (
-          <li class="step">
-            <span class="step-num">{String(index + 1).padStart(2, '0')}</span>
-            <div class="step-body">
-              <h3>{step.title}</h3>
-              <p>{step.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-
     <section class="section" aria-label={SUBMIT_COPY.promptLabel}>
       <h2>{SUBMIT_COPY.promptLabel}</h2>
-      <code class="prompt">
-        {SUBMIT_COPY.promptPrefix} <strong>{skillUrl}</strong>
-        {SUBMIT_COPY.promptTail}
-      </code>
-    </section>
-
-    <section class="section" aria-label={SUBMIT_COPY.rulesTitle}>
-      <h2>{SUBMIT_COPY.rulesTitle}</h2>
-      <ul class="rules">
-        {SUBMIT_COPY.rules.map((rule) => (
-          <li>{rule}</li>
-        ))}
-      </ul>
+      <div class="prompt-box">
+        <code class="prompt" id="submit-prompt">
+          {SUBMIT_COPY.promptPrefix} <strong>{skillUrl}</strong>
+          {SUBMIT_COPY.promptTail}
+        </code>
+        <div class="prompt-actions">
+          <button
+            class="copy-btn"
+            type="button"
+            data-copy-target="submit-prompt"
+            data-copy-label={SUBMIT_COPY.copyLabel}
+            data-copied-label={SUBMIT_COPY.copiedLabel}
+          >
+            {SUBMIT_COPY.copyLabel}
+          </button>
+        </div>
+      </div>
     </section>
 
     <section class="section" aria-label={SUBMIT_COPY.sendLabel}>
@@ -68,10 +57,43 @@ const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
         </a>
       </div>
     </section>
-
-    <p class="note">{SUBMIT_COPY.note}</p>
   </Container>
 </div>
+
+<script>
+  // 复制提示词：走剪贴板 API，失败时退回落成选区让用户手动复制
+  (() => {
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      const targetId = btn.getAttribute('data-copy-target');
+      const label = btn.getAttribute('data-copy-label') || '';
+      const copiedLabel = btn.getAttribute('data-copied-label') || label;
+      let timer = 0;
+
+      btn.addEventListener('click', async () => {
+        const source = targetId ? document.getElementById(targetId) : null;
+        const text = source?.textContent?.replace(/\s+/g, ' ').trim() || '';
+        if (!source || !text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(source);
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          return;
+        }
+        btn.textContent = copiedLabel;
+        btn.setAttribute('data-copied', '');
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          btn.textContent = label;
+          btn.removeAttribute('data-copied');
+        }, 1600);
+      });
+    });
+  })();
+</script>
 
 <style>
   .submit-page {
@@ -124,52 +146,6 @@ const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
     letter-spacing: -0.005em;
   }
 
-  .steps {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .step {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr);
-    gap: 12px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .step:first-child {
-    padding-top: 0;
-  }
-
-  .step:last-child {
-    border-bottom: 0;
-    padding-bottom: 0;
-  }
-
-  .step-num {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-  }
-
-  .step-body h3 {
-    margin: 0 0 6px;
-    font-size: 14.5px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-  }
-
-  .step-body p {
-    max-width: 33em;
-    margin: 0;
-    color: var(--ink-2);
-    font-size: 13.5px;
-    line-height: 1.8;
-    text-wrap: pretty;
-  }
-
   .prompt {
     display: block;
     padding: 14px 16px;
@@ -189,28 +165,41 @@ const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
     font-weight: 500;
   }
 
-  .rules {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .prompt-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
   }
 
-  .rules li {
-    position: relative;
-    max-width: 34em;
-    padding: 7px 0 7px 16px;
+  .copy-btn {
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: transparent;
     color: var(--ink-2);
-    font-size: 13.5px;
-    line-height: 1.8;
-    text-wrap: pretty;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
   }
 
-  .rules li::before {
-    position: absolute;
-    top: 7px;
-    left: 0;
-    color: var(--muted);
-    content: '·';
+  .copy-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .copy-btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .copy-btn[data-copied] {
+    border-color: var(--blue);
+    color: var(--blue);
   }
 
   .section-lead {
@@ -265,16 +254,6 @@ const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
     background: var(--blue);
   }
 
-  .note {
-    margin: 36px 0 0;
-    padding-top: 18px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 12.5px;
-    line-height: 1.8;
-    text-wrap: pretty;
-  }
-
   @media (max-width: 767px) {
     .submit-page {
       --radius: 14px;
@@ -308,18 +287,6 @@ const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
       font-size: 15px;
     }
 
-    .step {
-      grid-template-columns: 26px minmax(0, 1fr);
-      gap: 8px;
-      padding: 12px 0;
-    }
-
-    .step-body p,
-    .rules li {
-      font-size: 14px;
-      line-height: 1.75;
-    }
-
     .section-lead {
       font-size: 14px;
       line-height: 1.75;
@@ -335,11 +302,6 @@ const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
       border-radius: 14px;
       font-size: 14px;
       font-weight: 500;
-    }
-
-    .note {
-      margin-top: 24px;
-      padding-top: 16px;
     }
   }
 </style>

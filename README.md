@@ -84,9 +84,9 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   │   ├── components/
 │   │   │   ├── lib/content.ts     # 栏目详情与最近更新数据
 │   │   │   └── index.ts
-│   │   ├── join/                  # 加入俱乐部页：QQ 群、微信群与管理员个微三个扫码入口
+│   │   ├── join/                  # 加入俱乐部页：QQ 群、微信群、管理员个微与小红书官方账号扫码入口
 │   │   │   ├── components/JoinPage.astro
-│   │   │   ├── lib/channels.ts    # 三个入口的二维码、群号与备注
+│   │   │   ├── lib/channels.ts    # 各入口的二维码、群号与备注
 │   │   │   └── index.ts
 │   │   ├── leave/                 # 退出维护组页：退出说明与 mailto 入口
 │   │   │   ├── components/LeavePage.astro
@@ -151,7 +151,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   页头使用随主题反色的内联品牌字标，保证在纸色/深色背景上清晰可读。
 - **自动校验**：`npm run build` 的 `postbuild` 会检查真实产物中的 canonical、OG、JSON-LD、sitemap 一致性、
   404 noindex、robots/llms/manifest 与图片尺寸，任何一项不合格都会让构建失败。
-- 站点唯一地址为 `https://aiexpclub.com`（在 `src/shared/config/site.ts` 修改）。
+- 站点唯一地址为 `https://www.aiexpclub.com`（在 `src/shared/config/site.ts` 修改）。
 
 完整配置方式、页面用法、JSON-LD 规则、AI 爬虫策略与内容写作指南见
 [docs/seo-geo.md](docs/seo-geo.md)。
@@ -209,14 +209,14 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 
 站点是纯静态的：没有账号、没有上传接口、没有审核后台、没有数据库。内容进站只有一条路——
 
-1. 成员按 `aiexpclub-post` Skill 生成一份**自包含单文件 HTML**（≤5MB，样式与图片内联，只有指向项目本体的外链），
+1. 成员按 `aiexpclubskills` Skill（第一节「推荐成员项目」）生成一份**自包含单文件 HTML**（≤5MB，样式与图片内联，只有指向项目本体的外链），
    作为附件发到 `agent@aiexpclub.com`，主题「成员项目｜项目名」；
 2. 管理员在本地跑 `npm run accept -- <文件>`：跑 `validatePostDocument` 校验元数据，按 `kind` 落到
    `public/projects/<slug>/index.html`，同名已存在则拒绝（`--force` 才覆盖）；
 3. `git add` + commit + push，CI 过门禁后部署，构建期扫描目录生成列表。
 
 - 收稿命令与落点：[docs/submission-pipeline.md](docs/submission-pipeline.md)
-- 页面：`/submit/` 只是说明页（三步流程 + 提示词 + 邮件按钮），没有任何表单或请求
+- 页面：`/submit/` 只是说明页（给 AI 的提示词 + 邮件按钮），没有任何表单或请求
 - 元数据规则的唯一来源：`src/shared/content/meta.ts`（构建期扫描与收稿命令共用）
 - 发布页的安全头：`edgeone.json` 的 `headers` 给 `/projects/*/index.html` 加 CSP `sandbox`
 - 线上部署：`main` 上的 push 由 CI 门禁通过后部署，凭证是 Secrets 里的 `EDGEONE_API_TOKEN` 与
@@ -225,46 +225,50 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 - 收回内容：`git revert` 对应 commit，CI 重新部署即恢复
 
 成员分享（羊毛、工具、别人的 PPT）不再单独成栏，统一收在 ima 知识库，入口链接填
-`siteConfig.external.imaKnowledge`；留空时首页不渲染这一行，避免死链。
+`siteConfig.external.imaKnowledge`；留空时首页仍保留这一行，但渲染成不可点击的「链接待补」。
 
 ## 当前状态
 
 - 已建立「功能模块 + 共享层 + 轻量路由」的项目骨架，首页已迁移到 `features/home`。
-- 首页已上线：首屏左文右索引与 Exp 五重释义、一行一个的「栏目介绍」与最近更新；首页页头在首屏隐藏，
-  滚出首屏后固定出现，页脚使用栏目导航与底部蓝色渐变。栏目介绍含三项：社群月报、成员项目，
+- 首页已上线：首屏左文右索引与 Exp 五重释义、一行一个的「栏目介绍」与最近更新；页头页脚全站只有一份，
+  所有页面长得一样（页脚统一为栏目导航 + 底部蓝色渐变），只有首页因为带 `#hero`，页头在首屏隐藏、
+  滚出首屏后才出现。栏目介绍含三项：社群月报、成员项目，
   以及站外入口 ima 知识库（托管在 ima，链接填 `siteConfig.external.imaKnowledge`，站点不自建页面）。
-- 加入俱乐部页已上线 `/join/`，承接原来首页的「加入我们」区块：QQ 群、微信群与个人微信三个二维码从首页抽出、
+- 加入俱乐部页已上线 `/join/`，承接原来首页的「加入我们」区块：QQ 群、微信群、个人微信与小红书官方账号的二维码从首页抽出、
   单独成页，展示用的是 `public/group/qr-*.jpg`（由群图裁成的方形码，带安静边缘），原始海报仍留在同一目录。
   微信群二维码 7 天有效，换码时替换 `qr-wechat-group.jpg` 即可；群号、备注与图片地址都在
   `src/features/join/lib/channels.ts` 的 `CHANNELS` 里。
-- 关于页已上线 `/about/`：包含 Exp 五重释义的首屏动画、连续介绍正文与停靠在页脚上方的回到顶部按钮；
+- 关于页已上线 `/about/`：页头是一行报头（Exp 五重释义字标 + 加入按钮），正文讲这里放什么、怎么参与、
+  边界与统一收件地址，右侧 5 个 E 的环形图示在长文里跟随滚动；5E 的逐条解释仍在 `/eeeee/`，
+  首页那块只有摘要，不跟着变长。
   页头、页脚、共享按钮和主题变量已统一为暖纸色、墨色文字、细线框与蓝绿点缀的视觉，并保留深浅色切换。
 - 贡献者页已上线 `/contribute/`：邮件流程（全站唯一收件地址 `agent@aiexpclub.com`，主题前缀「加入申请」），
   支持复制给 AI 的提示词、预填主题与正文的 `mailto` 链接，以及非安全上下文下的复制兜底；
   页脚「参与」列与移动端「更多」抽屉都提供「加入维护组」入口，对应技能包是
-  `src/features/skills/packages/contribute/SKILL.md`。
+  `src/features/skills/packages/aiexpclubskills/SKILL.md` 第二节。
 - 字体已改为 Fontsource 自托管，页面不再请求 Google Fonts；中文使用系统字体栈，有利于首屏速度与国内访问。
 - 成员分享已下线自建板块：`/shares/` 页面、分享投稿页与 `features/shares` 全部移除，`kind` 不再接受 `share`。
   内容（羊毛、工具、别人的 PPT）统一并进 ima 知识库，链接填 `src/shared/config/site.ts` 的
-  `external.imaKnowledge`，填上后首页「栏目介绍」才会出现这一行站外入口（留空则整行不渲染，避免死链）。
+  `external.imaKnowledge`，首页「栏目介绍」按它渲染这一行站外入口（留空则整行保留但不可点击，提示「链接待补」）。
 - 公告页已上线 `/notice/`：使用全站页头与页脚，正文为窄栏公告列表，条目写在
-  `src/features/notice/data/notices.json`（标题与空态在 `lib/copy.ts`）；目前公告已清空，
-  页面显示空态文案。页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
-- Agent Skills 目录已上线 `/skills/`：每个 Skill 是一份位于
-  `src/features/skills/packages/<name>/SKILL.md` 的独立技能包，通过 `src/content.config.ts` 的
-  `skills` 集合加载；当前收录 `aiexpclub-post`、`contribute`、`submit-feedback`、`leave` 四个 Skill。
-- Skill 只需要标准 frontmatter 的 `name`、`description` 和提示词正文；`metadata` 整块可选。
-  `aiexpclub-post` 负责「成员项目」：按约定生成单文件 HTML（带 `aiexpclub-post` 元数据块，
-  样式与图片全内联，并留一个指向项目本体的入口链接），确认后引导用户把附件发到
-  `agent@aiexpclub.com`；社群月报由管理员发布，不再单独给成员一份月报 Skill。
+  `src/features/notice/data/notices.json`（标题与空态在 `lib/copy.ts`）；清空后页面显示空态文案。页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
+- Agent Skills 目录已上线 `/skills/`：只维护**一个**技能包
+  `src/features/skills/packages/aiexpclubskills/SKILL.md`，通过 `src/content.config.ts` 的 `skills` 集合加载。
+- 一个技能包覆盖四件事：推荐成员项目、成为贡献者、问题反馈、退出维护组。正文开头先用一张意图表分流，
+  再分四节写各自需要的字段、执行步骤与邮件格式；收件地址统一是 `agent@aiexpclub.com`，靠主题前缀分流，
+  发送前必须展示草稿并得到用户确认，没发出就不许说已提交。
+- 只留一个链接：`https://www.aiexpclub.com/skills/aiexpclubskills/SKILL.md`。用户把这一句发给任何 AI，它就按自己的
+  意图走对应小节，不必再记四个地址。（第一节负责「成员项目」：单文件 HTML + `aiexpclub-post` 元数据块，
+  社群月报由管理员发布，不单独给成员月报 Skill。）
 - 每个 Skill 自动生成三类入口：简洁的 Skill 页面 `/skills/<name>/`、保留 frontmatter 的原始技能包
   `/skills/<name>/SKILL.md`，以及机器可读总目录 `/skills/index.json`。Skill 页面只展示名称、说明与提示词原文，
   把网址发给 AI 让它打开即可使用；反馈页 `/feedback/`、退出说明页 `/leave/` 等人工入口只放在页脚。
 - 问题反馈页 `/feedback/` 与退出维护组页 `/leave/` 保持独立：反馈页是用户自己填写并发送邮件的动作页，
   退出页是只读的说明页，两者都不放在 `/skills/` 下，也不计入 Skill 数量。
-- 推荐项目说明页 `/submit/` 已改为**纯静态**：三步流程、给 AI 的提示词、文件要求与「发邮件」按钮，
-  没有表单、没有上传、没有请求。原先的投稿接口、账号体系、审核台、数据库与 Blob 存储已全部移除，
-  站点回到零服务端；收稿靠一条 `npm run accept`，详见 [docs/submission-pipeline.md](docs/submission-pipeline.md)。
+- 推荐项目说明页 `/submit/` 已改为**纯静态**：给 AI 的提示词（Skill 地址）与「发邮件」按钮，
+  没有表单、没有上传、没有请求。文件要求与三步流程只写在 Skill 里，页面不复述，
+  避免两处口径各自漂移；站点回到零服务端，收稿靠一条 `npm run accept`，
+  详见 [docs/submission-pipeline.md](docs/submission-pipeline.md)。
 - 已落地自动化约束：架构检查脚本、13 项护栏测试、Prettier 格式检查、CI 工作流与提交前钩子。
 - 已落地 SEO / GEO 模块与构建后 SEO 输出校验。
 - 移动端（≤767px）已切换为独立 App 式体验：顶部 App Bar、底部 5 个 Tab（首页 / 项目 / 推荐 / 公告 / 更多，
@@ -276,7 +280,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   ima 知识库作为站外入口出现在首页「栏目介绍」（不在主导航与页脚占位）。
 - Skills 不再暴露入口：`/skills/` 目录与 `/skills/<name>/SKILL.md` 页面都还在、构建照常、
   sitemap 与 `/llms.txt` 也仍收录，但主导航、站头 Tab、页脚、移动端 Tab 与首页栏目介绍里都没有链接，
-  只能凭地址直接访问；`/submit/` 页里仍保留指向 `aiexpclub-post` 技能包原文的功能链接。
+  只能凭地址直接访问；`/submit/` 页里仍保留指向 `aiexpclubskills` 技能包原文的功能链接。
 - 「社群月报」`/monthly/` 已上线：每月把群里的讨论、经验与踩坑合订成一篇，攒够就发。
   每期是一个单文件 HTML，放 `public/monthly/`；`src/features/monthly/lib/monthly.ts` 在构建时扫这个
   目录、读文件头部的 `<script type="application/json" id="aiexpclub-post">` 元数据（`kind` 为 `monthly`），据此生成列表
@@ -284,7 +288,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   元数据缺字段或 JSON 写坏的文件会被跳过并在构建日志里打警告，不会让构建失败。
   同一份扫描结果还生成了 RSS 订阅：`/monthly/feed.xml`（最多最近 20 期，只带摘要与原文链接），
   `/monthly/` 页面的 `<head>` 带 `rel="alternate"` 自动发现，页脚「更多」列也有一行 `RSS 订阅`。
-- 「贡献者」`/contributors/` 已上线：只有圆形头像与昵称，左对齐排成网格，页脚「更多」列有入口。
+- 「贡献者」`/contributors/` 已上线：只有圆形头像与昵称，左对齐排成网格，页脚「参与」列有入口。
   名单由 `src/features/contributors/lib/contributors.ts` 在构建时从已发布的月报与项目元数据里按 `author` 自动汇总，
   没给头像时用昵称首字画一个圆圈（`monogram()`），有头像就按文章目录解析成站内地址。
   收录只写本人同意公开的昵称与头像，不写真名、公司与微信号。

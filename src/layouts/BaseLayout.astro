@@ -1,6 +1,8 @@
 ---
 /**
  * 全站基础布局：只负责 <html> 骨架、全局样式、主题初始化、SEO 元信息与页头页脚。
+ * 页头页脚全站唯一——所有页面都渲染同一份 SiteHeader / SiteFooter，没有页面级变体；
+ * 首页的差异只来自它自己带 #hero（页头首屏隐藏、滚过后出现），由样式判断，不需要传参。
  * 页面级结构由各 feature 提供的页面组件决定。
  * 传入的 title / description / image / noindex / jsonLd 等都会转交给 Seo 组件。
  */
@@ -15,21 +17,11 @@ import SiteFooter from './SiteFooter.astro';
 import SiteHeader from './SiteHeader.astro';
 
 interface Props extends SeoInput {
-  /** sticky：始终吸顶（默认）；overlay：首页首屏隐藏，滚过 hero 后固定出现 */
-  headerBehavior?: 'sticky' | 'overlay';
-  /** default：关于页等默认页脚；home：首页的栏目导航与底部渐变 */
-  footerVariant?: 'default' | 'home';
   /** false：不渲染页头与页脚（仅用于确实不需要站点导航的特殊页面；普通页面保持默认 true） */
   chrome?: boolean;
 }
 
-const {
-  headerBehavior = 'sticky',
-  footerVariant = 'default',
-  chrome = true,
-  title,
-  ...seo
-} = Astro.props;
+const { chrome = true, title, ...seo } = Astro.props;
 ---
 
 <!doctype html>
@@ -68,12 +60,12 @@ const {
     >
       跳到主要内容
     </a>
-    {chrome && <SiteHeader overlay={headerBehavior === 'overlay'} />}
+    {chrome && <SiteHeader />}
     {chrome && <MobileAppBar title={title} />}
     <main id="main">
       <slot />
     </main>
-    {chrome && <SiteFooter variant={footerVariant} />}
+    {chrome && <SiteFooter />}
     {chrome && <MobileTabBar />}
   </body>
 </html>
@@ -83,3 +75,21 @@ const {
 
   registerServiceWorker();
 </script>
+
+<style>
+  /*
+   * 页面骨架：内容区至少撑满一屏。
+   * 内容很少的页面（空列表、只有一句说明的页）如果让页头页脚按内容高度排，
+   * 页脚会直接贴到页头下面，看起来像页面坏了。这里把 body 变成纵向 flex、
+   * 让 main 吃掉剩余高度，页脚就总落在窗口底部（移动端 Tab 的高度由
+   * global.css 里 body.has-mobile-app 的 padding-bottom 让出来）。
+   */
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  main {
+    flex: 1 0 auto;
+  }
+</style>

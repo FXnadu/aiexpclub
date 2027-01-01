@@ -5,6 +5,7 @@
  * 每条只输出标题、摘要、期号分类与原文链接，不输出全文——正文仍是 `public/monthly/` 下那份独立 HTML。
  * 数据来源与列表完全一致：`getMonthlyIssues()` 扫 `public/monthly/*.html` 的元数据块。
  */
+import { KIND_LABEL } from '@/shared/content/meta';
 import { siteConfig } from '@/shared/config/site';
 import { getMonthlyIssues, type MonthlyIssue } from './monthly';
 
@@ -50,24 +51,21 @@ function toRfc822(date: string): string {
   return `${WEEKDAYS[utc.getUTCDay()]}, ${pad(day)} ${MONTHS[month - 1]} ${year} 00:00:00 +0800`;
 }
 
-/** 期号统一成「月报 003」这种可读写法；日报的期号就是日期 */
-function itemLabel(issue: MonthlyIssue): string {
-  return `${issue.kind} ${issue.id}`;
-}
-
 function renderItem(issue: MonthlyIssue, base: string): string {
   const link = `${base}${issue.href}`;
+  const label = `${KIND_LABEL[issue.kind]} ${issue.id}`;
   const description = [issue.summary, issue.author ? `执笔：${issue.author}` : null]
     .filter(Boolean)
     .join(' / ');
 
   const lines = [
     '    <item>',
-    `      <title>${escapeXml(`${itemLabel(issue)} · ${issue.title}`)}</title>`,
+    `      <title>${escapeXml(`${label} · ${issue.title}`)}</title>`,
     `      <link>${escapeXml(link)}</link>`,
     `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
-    `      <pubDate>${toRfc822(issue.date ?? issue.id)}</pubDate>`,
-    `      <category>${escapeXml(issue.kind)}</category>`,
+    // 月报的 date 是必填字段，这里只是类型上的兜底：没有日期就不输出 pubDate，而不是拼一个坏日期
+    issue.date ? `      <pubDate>${toRfc822(issue.date)}</pubDate>` : null,
+    `      <category>${escapeXml(KIND_LABEL[issue.kind])}</category>`,
     issue.author ? `      <dc:creator>${escapeXml(issue.author)}</dc:creator>` : null,
     issue.tags?.length
       ? `      <dc:subject>${escapeXml(issue.tags.join(', '))}</dc:subject>`
@@ -83,8 +81,7 @@ function renderItem(issue: MonthlyIssue, base: string): string {
 export function buildMonthlyFeed(issues: MonthlyIssue[] = getMonthlyIssues()): string {
   const base = siteConfig.url.replace(/\/$/, '');
   const items = issues.slice(0, MAX_ITEMS);
-  const lastBuildDate =
-    items.length > 0 ? toRfc822(items[0].date ?? items[0].id) : new Date().toUTCString();
+  const lastBuildDate = items[0]?.date ? toRfc822(items[0].date) : new Date().toUTCString();
 
   const channel = [
     '  <channel>',

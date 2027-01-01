@@ -73,12 +73,12 @@ aiexpclub/
 │   │   │   ├── packages/          # 每个 Skill 一个目录：<name>/SKILL.md
 │   │   │   ├── schema.ts          # SKILL.md frontmatter 校验
 │   │   │   └── index.ts
-│   │   ├── submit/                # 推荐项目说明页：纯静态，讲流程与文件要求
-│   │   │   ├── components/        # SubmitPage：三步流程、提示词、邮件入口
+│   │   ├── submit/                # 推荐项目说明页：纯静态，只讲收什么与怎么交（细节在 Skill 里）
+│   │   │   ├── components/        # SubmitPage：提示词、邮件入口
 │   │   │   ├── lib/               # copy.ts：说明文案
 │   │   │   └── index.ts
 │   ├── layouts/                   # 全站外壳（所有页面共享）
-│   │   ├── BaseLayout.astro       # 接入 SEO，并按页面选择页头/页脚形态；挂载移动端 App 壳层
+│   │   ├── BaseLayout.astro       # 接入 SEO，渲染全站唯一的页头/页脚；挂载移动端 App 壳层
 │   │   ├── SiteHeader.astro       # 桌面页头（≥768px）
 │   │   ├── SiteFooter.astro       # 桌面页脚（≥768px）
 │   │   ├── MobileAppBar.astro     # 移动端 App 顶栏：一级页面标题 / 子页面返回
@@ -388,9 +388,9 @@ src/pages/skills/index.json.ts             -> /skills/index.json
 - **单一数据源**：`src/content.config.ts` 通过 glob loader 读取
   `src/features/skills/packages/*/SKILL.md`，`schema.ts` 校验 frontmatter；目录页、Skill 页面、原始文件与
   `index.json` 都由这份内容生成，不在组件模板里重复硬编码 Skill 文案。
-- **新增 Skill**：新建 `src/features/skills/packages/<name>/SKILL.md` 即可自动生成目录条目、简洁 Skill 页面、
-  原始 `SKILL.md` 与 JSON 清单；再按需在 `src/shared/config/seo.ts` 的 `llmsTxt` 补充入口。
-  无需新增页面路由或修改 `getStaticPaths`。
+- **当前只有一个技能包**：`src/features/skills/packages/aiexpclubskills/SKILL.md` 把「推荐成员项目 / 成为贡献者 /
+  问题反馈 / 退出维护组」四件事收在一处，正文开头先做意图分流，再分四节写各自的信息、步骤与邮件模板。
+  新增能力优先往这个包里加一节，不要为每件小事单开技能包，避免用户手里散着一堆链接。
 - **人工入口分离**：人类用户要自己反馈或退出时仍去 `/feedback/`、`/leave/`。如果某个 Skill 有对应的人工页面，
   用 `humanActionLabel` / `humanActionHref` 在 Skill 页面页脚提供链接，而不是把表单搬进 `/skills/`。
 - **URL 与工具面**：Skill 页面使用目录式 URL，可直接发给 AI 打开读取；原始技能包与 `index.json` 是独立端点，不进入 sitemap。
@@ -591,7 +591,7 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `nodeVersion` 只能填官方列表  | 项目 `engines` 要求 `>=22.23.4`，因此填 `24.11.0`（22.x 系列最高只到 22.21.1）                                       |
 | `headers` 上限 30 条          | 用带后缀的通配符给已发布 HTML 加 CSP `sandbox`（不打开 `allow-same-origin`），列表页不受影响；成员 HTML 必须走这条头 |
-| 发布页路径必须与 CSP 规则一致 | 目前四条规则：`/monthly/monthly-*.html`、`/monthly/weekly-*.html`、`/monthly/daily-*.html`、`/projects/*/index.html` |
+| 发布页路径必须与 CSP 规则一致 | 目前两条规则：`/monthly/monthly-*.html`、`/projects/*`（正式地址 `/projects/<slug>/` 按目录前缀匹配）                |
 | 部署走 CI                     | push `main` → `verify` → `deploy` 调 `edgeone pages deploy`；EdgeOne 侧不要额外开 Git 自动部署，否则绕过门禁         |
 | 部署凭证必须存在              | `EDGEONE_API_TOKEN`（Secrets）与 `EDGEONE_PROJECT`（Variables）缺任一项时 `deploy` 直接失败并点名，不再静默跳过      |
 
@@ -601,11 +601,12 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   `skills`、`projects`、`monthly`、`contributors` 功能、全站布局与页头页脚、
   共享 UI 原语、站点配置、主题切换、类型检查。
 - 已落地：首页与关于页 `/about/`、首版纸色/墨色视觉；全局颜色、字体、行高变量集中在
-  `src/shared/styles/global.css`。首页页头首屏隐藏并在 hero 滚出后出现，页脚使用栏目导航与底部渐变；
-  关于页保留常驻吸顶页头，两者共用页头、页脚与按钮组件，通过 props 选择形态。
+  `src/shared/styles/global.css`。页头页脚全站唯一：所有页面共用同一份 `SiteHeader` / `SiteFooter`，
+  没有页面级形态开关；页头固定悬浮、不占文档流，内容区高度由 `global.css` 补回，
+  只有带 `#hero` 的首页让它首屏隐藏、滚出 hero 后再出现。
 - 已落地：首页与关于页共用的 `ExpWordmark` 动画字标与 `BackToTop` 已按复用规则移入 `shared/ui/`。
-- 已落地：加入俱乐部页 `/join/` 使用全站页头与页脚，承接原来首页的「加入我们」区块：QQ 群、微信群与管理员个微
-  三个二维码集中在 `src/features/join/lib/channels.ts`，首页不再展示二维码；页脚与移动端「更多」抽屉的
+- 已落地：加入俱乐部页 `/join/` 使用全站页头与页脚，承接原来首页的「加入我们」区块：QQ 群、微信群、管理员个微与小红书官方账号
+  的二维码集中在 `src/features/join/lib/channels.ts`，首页不再展示二维码；页脚与移动端「更多」抽屉的
   「加入俱乐部」入口都指向该页。
 - 已落地：贡献者页 `/contribute/` 使用全站页头与页脚，沿用原加入页的邮件流程，提示词与邮件模板
   由 `siteConfig.contactEmail` 与 `siteConfig.subjectPrefix.join` 统一生成；页脚「参与」列的
@@ -621,14 +622,16 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
 - 已落地：退出维护组页 `/leave/` 使用全站页头与页脚，正文为只读说明：退出的是贡献者 / 维护者身份，
   数据只归档不删除；微信说一声，或按 `mailto` 发一封主题「退出申请」的邮件到 `siteConfig.contactEmail`。
   页脚与移动端「更多」不再放显眼入口，入口收敛到贡献者页的一句话；`llms.txt` 与 sitemap 仍收录该页。
-- 已落地：推荐项目说明页 `/submit/` 是**纯静态**的：三步流程、给 AI 的提示词、文件要求与 `mailto` 入口，
-  没有表单、没有上传、没有请求。成员按 `aiexpclub-post` Skill 生成单文件 HTML，把附件发到
+- 已落地：推荐项目说明页 `/submit/` 是**纯静态**的：给 AI 的提示词（Skill 地址）与 `mailto` 入口，
+  没有表单、没有上传、没有请求。文件要求与三步流程只写在 `aiexpclubskills` Skill 第一节「推荐成员项目」里，
+  页面不复述，避免两处口径各自漂移。成员按 Skill 生成单文件 HTML，把附件发到
   `agent@aiexpclub.com`；管理员跑 `npm run accept` 收进仓库，commit 后随构建上线。
   原先的投稿接口、账号体系、审核台、数据库与 Blob 存储已全部移除，站点回到零服务端。
-- 已落地：Agent Skills 目录 `/skills/` 与 `src/content.config.ts` 的 `skills` 集合。技能包
-  `aiexpclub-post`、`contribute`、`submit-feedback`、`leave` 位于
-  `src/features/skills/packages/<name>/SKILL.md`，自动生成目录页、极简 Skill 页面、原始 `SKILL.md` 与
+- 已落地：Agent Skills 目录 `/skills/` 与 `src/content.config.ts` 的 `skills` 集合。只维护一个技能包
+  `aiexpclubskills`（推荐成员项目 / 成为贡献者 / 问题反馈 / 退出维护组），位于
+  `src/features/skills/packages/aiexpclubskills/SKILL.md`，自动生成目录页、极简 Skill 页面、原始 `SKILL.md` 与
   `/skills/index.json`；页面只展示标题、说明与提示词原文，反馈、退出、推荐项目、贡献者的人工入口放在页脚。
+  站内只需要发一个链接 `https://www.aiexpclub.com/skills/aiexpclubskills/SKILL.md`，AI 打开后按用户意图走对应小节。
   Skill 本身只包含给 AI 的指令、边界与确认步骤，不包含表单或直接发送逻辑。
 - 已落地：字体改为 Fontsource 自托管（Inter / IBM Plex Mono / M PLUS Rounded 1c），移除 Google Fonts 外链，
   中文使用系统无衬线字体栈。
@@ -666,8 +669,12 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   `/monthly/` 相关页面的 `<head>` 会自动带上 `rel="alternate" type="application/rss+xml"`（见 `Seo.astro`），
   页脚「更多」与 `/llms.txt` 也有入口。
   `contributors`（贡献者）已上线：`src/features/contributors/` 承载页面，路由是 `src/pages/contributors.astro`，
-  页脚「更多」列入口。页面只渲染圆形头像与昵称，不做统计；名单手工维护在 `lib/contributors.ts` 的
-  `CONTRIBUTORS` 数组里（`{ name, avatar? }`），`avatar` 留空时由 `monogram()` 取昵称首字画圆圈占位。
-  成员项目页面尚未实现，首页与页头目前链接到对应路径，待 `projects` feature 与路由接入后即可直达；Skills 目录已上线。
+  页脚「更多」列入口。页面只渲染圆形头像与昵称，不做统计；名单不手工维护，构建时从已发布的月报与成员项目
+  元数据里汇总 `author` / `avatar`，按署名去重（见 `lib/contributors.ts`），`avatar` 留空时由 `monogram()`
+  取昵称首字画圆圈占位。页面分两组：**维护组**是身份，手写在 `data/maintainers.json`
+  （`getMaintainers()` 读取，`name` 必填、`avatar` 可选；写坏了只在日志里警告并跳过，不影响构建），
+  加人加一行、改人不碰模板；名单为空时这一组不渲染，页面与只有贡献者时完全一致。**贡献者**是产出，
+  即上面那份构建期汇总的名单。成员项目页面 `/projects/` 已上线（`src/features/projects/`），列表与详情都来自
+  `public/projects/<slug>/index.html` 的元数据；Skills 目录已上线。
 - 后续候选功能（各自一个独立 feature，互不依赖）：`projects` 成员项目、`knowledge` 知识库、
   `yearbook` 模型年鉴，以及活动、文章、成员、招新等。每个功能上线时按第 11 节执行。

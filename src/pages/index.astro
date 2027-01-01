@@ -16,7 +16,7 @@ const latestIssueId = getMonthlyIssues()[0]?.id;
 const noticeCount = getNoticeCount();
 ---
 
-<BaseLayout headerBehavior="overlay" footerVariant="home">
+<BaseLayout>
   <HomePage latestIssueId={latestIssueId} noticeCount={noticeCount}>
     <!-- 关于页的正文搬一首屏下面：文案只有 AboutNote 一份，两个页面共用 -->
     <AboutNote variant="home" />

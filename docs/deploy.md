@@ -64,9 +64,8 @@ push 时自己构建上线，CI 的 `deploy` 变成多余的一步。
 在项目 → 域名管理里加 `aiexpclub.com` 和 `www.aiexpclub.com`，两个都绑。
 DNS 已经在 TeoDNS 上，同一账号下通常一键写入；手动加就是 CNAME 到平台给的加速域名。
 
-**目前裸域 `aiexpclub.com` 还没有解析**，只有 `www` 能打开。所以对外一律用
-`https://www.aiexpclub.com`；等裸域解析好、证书签下来，再决定是否把主站换回裸域
-（`src/shared/config/site.ts` 的 `url` 要跟着改，SEO 规范地址以它为准）。
+站点唯一地址定为 **`https://www.aiexpclub.com`**（`src/shared/config/site.ts` 的 `url`，canonical / OG / sitemap / llms.txt 都以它为准）。
+裸域 `aiexpclub.com` 只做跳转到 www，不要同时对外用两个地址。
 
 大陆访问**项目默认域名**会 401，这是海外加速区的策略，不是配置错误——必须用自定义域。
 
@@ -107,9 +106,9 @@ DNS 已经在 TeoDNS 上，同一账号下通常一键写入；手动加就是 C
 ```powershell
 curl.exe -I https://www.aiexpclub.com/
 curl.exe -I https://www.aiexpclub.com/submit/
-curl.exe -I https://www.aiexpclub.com/skills/aiexpclub-post/SKILL.md
+curl.exe -I https://www.aiexpclub.com/skills/aiexpclubskills/SKILL.md
 curl.exe -I https://www.aiexpclub.com/shares/     # 应该是 404
-curl.exe https://www.aiexpclub.com/skills/index.json   # 里面应有 aiexpclub-post
+curl.exe https://www.aiexpclub.com/skills/index.json   # 里面应有 aiexpclubskills
 ```
 
 发布页与安全头（任取一期内容）：
@@ -121,8 +120,8 @@ curl.exe -I https://www.aiexpclub.com/projects/<slug>/
 
 浏览器层（大陆手机 + 微信内置浏览器各走一遍）：
 
-1. `/submit/` 能看到三步流程、提示词和「发邮件」按钮，页面**没有任何表单或上传**。
-2. `/skills/aiexpclub-post/` 能打开，页脚能下载原始 `SKILL.md`。
+1. `/submit/` 能看到给 AI 的提示词和「发邮件」按钮，页面**没有任何表单或上传**。
+2. `/skills/aiexpclubskills/` 能打开，页脚能下载原始 `SKILL.md`。
 3. 跑一次 `npm run accept -- <样例.html>`，确认落点、体积、上线地址打印正确；重复跑同一条会被拒绝。
 4. push 后 Actions 里 `verify` 绿、`deploy` 绿，线上新内容出现，且响应头带 CSP `sandbox`。
 

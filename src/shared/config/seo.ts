@@ -69,6 +69,12 @@ export const seoConfig = {
             description: '每月把群里的讨论、经验与踩坑合订成一篇；没进群的人也能一次读完。',
           },
           {
+            title: '成员项目',
+            path: '/projects/',
+            description:
+              '成员用 AI 做的项目：网站、软件、游戏、小工具，每个项目一个介绍页，入口链接到项目本体。',
+          },
+          {
             title: '社群月报 RSS',
             path: '/monthly/feed.xml',
             description:
@@ -80,10 +86,16 @@ export const seoConfig = {
             description: '俱乐部理念、社群约定与联系方式。',
           },
           {
+            title: 'EEEEE 理念',
+            path: '/eeeee/',
+            description:
+              'AIExpClub 的 5 个 E：探索 AI、试做 MVP、展示作品、分享经验，最后成为专家；每一个 E 单独讲一次。',
+          },
+          {
             title: '贡献者',
             path: '/contributors/',
             description:
-              '贡献者名单：写社群月报、做工具实测与维护站点的人，贡献期数按月报里的执笔人自动统计。',
+              '贡献者名单：写社群月报、做工具实测与维护站点的人；名单按署名去重，来自已发布的月报与成员项目。',
           },
           {
             title: '推荐项目',
@@ -94,7 +106,7 @@ export const seoConfig = {
           {
             title: '加入俱乐部',
             path: '/join/',
-            description: '加入俱乐部的三个扫码入口：QQ 群、微信群与管理员个微，任选一个进群。',
+            description: '加入俱乐部的扫码入口：QQ 群、微信群、管理员个微，以及小红书官方账号。',
           },
           {
             title: '成为贡献者',
@@ -136,22 +148,10 @@ export const seoConfig = {
             description: '机器可读的 Skill 清单，列出每个 Skill 的详情页与原始 SKILL.md 地址。',
           },
           {
-            title: '投稿 Skill',
-            path: '/skills/aiexpclub-post/',
+            title: 'AIExpClub 技能包',
+            path: '/skills/aiexpclubskills/',
             description:
-              '当用户要给 AIExpClub 推荐自己的项目时使用：生成符合站内规范的单文件 HTML（含元数据块）与自检清单；确认后把附件发到 agent@aiexpclub.com。',
-          },
-          {
-            title: '问题反馈 Skill',
-            path: '/skills/submit-feedback/',
-            description:
-              '当用户想反馈 AIExpClub 网站或服务问题时使用；整理现象、位置与预期，确认后发送到 agent@aiexpclub.com。',
-          },
-          {
-            title: '退出申请 Skill',
-            path: '/skills/leave/',
-            description:
-              '当用户明确想退出 AIExpClub 俱乐部时使用；确认退出对象，可选留言，最终确认后发送到 agent@aiexpclub.com。',
+              '唯一的技能包，四件事收在一处：推荐成员项目（生成单文件 HTML 投稿）、申请成为贡献者、反馈网站或服务问题、退出维护组；收件地址统一是 agent@aiexpclub.com。把原文地址 /skills/aiexpclubskills/SKILL.md 交给 AI 即可使用。',
           },
         ],
       },

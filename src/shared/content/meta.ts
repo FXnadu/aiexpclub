@@ -4,7 +4,7 @@
  * 这份规则同时被两处使用，任何一处改动都必须只改这里：
  * - 构建期扫描：`src/features/monthly/lib/monthly.ts`、`projects/lib/projects.ts`（不合格的跳过并打警告）
  * - 收稿命令：`scripts/accept.mjs`（`npm run accept`，在文件进仓库前拦住不合格的稿子）
- * - 文档：`src/features/skills/packages/aiexpclub-post/SKILL.md`（只描述、不定义规则）
+ * - 文档：`docs/submission-pipeline.md` 第 4 节；`SKILL.md` 第一节只描述、不定义规则
  *
  * 约束：这个模块必须是纯函数、零依赖、不使用任何 Node API，
  * 因为构建期（Node）和收稿脚本（Node）都要能加载它。
@@ -18,10 +18,7 @@ export const POST_KINDS = ['monthly', 'project'] as const;
 
 export type PostKind = (typeof POST_KINDS)[number];
 
-/** 成员可投的类型，投稿页与接口都按这个列表拦（只留成员项目一个通道） */
-export const MEMBER_KINDS: readonly PostKind[] = ['project'];
-
-/** 中文标签：后台、邮件、列表页共用 */
+/** 中文标签：RSS、列表页共用 */
 export const KIND_LABEL: Record<PostKind, string> = {
   monthly: '月报',
   project: '成员项目',
@@ -30,7 +27,7 @@ export const KIND_LABEL: Record<PostKind, string> = {
 /** slug 允许的字符：小写字母、数字、连字符；用于目录名与 URL */
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** 字段长度与体积约束：上传时严格校验，构建期只做宽松校验。 */
+/** 字段长度与体积约束：收稿时严格校验，构建期只做宽松校验。 */
 export const META_LIMITS = {
   /** 标题最短字数（中文按字计） */
   titleMin: 4,
@@ -40,30 +37,24 @@ export const META_LIMITS = {
   summaryMin: 10,
   /** 摘要最长字数 */
   summaryMax: 200,
-  /** 单份 HTML 体积上限，单位字节（EdgeOne Node Functions 的 body 上限是 6MB，留出余量） */
+  /** 单份 HTML 体积上限，单位字节 */
   maxHtmlBytes: 5 * 1024 * 1024,
-  /** 压缩包体积上限（Blob 直传，不经函数体，可以给大一些；发布时服务端解压） */
-  maxZipBytes: 20 * 1024 * 1024,
   /** 本期看点最多条数 */
   maxHighlights: 5,
   /** 主题标签最多条数 */
   maxTags: 8,
-  /** 解压后单个文件体积上限 */
-  maxEntryBytes: 5 * 1024 * 1024,
-  /** 解压后文件总数上限 */
-  maxEntries: 60,
 } as const;
 
 /**
  * 一份合规的投稿元数据。
  * 两种类型共用同一组字段，按 kind 取用：
  * - monthly：issue / date 必填，period / highlights 可选
- * - project：slug 可选（服务端会补），tags 可选
+ * - project：slug 可选（没填就由标题生成），tags 可选
  */
 export interface PostMeta {
   /** 投稿类型 */
   kind: PostKind;
-  /** 标题，月报要求与正文唯一的 <h1> 完全一致 */
+  /** 标题，要求与正文唯一的 <h1> 完全一致 */
   title: string;
   /** 摘要，10–200 字 */
   summary: string;
@@ -83,11 +74,9 @@ export interface PostMeta {
   tags?: string[];
   /**
    * 头像，可选。贡献者页用它渲染圆形头像；不给就用署名首字。
-   * 压缩包里的相对路径（`./avatar.png`）发布后按目录解析；也可用 base64 data URL。
+   * 只允许 base64 data URL（站点只收单个 HTML，相对路径的文件不会跟着进仓库）。
    */
   avatar?: string;
-  /** 新成员投稿时前端会带上昵称，服务端建成员记录时用；发布后清掉 */
-  name?: string;
 }
 
 /** 一条具体的校验失败，`field` 用于回执邮件里指名道姓。 */
@@ -254,17 +243,13 @@ export function validatePostMeta(raw: unknown): MetaResult {
     });
   }
 
-  // 头像：只允许 data URL 或同目录相对路径，不允许外部域名
+  // 头像：只允许 base64 内嵌，不允许外部域名或相对路径
   const avatar = text(record.avatar);
-  if (avatar) {
-    if (/^data:image\//i.test(avatar)) {
-      /* base64 内嵌，允许 */
-    } else if (/^(https?:)?\/\//i.test(avatar) || avatar.startsWith('/') || avatar.includes('..')) {
-      issues.push({
-        field: 'avatar',
-        message: `avatar "${avatar}" 不允许外部域名、绝对路径或父目录，请用压缩包内的相对路径或 base64`,
-      });
-    }
+  if (avatar && !/^data:image\//i.test(avatar)) {
+    issues.push({
+      field: 'avatar',
+      message: `avatar "${avatar}" 只能是 base64 data URL：站点只收单个 HTML，外部域名与相对路径的文件都不会跟着进仓库`,
+    });
   }
 
   const highlights = stringList(record.highlights);
@@ -317,14 +302,10 @@ export function extractFirstH1(html: string): string | undefined {
 /**
  * 扫描外部资源引用。
  *
- * 月报与分享要求单文件：任何指向外部的 CSS / JS / 图片 / 字体都算违规。
- * 项目类允许引用**同目录下的相对路径**（`./assets/x.png`、`images/y.css`），
- * 因为项目允许带素材目录；但外部域名一律禁止。
+ * 月报与项目都要求单文件：任何指向外部或同目录的 CSS / JS / 图片 / 字体都算违规
+ * （`data:` 内联与页内锚点除外；指向项目本体的 `<a href>` 不在扫描范围内）。
  */
-export function findExternalRefs(
-  html: string,
-  options: { allowRelative?: boolean } = {},
-): string[] {
+export function findExternalRefs(html: string): string[] {
   const patterns: RegExp[] = [
     /<script[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi,
     /<link[^>]*\bhref\s*=\s*["']([^"']+)["']/gi,
@@ -339,10 +320,6 @@ export function findExternalRefs(
       const value = matched[1]?.trim();
       if (!value) continue;
       if (/^(data:|#|mailto:|tel:)/i.test(value)) continue;
-      // 项目类：同目录相对路径是允许的；绝对路径 / 父目录 / 外部域名仍禁止
-      if (options.allowRelative && !/^(https?:)?\/\//i.test(value) && !value.startsWith('/')) {
-        if (!value.startsWith('..')) continue;
-      }
       found.add(value);
     }
   }
@@ -353,16 +330,11 @@ export interface DocumentCheckOptions {
   /**
    * 严格模式：额外校验文件体积、外链、`<h1>` 与 title 一致性。
    * 构建期用宽松模式（只认元数据，避免旧文件让构建失败），
-   * 上传接口用严格模式（收稿即拒绝，回执里说清是哪一条）。
+   * 收稿命令用严格模式（不合格即拒绝，并说清是哪一条）。
    */
   strict?: boolean;
   /** 已知的文件字节数，仅严格模式使用 */
   bytes?: number;
-  /**
-   * 外链策略：`single` 单文件（月报/分享），`relative` 允许同目录相对路径（项目）。
-   * 默认按 meta.kind 决定，显式传入时覆盖。
-   */
-  links?: 'single' | 'relative';
 }
 
 /** 把「元数据 + 正文」当成一份完整投稿来校验。 */
@@ -396,7 +368,9 @@ export function validatePostDocument(
 
   const issues: MetaIssue[] = [];
 
-  if (result.value.kind === 'monthly') {
+  // 正文 <h1> 与 title 必须逐字一致：列表里显示 title，点进去看到的却是另一个标题，
+  // 读者会以为走错了页面。月报在构建期就拦；项目在收稿（严格模式）拦，老文件不让构建失败。
+  if (result.value.kind === 'monthly' || strict) {
     const h1 = extractFirstH1(html);
     if (!h1) {
       issues.push({ field: 'h1', message: '正文缺少 <h1>' });
@@ -408,15 +382,27 @@ export function validatePostDocument(
     }
   }
 
-  const allowRelative =
-    (options.links ?? (result.value.kind === 'project' ? 'relative' : 'single')) === 'relative';
-  const externalRefs = strict ? findExternalRefs(html, { allowRelative }) : [];
+  const externalRefs = strict ? findExternalRefs(html) : [];
   if (externalRefs.length > 0) {
     issues.push({
       field: 'externalRefs',
-      message: `引用了 ${externalRefs.length} 处不允许的资源（外部域名、绝对路径或父目录），请改为内联、base64或同目录相对路径：${externalRefs
-        .slice(0, 5)
-        .join('、')}`,
+      message: `引用了 ${externalRefs.length} 处不允许的资源（外部域名或同目录文件），请改为内联或 base64：${externalRefs.slice(0, 5).join('、')}`,
+    });
+  }
+
+  // 严格模式额外要求声明 UTF-8：缺了它，静态托管上中文会按系统编码猜，容易整页乱码
+  if (strict && !/<meta[^>]+charset\s*=\s*["']?utf-8/i.test(html)) {
+    issues.push({
+      field: 'charset',
+      message: '缺少 <meta charset="utf-8">，中文在浏览器里可能显示成乱码',
+    });
+  }
+
+  // 头像必须内联：相对路径的头像不会跟着这一个 HTML 一起进仓库
+  if (strict && result.value.avatar && !/^data:/i.test(result.value.avatar)) {
+    issues.push({
+      field: 'avatar',
+      message: '头像必须是 base64 data URL（相对路径的文件不会跟过来）',
     });
   }
 
@@ -434,7 +420,7 @@ export function monthlyFileName(issue: string): string {
  * 由元数据推出发布路径（相对站点根，不带前导斜杠）。
  * - monthly → public/monthly/monthly-<issue>.html
  * - project → public/projects/slug/index.html
- * 服务端发布时按它写入仓库；列表页按同一规则生成 href。
+ * 收稿命令按它写入仓库；列表页按同一规则生成 href。
  */
 export function publishPathOf(meta: PostMeta): { repoPath: string; publicPath: string } {
   const slug = meta.slug || slugify(meta.title);

@@ -35,7 +35,7 @@
 | `nameZh`        | AI探索俱乐部                             | 中文品牌名、页脚品牌、Manifest 名称                                            |
 | `shortName`     | AIExpClub                                | Web App Manifest 短名与页脚版权                                                |
 | `alternateName` | AI探索俱乐部、AI Exp Club、AI 探索俱乐部 | 品牌别名，帮助实体识别                                                         |
-| `url`           | `https://aiexpclub.com`                  | **全站唯一站点地址**：canonical、sitemap、OG、JSON-LD、robots、llms 都从这里取 |
+| `url`           | `https://www.aiexpclub.com`              | **全站唯一站点地址**：canonical、sitemap、OG、JSON-LD、robots、llms 都从这里取 |
 | `defaultTitle`  | AIExpClub · AI探索俱乐部                 | 未传 title 的页面标题（首页当前使用）                                          |
 | `description`   | 见文件                                   | 默认 meta description / 分享描述 / Organization 描述                           |
 | `locale`        | zh-CN                                    | `<html lang>`、og:locale、JSON-LD inLanguage                                   |
@@ -43,7 +43,7 @@
 | `subjectPrefix` | 加入申请 / 问题反馈 / 退出申请 …         | 同一收件箱的主题前缀，页面 mailto 用它分流，不再新增邮箱地址                   |
 | `foundedOn`     | 2026-12-27                               | 俱乐部成立日期：页脚版权起始年份与 Organization 的 `foundingDate` 都由它算出来 |
 
-> 域名变更时只改 `site.ts` 的 `url`，重新构建并在各搜索平台更新站点与 sitemap；旧域名应做 301 重定向。站点当前按 **HTTPS + 非 www 的根域名** 统一，不再同时暴露 `www.aiexpclub.com`。
+> 域名变更时只改 `site.ts` 的 `url`，重新构建并在各搜索平台更新站点与 sitemap；旧域名应做 301 重定向。站点当前按 **HTTPS + www 域名**（`www.aiexpclub.com`）统一，裸域只做跳转。
 
 ### `src/shared/config/seo.ts`
 
@@ -151,7 +151,7 @@ const pageUrl = `${siteConfig.url}/events/first-meetup/`;
 
 - `User-agent: *` → `Allow: /`，所有搜索引擎可抓取公开内容。
 - 对 `seoConfig.robots.aiUserAgents` 名单中的 AI 爬虫逐个输出 `Allow: /`（默认包含 GPTBot、OAI-SearchBot、ChatGPT-User、ClaudeBot、Claude-SearchBot、PerplexityBot、Google-Extended、CCBot）。
-- 末尾输出 `Sitemap: https://aiexpclub.com/sitemap-index.xml`。
+- 末尾输出 `Sitemap: https://www.aiexpclub.com/sitemap-index.xml`。
 
 修改方式：
 
@@ -172,7 +172,7 @@ const pageUrl = `${siteConfig.url}/events/first-meetup/`;
 
 ## 7. llms.txt
 
-- 地址：`https://aiexpclub.com/llms.txt`，由 `seoConfig.llmsTxt` 生成。
+- 地址：`https://www.aiexpclub.com/llms.txt`，由 `seoConfig.llmsTxt` 生成。
 - 结构：H1 标题、`>` 摘要、站点说明，以及若干 `## 分区` 下的 `- [标题](绝对 URL): 描述` 链接。
 - 新增活动、项目、文章、招新等重要页面时，同步在 `llmsTxt.sections` 中补充入口，确保链接可达、描述与页面一致。
 - llms.txt 是面向 AI 引擎的补充材料，目前并非所有 AI 引擎都会读取；保持内容简洁准确，不要把它当成关键词堆砌或隐藏页面的地方。
@@ -231,7 +231,7 @@ npm run build      # prebuild 架构检查 → 构建 → postbuild 自动运行
 上线后：
 
 1. 查看页面源代码，确认 title、description、canonical、og:image、JSON-LD 使用 `https://aiexpclub.com` 的绝对地址。
-2. 验证 `https://aiexpclub.com/robots.txt`、`/llms.txt`、`/sitemap-index.xml`、`/og/og-default.png` 可访问且状态码为 200。
+2. 验证 `https://www.aiexpclub.com/robots.txt`、`/llms.txt`、`/sitemap-index.xml`、`/og/og-default.png` 可访问且状态码为 200。
 3. 在 Google Search Console、Bing Webmaster Tools 添加站点并提交 `sitemap-index.xml`；面向中国大陆用户时，按要求完成 ICP 备案并提交百度搜索资源平台。
 4. 用 Google Rich Results Test / Schema Markup Validator 抽查 JSON-LD；用社交平台的分享调试工具检查卡片。
 5. 接入分析工具（如 GA4 / 百度统计）与 Search Console 数据，观察索引、查询词、AI 引荐与转化。
@@ -246,14 +246,14 @@ npm run build      # prebuild 架构检查 → 构建 → postbuild 自动运行
 - 首页、关于页（`/about/`）、加入俱乐部页（`/join/`）、贡献者页（`/contribute/`）、公告页（`/notice/`）、
   问题反馈页（`/feedback/`）、
   退出维护组页（`/leave/`）、提交项目页（`/submit/`）、成员项目页（`/projects/`）、社群月报页（`/monthly/`）、
-  Skills 目录页（`/skills/`）、四个简洁的 Agent Skill 页面与 404 页的完整 meta、
+  Skills 目录页（`/skills/`）、唯一的 AIExpClub 技能包页面（`/skills/aiexpclubskills/`）与 404 页的完整 meta、
   社交卡片与 JSON-LD 图谱；关于、加入俱乐部、成为贡献者、公告、反馈、退出、Skills 目录与各 Skill 页面均含面包屑与独立 description，
   404 为 `noindex`。成员分享页 `/shares/` 已下线，相关内容改指向飞书文档，不占站点路由。
 - 首页已替换为真实内容：独立默认标题、开放/免费/非盈利定位描述、三个栏目入口与最近更新；「关于」入口位于页脚。
 - Skills 目录页额外输出 `ItemList` 结构化数据，列出页面上真实可见的 Skill 名称、说明与链接；每个 Skill 由
   `SKILL.md` 生成简洁的 Skill 页面与原始文件 `/skills/<name>/SKILL.md`，另有 `/skills/index.json` 机器可读目录。
   反馈页 `/feedback/` 是用户动作页、退出维护组页 `/leave/` 是只读说明页，都独立于 Skills 内容；原始 Skill 文件与 JSON 是端点，不进入 sitemap。
-- `/llms.txt` 已加入首页、关于页、加入俱乐部页、成为贡献者页、公告页、反馈页、退出维护组页、提交项目页、Skills 目录页、Skills JSON 目录与四个 Skill 页面入口，并同步俱乐部「开放、免费、非盈利」的定位。
+- `/llms.txt` 已加入首页、关于页、加入俱乐部页、成为贡献者页、公告页、反馈页、退出维护组页、提交项目页、Skills 目录页、Skills JSON 目录与唯一技能包页面入口，并同步俱乐部「开放、免费、非盈利」的定位。
 - 字体由 Fontsource 自托管（Inter / IBM Plex Mono / M PLUS Rounded 1c），中文使用系统无衬线字体，页面不依赖 Google Fonts 外链。
 - 主题在纸色底上提供 `html.dark` 深色调色板；`ThemeToggle` 切换 `localStorage.theme`，所有 Tailwind 令牌与组件语义变量同步覆盖。
 - robots.txt、llms.txt、sitemap、site.webmanifest 与构建后 SEO 输出校验。

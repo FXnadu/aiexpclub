@@ -7,12 +7,13 @@
  *
  * 块类型：
  * - `p`：段落，`html` 可含 `<a>` / `<strong>` / `<code>` 等行内标签；
- * - `ul`：无序列表，`items` 每项是一条（同样允许行内标签）。
+ * - `ul`：无序列表，`items` 每项是一条（同样允许行内标签）；
+ * - `ol`：有序列表，结构同 `ul`，渲染成带序号（1. 2. 3.）的列表。
  *
  * `html` 由仓库自己维护，不来自用户输入，渲染时按 HTML 直接输出。
  */
 export interface ContentBlock {
-  type: 'p' | 'ul';
+  type: 'p' | 'ul' | 'ol';
   html?: string;
   items?: string[];
 }
@@ -30,10 +31,12 @@ export function assertContentBlocks(
     const at = `${source}: 第 ${index + 1} 个块`;
     if (typeof block !== 'object' || block === null) throw new Error(`${at} 不是对象`);
     const { type, html, items } = block as ContentBlock;
-    if (type !== 'p' && type !== 'ul') throw new Error(`${at} 的 type 只能是 "p" 或 "ul"`);
+    if (type !== 'p' && type !== 'ul' && type !== 'ol') {
+      throw new Error(`${at} 的 type 只能是 "p"、"ul" 或 "ol"`);
+    }
     if (type === 'p' && typeof html !== 'string') throw new Error(`${at} 缺少 html`);
     if (
-      type === 'ul' &&
+      (type === 'ul' || type === 'ol') &&
       (!Array.isArray(items) || items.some((item) => typeof item !== 'string'))
     ) {
       throw new Error(`${at} 的 items 必须是字符串数组`);

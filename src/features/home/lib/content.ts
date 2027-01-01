@@ -9,18 +9,22 @@ export interface HomeSection {
   cta: string;
   /** 站外栏目（如 ima 知识库）：新窗口打开；href 为空表示入口已占位、链接待补 */
   external?: boolean;
+  /** 内容还没出：首屏索引里不当作链接，后面跟一句「筹备中」 */
+  locked?: boolean;
 }
 
-type SectionDetail = Pick<HomeSection, 'meta' | 'description' | 'cta'>;
+type SectionDetail = Pick<HomeSection, 'meta' | 'description' | 'cta'> & { locked?: boolean };
 
 /** 首屏文案：Hero 的描述与按钮都在这里，改字不用动模板 */
 export const HOME_HERO_COPY = {
-  desc: '开放、免费、非盈利的 AI 探索俱乐部。 社群月报、成员项目与 ima 知识库都在这里。',
+  desc: '开放、免费、非盈利的 AI 探索俱乐部。社群月报、成员项目与 ima 知识库都在这里。',
   joinCta: '加入俱乐部',
   joinHref: '/join/',
   /** 次要按钮：EEEEE 理念页，最后一个 E 用强调色（模板里拆分渲染） */
   eeeeeCta: 'EEEEE',
   eeeeeHref: '/eeeee/',
+  /** 内容还没出的栏目，索引里名字后面跟的小字 */
+  lockedNote: '筹备中',
 } as const;
 
 /**
@@ -35,10 +39,13 @@ const SECTION_DETAILS: Record<string, SectionDetail> = {
     meta: '每月一期',
     description: '每月把群里的讨论、经验与踩坑合订成一篇，攒够就发。',
     cta: '读最新一期',
+    // 第一期还没出：首屏索引先锁住，按月报真正攒够后再放开
+    locked: true,
   },
   '/projects/': {
     meta: '陆续更新',
-    description: '成员自己发起的小项目：进度、记录和产出都公开，欢迎围观或加入。',
+    description:
+      '成员用 AI 做的东西都可以收录：网站、软件、游戏、小工具，什么形态都行。收录只需要一个 HTML 介绍页。',
     cta: '查看项目',
   },
   '/yearbook/': {
@@ -92,6 +99,8 @@ export interface HomeIndexItem {
   meta: string;
   /** 站外入口：新窗口打开，并带 noopener */
   external?: boolean;
+  /** 内容还没出：渲染成不可点的行，名字后面跟一句「筹备中」 */
+  locked?: boolean;
 }
 
 /**
@@ -121,6 +130,7 @@ export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
       label: section.label,
       href: section.href,
       meta: section.meta,
+      locked: section.locked,
     })),
     ...INDEX_EXTRAS,
     { label: '公告', href: '/notice/', meta: `${noticeCount} 条` },

@@ -72,7 +72,7 @@ export const MOBILE_MORE_GROUPS = [
         label: '加入俱乐部',
         href: '/join/',
         icon: 'user-plus',
-        description: 'QQ 群、微信群与管理员个微',
+        description: 'QQ 群、微信群、管理员个微与小红书',
       },
       {
         label: '加入维护组',

@@ -17,11 +17,14 @@ interface Props {
 const { title } = Astro.props;
 const pathname = Astro.url.pathname;
 
+/** 一级 Tab 页面：底部有对应 Tab，顶栏不显示返回按钮 */
 const ROOT_TITLES: Record<string, string> = {
   '/': siteConfig.name,
   '/projects/': '成员项目',
-  '/skills/': 'Skills',
   '/submit/': '推荐项目',
+  '/notice/': '公告',
+  // Skills 已不暴露入口，但 /skills/ 自身仍是一级目录页，返回按钮回到这里
+  '/skills/': 'Skills',
 };
 
 /** 一级页面不显示返回按钮；标题由路由传入，缺失时回退到固定映射。 */

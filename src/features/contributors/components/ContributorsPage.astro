@@ -1,17 +1,23 @@
 ---
 /**
  * 贡献者名单页：只有头像与昵称，不写简介、不加统计。
- * 名单数据在 ../lib/contributors.ts，页面只负责排版；没有头像时用昵称首字的圆圈。
+ * 分两组：维护组（身份，手写在 `data/maintainers.json`）与
+ * 贡献者（产出，构建时从已发布内容的署名汇总）。
+ * 维护组为空时保持原样：只显示贡献者一组，不出现空标题。
  */
 import Container from '@/shared/ui/Container.astro';
 import { CONTRIBUTORS_COPY } from '../lib/copy';
-import { monogram, type Contributor } from '../lib/contributors';
+import { getMaintainers } from '../lib/maintainers';
+import type { Contributor } from '../lib/contributors';
+import PersonCard from './PersonCard.astro';
 
 interface Props {
   contributors: readonly Contributor[];
 }
 
 const { contributors } = Astro.props;
+const maintainers = getMaintainers();
+const hasMaintainers = maintainers.length > 0;
 ---
 
 <div class="contributors-page">
@@ -21,31 +27,30 @@ const { contributors } = Astro.props;
       <h1 class="page-title">{CONTRIBUTORS_COPY.title}</h1>
     </header>
 
-    {contributors.length > 0 ? (
-      <ul class="grid">
-        {contributors.map((person) => (
-          <li class="person">
-            {person.avatar ? (
-              <img
-                class="avatar"
-                src={person.avatar}
-                alt=""
-                width="92"
-                height="92"
-                loading="lazy"
-              />
-            ) : (
-              <span class="avatar avatar--mono" aria-hidden="true">
-                {monogram(person.name)}
-              </span>
-            )}
-            <span class="name">{person.name}</span>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p class="empty">{CONTRIBUTORS_COPY.empty}</p>
+    {hasMaintainers && (
+      <section class="group" aria-label={CONTRIBUTORS_COPY.maintainerTitle}>
+        <h2 class="group-title">{CONTRIBUTORS_COPY.maintainerTitle}</h2>
+        <p class="group-note">{CONTRIBUTORS_COPY.maintainerNote}</p>
+        <ul class="grid">
+          {maintainers.map((person) => (
+            <PersonCard name={person.name} avatar={person.avatar} />
+          ))}
+        </ul>
+      </section>
     )}
+
+    <section class:list={['group', hasMaintainers && 'group--divided']}>
+      {hasMaintainers && <h2 class="group-title">{CONTRIBUTORS_COPY.publishedTitle}</h2>}
+      {contributors.length > 0 ? (
+        <ul class="grid">
+          {contributors.map((person) => (
+            <PersonCard name={person.name} avatar={person.avatar} />
+          ))}
+        </ul>
+      ) : (
+        <p class="empty">{CONTRIBUTORS_COPY.empty}</p>
+      )}
+    </section>
 
     <p class="join-note">
       {CONTRIBUTORS_COPY.joinNoteLead}
@@ -83,64 +88,56 @@ const { contributors } = Astro.props;
     text-wrap: balance;
   }
 
+  .group {
+    margin-top: 48px;
+  }
+
+  .group--divided {
+    margin-top: 44px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+  }
+
+  .group-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .group-note {
+    max-width: 34em;
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, 92px);
     justify-content: start;
     gap: 34px 40px;
-    margin: 48px 0 0;
+    margin: 32px 0 0;
     padding: 0;
     list-style: none;
   }
 
-  .person {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-  }
-
-  .avatar {
-    width: 92px;
-    height: 92px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 1px solid var(--line);
-    background: var(--paper-2);
-    transition:
-      border-color 0.2s ease,
-      transform 0.2s ease;
-  }
-
-  .avatar--mono {
-    display: grid;
-    place-items: center;
-    color: var(--ink-2);
-    font-size: 26px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    line-height: 1;
-  }
-
-  .person:hover .avatar {
-    border-color: var(--line-strong);
-    transform: translateY(-2px);
-  }
-
-  .name {
-    color: var(--ink);
-    font-size: 13px;
-    letter-spacing: 0.02em;
-    text-align: center;
-  }
-
   .empty {
-    margin: 44px 0 0;
+    margin: 36px 0 0;
     color: var(--muted);
     font-size: 14px;
   }
 
+  .group-title + .empty {
+    margin-top: 16px;
+  }
+
   .join-note {
     margin: 40px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: 12px;
     line-height: 1.75;
@@ -165,33 +162,24 @@ const { contributors } = Astro.props;
       line-height: 1.25;
     }
 
+    .group {
+      margin-top: 32px;
+    }
+
+    .group--divided {
+      margin-top: 28px;
+      padding-top: 24px;
+    }
+
     .grid {
       grid-template-columns: repeat(auto-fill, 72px);
       gap: 24px 26px;
-      margin-top: 24px;
-    }
-
-    .avatar {
-      width: 72px;
-      height: 72px;
-    }
-
-    .avatar--mono {
-      font-size: 21px;
+      margin-top: 20px;
     }
 
     .join-note {
       margin-top: 24px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .avatar {
-      transition: none;
-    }
-
-    .person:hover .avatar {
-      transform: none;
+      padding-top: 20px;
     }
   }
 </style>

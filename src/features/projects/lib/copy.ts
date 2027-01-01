@@ -4,8 +4,9 @@
  */
 export const PROJECTS_COPY = {
   title: '成员项目',
-  intro: '成员自己发起的小项目：进度、记录和产出都公开，欢迎围观或加入。',
+  intro:
+    '成员用 AI 做的东西都可以收录：网站、软件、游戏、小工具，什么形态都行，做到哪一步也不挑。收录是一个 HTML 介绍页的事——讲清它是什么、给谁用、怎么开始。',
   emptyLead: '项目记录还在整理，新项目会陆续出现在这里。想先把自己的项目放上来，',
-  emptyDesktop: '点右下角的「提交项目」。',
-  emptyMobile: '点底部中间的「提交」。',
+  emptyDesktop: '点右下角的「推荐项目」。',
+  emptyMobile: '点底部中间的「推荐」。',
 } as const;

@@ -4,3 +4,4 @@
  */
 export { default as ContributorsPage } from './components/ContributorsPage.astro';
 export { getContributors, type Contributor } from './lib/contributors';
+export { getMaintainers, type Maintainer } from './lib/maintainers';

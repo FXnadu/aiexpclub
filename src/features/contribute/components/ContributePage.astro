@@ -10,14 +10,15 @@ import { CONTRIBUTE_COPY } from '../lib/copy';
 
 const contactEmail = siteConfig.contactEmail;
 const subject = `${siteConfig.subjectPrefix.join} — AIExpClub`;
-const body = '昵称：\n简介：\n头像（可选）：\n邮箱（可选，不写默认用发件邮箱）：';
+// 自己写这条路的正文骨架：只预填两个必填行，头像与邮箱按 Skill 的规矩不写就不留空行
+const body = '昵称：\n简介：';
 const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 /**
- * 提示词指向的技能包原文：src/features/skills/packages/contribute/SKILL.md，
- * 构建后由 /skills/contribute/SKILL.md 端点原样输出。技能包改名时同步改这里。
+ * 提示词指向的技能包原文：src/features/skills/packages/aiexpclubskills/SKILL.md（第二节「成为贡献者」），
+ * 构建后由 /skills/aiexpclubskills/SKILL.md 端点原样输出。技能包改名时同步改这里。
  */
-const specUrl = `${siteConfig.url}/skills/contribute/SKILL.md`;
+const specUrl = `${siteConfig.url}/skills/aiexpclubskills/SKILL.md`;
 const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成为 AIExpClub 贡献者的邮件。`;
 ---
 

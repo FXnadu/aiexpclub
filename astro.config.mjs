@@ -12,9 +12,9 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [
     sitemap({
-      // 404 / 500 等错误页与草稿路径不进入 sitemap；
-      // 其他 noindex 页面也需要在此补充过滤规则（/admin/、/submissions/ 依赖登录态）。
-      filter: (page) => !/^\/(404|500|draft\/|admin\/|submissions\/)/.test(new URL(page).pathname),
+      // 404 / 500 等错误页不进入 sitemap；
+      // 以后新增 noindex 页面（草稿、后台等）时在此补充过滤规则。
+      filter: (page) => !/^\/(404|500|draft\/)/.test(new URL(page).pathname),
     }),
   ],
   vite: {

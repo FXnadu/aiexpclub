@@ -1,13 +1,14 @@
 ---
+/**
+ * 全站页头（≥768px）。所有页面共用这一份，结构、导航与样式不随页面变化。
+ * - 固定悬浮在窗口顶部，不占文档流；内容区的高度由 global.css 统一补回。
+ * - 有 #hero 的页面（首页）：首屏隐藏，滚过 hero 后淡入；
+ *   没有 hero 的页面：页头从一开始就可见。
+ */
 import { siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
 import ThemeToggle from '@/shared/ui/ThemeToggle.astro';
 
-interface Props {
-  overlay?: boolean;
-}
-
-const { overlay = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 
 /** 主导航：首页固定打头，其余来自站头 tab 配置（headerNav，可与页脚 nav 不同） */
@@ -20,10 +21,7 @@ function isCurrent(href: string): boolean {
 }
 ---
 
-<header
-  class:list={['site-header', overlay && 'site-header-overlay']}
-  data-header-overlay={overlay ? '' : undefined}
->
+<header class="site-header" data-site-header>
   <Container class="flex h-full items-center justify-between gap-4 sm:gap-6">
     <a href="/" class="brand" aria-label={`${siteConfig.name} 首页`}>
       <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
@@ -77,11 +75,12 @@ function isCurrent(href: string): boolean {
 
 <script>
   (() => {
-    const header = document.querySelector<HTMLElement>('[data-header-overlay]');
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
     if (!header) return;
 
     const hero = document.getElementById('hero');
     if (!hero) {
+      // 没有 hero 的页面：页头常驻可见（样式里也有同一条规则，脚本只是兜底）
       header.classList.add('is-visible');
       return;
     }
@@ -107,37 +106,30 @@ function isCurrent(href: string): boolean {
 
 <style>
   .site-header {
-    position: sticky;
+    position: fixed;
     top: 0;
+    right: 0;
+    left: 0;
     z-index: 40;
     height: var(--header-h);
     border-bottom: 1px solid var(--line);
     background: color-mix(in srgb, var(--paper) 90%, transparent);
     backdrop-filter: blur(10px);
-  }
-
-  .site-header-overlay {
-    position: fixed;
-    right: 0;
-    left: 0;
-    border-bottom-color: transparent;
+    /* 默认隐藏：滚过 hero 后再淡入；没有 hero 的页面由 global.css 直接置为可见 */
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
     transition:
       opacity 0.25s ease,
-      border-color 0.25s ease,
       visibility 0s linear 0.25s;
   }
 
-  .site-header-overlay.is-visible {
-    border-bottom-color: var(--line);
+  .site-header.is-visible {
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
     transition:
       opacity 0.25s ease,
-      border-color 0.25s ease,
       visibility 0s;
   }
 
@@ -261,7 +253,7 @@ function isCurrent(href: string): boolean {
   @media (prefers-reduced-motion: reduce) {
     .nav-link,
     .nav-link::after,
-    .site-header-overlay {
+    .site-header {
       transition: none;
     }
   }

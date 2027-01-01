@@ -1,0 +1,88 @@
+---
+/**
+ * 名单里的一个人：圆形头像 + 昵称。
+ * 没有头像时用昵称首字的圆圈；样式跟着组件走，名单页只管分组与网格。
+ */
+import { monogram } from '../lib/contributors';
+
+interface Props {
+  name: string;
+  avatar?: string;
+}
+
+const { name, avatar } = Astro.props;
+---
+
+<li class="person">
+  {avatar ? (
+    <img class="avatar" src={avatar} alt="" width="92" height="92" loading="lazy" />
+  ) : (
+    <span class="avatar avatar--mono" aria-hidden="true">
+      {monogram(name)}
+    </span>
+  )}
+  <span class="name">{name}</span>
+</li>
+
+<style>
+  .person {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+    transition:
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .avatar--mono {
+    display: grid;
+    place-items: center;
+    color: var(--ink-2);
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1;
+  }
+
+  .person:hover .avatar {
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+
+  .name {
+    color: var(--ink);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+
+  @media (max-width: 767px) {
+    .avatar {
+      width: 72px;
+      height: 72px;
+    }
+
+    .avatar--mono {
+      font-size: 21px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar {
+      transition: none;
+    }
+
+    .person:hover .avatar {
+      transform: none;
+    }
+  }
+</style>

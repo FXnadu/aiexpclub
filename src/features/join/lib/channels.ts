@@ -1,5 +1,5 @@
 /**
- * 加入俱乐部的三个入口：QQ 群、微信群与管理员个微。
+ * 加入俱乐部的入口：QQ 群、微信群、管理员个微，以及小红书官方账号。
  * 二维码来自成员提供的群图，已裁成方形放在 public/group/ 下；
  * 新增入口时把图片地址填进 CHANNELS，留空则渲染占位画框。
  */
@@ -19,6 +19,8 @@ export interface Channel {
   src?: string;
   /** 图片的替代文字，写清扫出来是什么 */
   alt?: string;
+  /** 锚点名：站内别处要直接指到这一格时用（例如页脚的「小红书」） */
+  anchor?: string;
 }
 
 export const CHANNELS: readonly Channel[] = [
@@ -48,5 +50,13 @@ export const CHANNELS: readonly Channel[] = [
     after: '，拉你进群',
     src: '/group/qr-wechat-personal.jpg',
     alt: '俱乐部管理员个人微信二维码',
+  },
+  {
+    number: '04',
+    label: '小红书',
+    note: '扫码关注官方账号',
+    src: '/group/qr-xiaohongshu.jpg',
+    alt: 'AI 探索俱乐部小红书官方账号二维码',
+    anchor: 'xiaohongshu',
   },
 ];

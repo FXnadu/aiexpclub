@@ -47,17 +47,27 @@ const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
         <div class="index-group">
           <p class="label">Index</p>
           <div class="index-rows">
-            {indexRows.map((section) => (
-              <a
-                class="index-row"
-                href={section.href}
-                target={section.external ? '_blank' : undefined}
-                rel={section.external ? 'noopener' : undefined}
-              >
-                <span class="index-name">{section.label}</span>
-                <span class="index-meta">{section.meta}</span>
-              </a>
-            ))}
+            {indexRows.map((section) =>
+              section.locked ? (
+                <span class="index-row index-row--locked">
+                  <span class="index-name">
+                    {section.label}
+                    <span class="index-note">（{HOME_HERO_COPY.lockedNote}）</span>
+                  </span>
+                  <span class="index-meta">{section.meta}</span>
+                </span>
+              ) : (
+                <a
+                  class="index-row"
+                  href={section.href}
+                  target={section.external ? '_blank' : undefined}
+                  rel={section.external ? 'noopener' : undefined}
+                >
+                  <span class="index-name">{section.label}</span>
+                  <span class="index-meta">{section.meta}</span>
+                </a>
+              ),
+            )}
           </div>
         </div>
       </aside>
@@ -148,7 +158,7 @@ const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
       color 0.2s ease;
   }
 
-  .index-row:hover {
+  a.index-row:hover {
     background: var(--blue-soft);
   }
 
@@ -160,8 +170,20 @@ const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
     transition: color 0.2s ease;
   }
 
-  .index-row:hover .index-name {
+  a.index-row:hover .index-name {
     color: var(--blue);
+  }
+
+  /* 内容还没出的栏目：留在索引里当预告，但不可点、不给 hover 反馈 */
+  .index-row--locked .index-name {
+    color: var(--muted);
+  }
+
+  .index-note {
+    margin-left: 0.1em;
+    color: var(--muted);
+    font-size: 0.8em;
+    font-weight: 400;
   }
 
   .index-meta {

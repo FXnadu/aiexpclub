@@ -1,18 +1,18 @@
 ---
+/**
+ * 全站页脚（≥768px）。所有页面共用这一份：品牌区、三列栏目与版权行都一样，
+ * 不再有页面级变体；移动端由 MobileTabBar 接管。
+ */
 import { getFoundedYear, siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
-
-interface Props {
-  variant?: 'default' | 'home';
-}
 
 interface FooterItem {
   label: string;
   href?: string;
+  /** 站外入口：新开标签页并带 noopener，和 HomeHero 的站外链接一个规矩 */
+  external?: boolean;
 }
 
-const { variant = 'default' } = Astro.props;
-const isHome = variant === 'home';
 const foundedYear = getFoundedYear();
 const year = Math.max(foundedYear, new Date().getFullYear());
 // 成立当年不写成「2026–2026」
@@ -22,38 +22,44 @@ const domain = new URL(siteConfig.url).host;
 const joinItems: FooterItem[] = [
   { label: '加入俱乐部', href: '/join/' },
   { label: '加入维护组', href: '/contribute/' },
-  // 贡献者名单（昵称与头像）收在 /contributors/，页脚按「项目组」称呼
-  { label: '项目组', href: '/contributors/' },
-  { label: '问题反馈', href: '/feedback/' },
+  // 贡献者名单（昵称与头像）收在 /contributors/，与 /contribute/ 里提到「贡献者名单」同名
+  { label: '贡献者名单', href: '/contributors/' },
   { label: siteConfig.contactEmail, href: `mailto:${siteConfig.contactEmail}` },
 ];
 
+// 「更多」放站务类入口：关于、反馈、订阅，不占「参与」那一列的位置
 const pages: FooterItem[] = [
   { label: '关于我们', href: '/about/' },
+  { label: '问题反馈', href: '/feedback/' },
   { label: 'RSS 订阅', href: '/monthly/feed.xml' },
+  // 小红书只放文字入口：直接指到 /join/ 里那一格二维码，页脚不塞图
+  { label: '小红书', href: '/join/#xiaohongshu' },
 ];
 
-/** 页脚栏目列：复用全站导航 */
-const navItems: FooterItem[] = siteConfig.nav.map((item) => ({
-  label: item.label,
-  href: item.href,
-}));
+/**
+ * 页脚栏目列：公告是站上的第一个栏目，接在导航前面。
+ * `siteConfig.nav` 只管月报与项目（首页栏目介绍仍按它排），公告只在页脚补这一项。
+ */
+const navItems: FooterItem[] = [
+  { label: '公告', href: '/notice/' },
+  ...siteConfig.nav.map((item) => ({
+    label: item.label,
+    href: item.href,
+  })),
+  // 模型年鉴是站外站点（modellog.cn），排在栏目最后，链接到独立站
+  { label: '模型年鉴', href: siteConfig.external.modelYearbook, external: true },
+];
 
-const columns: { title: string; items: FooterItem[] }[] = isHome
-  ? [
-      { title: '栏目', items: navItems },
-      { title: '参与', items: joinItems },
-      { title: '更多', items: pages },
-    ]
-  : [
-      { title: '参与', items: joinItems },
-      { title: '更多', items: pages },
-    ];
+const columns: { title: string; items: FooterItem[] }[] = [
+  { title: '栏目', items: navItems },
+  { title: '参与', items: joinItems },
+  { title: '更多', items: pages },
+];
 ---
 
-<footer class:list={['site-footer', isHome && 'site-footer--home']}>
+<footer class="site-footer">
   <Container>
-    <div class:list={['footer-main', `footer-main--${columns.length}col`]}>
+    <div class="footer-main">
       <div class="footer-brand">
         <p class="footer-brand-title">
           {siteConfig.shortName} / {siteConfig.nameZh}
@@ -67,7 +73,17 @@ const columns: { title: string; items: FooterItem[] }[] = isHome
           <ul>
             {column.items.map((item) => (
               <li>
-                {item.href ? <a href={item.href}>{item.label}</a> : <span>{item.label}</span>}
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    target={item.external ? '_blank' : undefined}
+                    rel={item.external ? 'noopener' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <span>{item.label}</span>
+                )}
               </li>
             ))}
           </ul>
@@ -89,12 +105,8 @@ const columns: { title: string; items: FooterItem[] }[] = isHome
 <style>
   .site-footer {
     padding: 56px 0 40px;
+    /* 分割线归页脚自己：首页最后一段原本也在底边画一条，两条会叠成双线，所以那段已去掉 */
     border-top: 1px solid var(--line);
-    background: var(--paper);
-  }
-
-  .site-footer--home {
-    border-top: 0;
     background:
       radial-gradient(
         140% 90% at 50% 100%,
@@ -107,7 +119,7 @@ const columns: { title: string; items: FooterItem[] }[] = isHome
 
   .footer-main {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.7fr));
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
     gap: 48px;
     padding-bottom: 36px;
   }
@@ -129,14 +141,6 @@ const columns: { title: string; items: FooterItem[] }[] = isHome
     font-size: 13px;
     line-height: 1.85;
     color: var(--muted);
-  }
-
-  .footer-main--2col {
-    grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.7fr));
-  }
-
-  .footer-main--3col {
-    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
   }
 
   .footer-col h3 {

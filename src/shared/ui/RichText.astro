@@ -28,6 +28,12 @@ const { blocks } = Astro.props;
           <li set:html={item} />
         ))}
       </ul>
+    ) : block.type === 'ol' ? (
+      <ol>
+        {block.items?.map((item) => (
+          <li set:html={item} />
+        ))}
+      </ol>
     ) : (
       <p set:html={block.html ?? ''} />
     ),
@@ -44,7 +50,8 @@ const { blocks } = Astro.props;
   }
 
   .rich-text p,
-  .rich-text ul {
+  .rich-text ul,
+  .rich-text ol {
     margin: 0 0 var(--richtext-gap, 20px);
   }
 
@@ -54,12 +61,22 @@ const { blocks } = Astro.props;
     line-height: var(--richtext-leading, 1.9);
   }
 
-  .rich-text ul {
-    padding-left: 1.15em;
+  .rich-text ul,
+  .rich-text ol {
     color: var(--ink-2);
     font-size: var(--richtext-size, 15px);
     line-height: var(--richtext-leading, 1.9);
+  }
+
+  .rich-text ul {
+    padding-left: 1.15em;
     list-style-type: disc;
+  }
+
+  /* 序号比圆点占地方，左缩进多给一点，换行时序号不会和正文挤在一起 */
+  .rich-text ol {
+    padding-left: 1.6em;
+    list-style-type: decimal;
   }
 
   .rich-text li + li {

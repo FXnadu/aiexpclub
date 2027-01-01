@@ -26,7 +26,7 @@ jobs:
       - name: Production build + postbuild SEO check
         run: npm run build
 
-  # 发布 = 服务端往 main 提一个 commit；只有这门禁过了才真的部署到 EdgeOne Pages。
+  # 部署 = 管理员用 npm run accept 收稿后 push 到 main；只有这门禁过了才真的部署到 EdgeOne Pages。
   # 缺 EDGEONE_API_TOKEN（Secrets）/ EDGEONE_PROJECT（Variables）时直接失败并说明缺哪项，
   # 不再静默跳过——否则 run 一片绿，站点其实没更新。
   deploy:

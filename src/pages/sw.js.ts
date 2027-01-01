@@ -4,14 +4,18 @@ import type { APIRoute } from 'astro';
  * 构建期生成 Service Worker 脚本，并用构建时间作为缓存版本。
  * HTML 导航走 network-first 保证内容新鲜；带哈希的静态资源走 stale-while-revalidate。
  */
+/** 离线时兜底的页面壳：只列站内常驻页面，成员投稿的 HTML 走网络、不预缓存 */
 const PRECACHE = [
   '/',
+  '/monthly/',
   '/projects/',
-  '/skills/',
   '/submit/',
   '/notice/',
   '/about/',
+  '/eeeee/',
   '/join/',
+  '/contribute/',
+  '/contributors/',
   '/feedback/',
   '/leave/',
   '/site.webmanifest',

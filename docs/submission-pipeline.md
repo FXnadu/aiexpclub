@@ -29,7 +29,8 @@ npm run accept -- .\某个.html --force             # 覆盖已存在的同名�
 
 它做四件事：
 
-1. 读文件，跑 `validatePostDocument`（与构建期完全同一份规则）——元数据不合格直接列出字段并退出；
+1. 读文件，跑 `validatePostDocument({ strict: true })`（与构建期同一份规则，但走严格模式：
+   外链、同目录相对资源、相对路径头像、缺 `<meta charset="utf-8">` 都在这一步拦住）——不合格直接列出字段并退出，不会写任何文件；
 2. 按 `kind` 算出落点（见下表），需要时建目录；
 3. 目标已存在就拒绝，除非加 `--force`，避免同名项目被悄悄覆盖；
 4. 打印落点、体积、署名、上线后的地址，以及后续的 `git add` / `commit` / `push` 命令。
@@ -51,11 +52,19 @@ npm run accept -- .\某个.html --force             # 覆盖已存在的同名�
 ## 4. 元数据规则
 
 规则只有一份：`src/shared/content/meta.ts`（`validatePostDocument` / `validatePostMeta`）。
-必填 `kind`、`title`、`summary`、`author`；`project` 可选 `slug`、`tags`、`avatar`；`monthly` 需要 `issue`、`date`，
-可选 `period`、`highlights`。
+必填 `kind`、`title`、`summary`；`project` 还必须署 `author`，可选 `slug`、`tags`、`avatar`；`monthly` 需要 `issue`、`date`，
+`author` 可选，另可选 `period`、`highlights`。
 
 规则里还拦这些常见问题：标题与 `<h1>` 不一致、摘要过短过长、引用外部域名的 CSS/JS/图片/字体、
 文件体积超限。写错了构建期会跳过该文件并在日志里打警告，收稿命令则直接拒绝——后者更早、更好改。
+
+收稿走严格模式，额外拦这几件最容易「收下来却不能用」的事：
+
+- **正文 `<h1>` 与 title 不一致**（或没有 `<h1>`）：列表显示 title、点进去是另一个标题，读者会以为走错页面；
+- **同目录相对资源**（`./local.png`、`images/x.css`）：只收单个 HTML，这些文件不会跟着进仓库，
+  而且发布页的 CSP 只允许 `img-src data:`，放上去就是死图；
+- **相对路径头像**（`./avatar.png`）：贡献者页会拿它当站内地址拼，文件不存在就只剩首字圆圈；
+- **缺 `<meta charset="utf-8">`**：静态托管不带 charset，中文会按系统编码猜，容易整页乱码。
 
 ## 5. 发布页的 CSP
 
@@ -72,8 +81,8 @@ Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups;
 - 打开 `allow-popups`：项目页的主要作用是「跳到项目本体」，外链必须能开新窗口。
 - `default-src 'none'` + `img-src data:`：只允许内联资源，与「不收外链素材」的约定一致。
 
-目前四条规则：`/monthly/monthly-*.html`、`/monthly/weekly-*.html`、`/monthly/daily-*.html`、
-`/projects/*/index.html`。新增发布路径时必须同步加一条，否则新页面会裸奔。
+目前两条规则：`/monthly/monthly-*.html`、`/projects/*`（正式地址是 `/projects/<slug>/`，所以按目录前缀匹配）。
+新增发布路径时必须同步加一条，否则新页面会裸奔。部署后用 `curl -I` 确认正式地址上确实带了 `sandbox` 头。
 
 ## 6. 部署
 

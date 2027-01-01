@@ -1,6 +1,6 @@
 ---
 /**
- * 加入俱乐部页：QQ 群、微信群与管理员个微三个扫码入口。
+ * 加入俱乐部页：QQ 群、微信群、管理员个微与小红书官方账号四个扫码入口。
  * 二维码来自成员提供的群图，已裁成方形放在 public/group/ 下，
  * 入口数据见 ../lib/channels.ts；留空的图片会渲染成占位画框。
  */
@@ -23,7 +23,7 @@ import { JOIN_COPY } from '../lib/copy';
 
     <div class="channels">
       {CHANNELS.map((channel) => (
-        <div class="channel">
+        <div class="channel" id={channel.anchor}>
           <div class="channel-head">
             <span class="num">{channel.number}</span>
           </div>
@@ -174,7 +174,7 @@ import { JOIN_COPY } from '../lib/copy';
 
   .channels {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     margin-top: 48px;
     border-top: 1px solid var(--line-strong);
   }
@@ -182,11 +182,11 @@ import { JOIN_COPY } from '../lib/copy';
   .channel {
     display: flex;
     flex-direction: column;
-    padding: 22px 32px 26px 0;
+    padding: 22px 24px 26px 0;
   }
 
   .channel + .channel {
-    padding-left: 32px;
+    padding-left: 24px;
     border-left: 1px solid var(--line);
   }
 

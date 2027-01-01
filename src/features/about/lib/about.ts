@@ -47,8 +47,9 @@ if (typeof raw.title !== 'string' || raw.title.trim() === '') {
 }
 assertContentBlocks(raw.lead, `${source}: lead`);
 
-// body 允许为空：关于区块只负责「我们是谁」和 5 个 E，
-// 群规、自我介绍格式、活动说明这类内容归公告页，不在这里重复。
+// body 是关于页独有的正文：这里有什么、怎么参与、边界与收件地址。
+// 首页那块只有摘要，不渲染 body；群规、自我介绍格式、活动说明这类内容仍归公告页，不在这里重复。
+// 允许为空：只写「我们是谁」和 5 个 E 时，关于页照样能出。
 const body = raw.body as ContentBlock[];
 if (body.length > 0) {
   assertContentBlocks(body, `${source}: body`);

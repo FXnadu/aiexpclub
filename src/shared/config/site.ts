@@ -20,12 +20,12 @@ export const siteConfig = {
    * 生产环境站点地址（协议 + 主机名，不带结尾斜杠）。
    * canonical、sitemap、Open Graph、JSON-LD 与分享链接都以它为唯一来源。
    */
-  url: 'https://aiexpclub.com',
+  url: 'https://www.aiexpclub.com',
   /** 首页默认 <title>；未传 title 的页面也使用它 */
   defaultTitle: 'AIExpClub · AI探索俱乐部',
   /** 全站默认描述（用于 meta description、分享卡片、结构化数据） */
   description:
-    'AIExpClub（aiexpclub.com）是一个开放、免费、非盈利的 AI 探索俱乐部：每月把群里有价值的讨论与经验整理成社群月报，公开成员项目，探索 AI、动手实验、分享经验。',
+    'AIExpClub（www.aiexpclub.com）是一个开放、免费、非盈利的 AI 探索俱乐部：每月把群里有价值的讨论与经验整理成社群月报，公开成员项目，探索 AI、动手实验、分享经验。',
   /** 页面语言，同时用于 <html lang>、og:locale 与 JSON-LD 的 inLanguage */
   locale: 'zh-CN',
   /**

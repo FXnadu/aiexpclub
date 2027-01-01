@@ -1,59 +1,54 @@
 ---
+/**
+ * 关于页的页头：不再是满屏字标，改成一行报头（字标 + 加入按钮），
+ * 和首页首屏拉开距离——首页那块是「进门」，这里是「翻到关于这一页」。
+ */
 import Button from '@/shared/ui/Button.astro';
 import Container from '@/shared/ui/Container.astro';
 import ExpWordmark from '@/shared/ui/ExpWordmark.astro';
 ---
 
-<section class="center-stage" aria-labelledby="about-title">
-  <Container class="text-center">
-    <ExpWordmark variant="stage" headingId="about-title" />
-
-    <div class="center-links">
+<section class="about-head" aria-labelledby="about-title">
+  <Container>
+    <div class="head-row">
+      <ExpWordmark
+        variant="compact"
+        headingId="about-title"
+        ariaLabel="AI Exp Club：探索AI、作品展示、经验分享、灵感实验与专家"
+      />
       <Button href="/join/">加入俱乐部</Button>
     </div>
   </Container>
 </section>
 
 <style>
-  .center-stage {
-    display: grid;
-    min-height: calc(100vh - var(--header-h));
-    min-height: calc(100svh - var(--header-h));
-    place-items: center;
-    padding: 48px 0;
+  .about-head {
+    padding: 64px 0 32px;
     border-bottom: 1px solid var(--line);
-    background: var(--paper);
   }
 
-  .center-links {
+  .head-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 12px 22px;
-    margin-top: 40px;
-  }
-
-  @media (max-width: 960px) {
-    .center-stage {
-      padding: 40px 0;
-    }
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
   }
 
   @media (max-width: 767px) {
-    .center-stage {
-      min-height: calc(100svh - var(--mobile-appbar-h) - var(--mobile-tabbar-total-h));
-      padding: 24px 0;
+    .about-head {
+      padding: 26px 0 22px;
       border-bottom: 0;
     }
 
-    .center-links {
-      margin-top: 26px;
+    .head-row {
+      align-items: stretch;
+      gap: 16px;
     }
 
-    .center-links :global(a.btn) {
+    .head-row :global(a.btn) {
+      width: 100%;
       min-height: 46px;
-      padding: 12px 24px;
       border-radius: 12px;
     }
   }

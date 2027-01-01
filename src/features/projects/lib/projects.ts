@@ -43,17 +43,24 @@ export function getProjects(): Project[] {
   const dir = path.join(process.cwd(), 'public', 'projects');
   if (!fs.existsSync(dir)) return [];
 
-  return fs
-    .readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => {
-      try {
-        return parseProject(entry.name);
-      } catch (error) {
-        console.warn(`projects: 读取 ${entry.name} 失败，已跳过（${String(error)}）`);
-        return null;
-      }
-    })
-    .filter((project): project is Project => project !== null)
-    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+  return (
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => {
+        try {
+          return parseProject(entry.name);
+        } catch (error) {
+          console.warn(`projects: 读取 ${entry.name} 失败，已跳过（${String(error)}）`);
+          return null;
+        }
+      })
+      .filter((project): project is Project => project !== null)
+      // 项目元数据一般没有 date：有 date 的先按日期倒序，其余按目录名排，
+      // 这样列表顺序不会随文件系统的 readdir 顺序变化而跳动。
+      .sort(
+        (a, b) =>
+          (b.date ?? '').localeCompare(a.date ?? '') || (a.slug ?? '').localeCompare(b.slug ?? ''),
+      )
+  );
 }

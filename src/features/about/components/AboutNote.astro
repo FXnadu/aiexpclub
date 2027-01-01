@@ -1,7 +1,8 @@
 ---
 /**
  * 「关于」：一句我们是谁 + 一段讲清 5 个 E 的理念，右边配环形图示。
- * 首页（首屏之后、栏目介绍之前）与关于页共用同一份文案与同一张图。
+ * 关于页是完整版：加上 `about.json` 的 body（这里有什么、怎么参与、边界与收件地址）；
+ * 首页那块只是摘要，正文与 5E 清单保持原样，不跟着变长。
  *
  * 文案来自 `data/about.json`；环怎么画在 `ExpRing` 里，这里只管两栏排版。
  */
@@ -12,13 +13,14 @@ import ExpRing from './ExpRing.astro';
 
 interface Props {
   /**
-   * page：关于页，整块居中、留白略收；
-   * home：搬到首页时跟栏目介绍同宽左对齐，带栏目小标题与分隔线。
+   * page：关于页，完整正文 + 一句话理念，链接指向 /eeeee/；
+   * home：搬到首页时跟栏目介绍同宽左对齐，只留摘要与 5E 清单。
    */
   variant?: 'page' | 'home';
 }
 
 const { variant = 'page' } = Astro.props;
+const isPage = variant === 'page';
 const { creed, steps, result } = ABOUT.philosophy;
 ---
 
@@ -30,26 +32,28 @@ const { creed, steps, result } = ABOUT.philosophy;
       <div class="note-inner">
         <h2 id="about-note-title">{ABOUT.title}</h2>
         <RichText blocks={ABOUT.lead} />
-        {ABOUT.body.length > 0 && <RichText blocks={ABOUT.body} />}
+        {isPage && ABOUT.body.length > 0 && <RichText blocks={ABOUT.body} />}
 
         <div class="creed-block">
           <p class="label">Philosophy</p>
           <p class="creed">{creed}</p>
-          <dl class="creed-list">
-            {steps.map((step) => (
-              <div class="creed-row">
-                <dt>{step.letter}</dt>
-                <dd>{step.gloss}</dd>
+          {!isPage && (
+            <dl class="creed-list">
+              {steps.map((step) => (
+                <div class="creed-row">
+                  <dt>{step.letter}</dt>
+                  <dd>{step.gloss}</dd>
+                </div>
+              ))}
+              <div class="creed-row creed-row--result">
+                <dt>{result.letter}</dt>
+                <dd>{result.gloss}</dd>
               </div>
-            ))}
-            <div class="creed-row creed-row--result">
-              <dt>{result.letter}</dt>
-              <dd>{result.gloss}</dd>
-            </div>
-          </dl>
+            </dl>
+          )}
           <p class="creed-more">
             <a href="/eeeee/">
-              了解更多
+              {isPage ? '5 个 E，每一个单独讲一次' : '了解更多'}
               <span class="creed-more__arrow" aria-hidden="true">
                 →
               </span>
@@ -86,9 +90,24 @@ const { creed, steps, result } = ABOUT.philosophy;
     align-items: center;
   }
 
+  /* 关于页正文更长：两栏等宽，从顶部对齐，环不再垂直居中 */
+  .note--page {
+    padding: 64px 0 72px;
+  }
+
   .note--page .note-grid {
-    max-width: 1040px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    max-width: 1080px;
     margin: 0 auto;
+  }
+
+  /* 完整版正文长：环在右栏跟着走一段，滚到后半段也还能看见 */
+  @media (min-width: 901px) {
+    .note--page :global(.exp-chart) {
+      position: sticky;
+      top: calc(var(--header-h) + 24px);
+    }
   }
 
   .note-inner {

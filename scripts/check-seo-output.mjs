@@ -4,6 +4,7 @@
  *
  * 它检查 dist/ 中真实生成的产物，而不是源码：
  *  - 每个 HTML 页面都有唯一 title、description、canonical、robots、OG / Twitter 标签
+ *    （成员投稿的 projects/、monthly/ 独立页面除外，它们不套站点模板）
  *  - canonical 与 og:url 一致，og:image 指向真实存在的文件
  *  - 旧地址重定向页带 noindex，canonical 与跳转目标一致且目标页面真实存在
  *  - JSON-LD 可解析，并包含 Organization / WebSite / WebPage 基础图谱与正确的 @id 关联
@@ -33,12 +34,21 @@ function check(condition, file, message) {
   return Boolean(condition);
 }
 
-function walkHtml(dir, files = []) {
+/**
+ * 收集需要做 SEO 检查的页面：只看站点自己生成的 HTML。
+ * `projects/`、`monthly/` 下是成员投来的独立页面（见 public/ 对应目录），
+ * 它们不套站点模板、没有 canonical / OG / JSON-LD，不在这里检查。
+ */
+const SUBMITTED_PAGE_DIRS = new Set(['projects', 'monthly']);
+
+function walkHtml(dir, files = [], top = true) {
   if (!fs.existsSync(dir)) return files;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== '_astro') walkHtml(abs, files);
+      if (entry.name === '_astro') continue;
+      if (top && SUBMITTED_PAGE_DIRS.has(entry.name)) continue;
+      walkHtml(abs, files, false);
     } else if (entry.isFile() && entry.name.endsWith('.html')) {
       files.push(abs);
     }

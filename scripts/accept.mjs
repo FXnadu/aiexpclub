@@ -16,9 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { publishPathOf, validatePostDocument } from '../src/shared/content/meta.ts';
-
-const MAX_BYTES = 5 * 1024 * 1024;
+import { META_LIMITS, publishPathOf, validatePostDocument } from '../src/shared/content/meta.ts';
 
 function fail(message) {
   console.error(`\n✗ ${message}\n`);
@@ -48,11 +46,15 @@ if (path.extname(sourcePath).toLowerCase() !== '.html') {
 
 const html = fs.readFileSync(sourcePath, 'utf8');
 const bytes = Buffer.byteLength(html, 'utf8');
-if (bytes > MAX_BYTES) {
-  fail(`文件 ${(bytes / 1024 / 1024).toFixed(1)}MB，超过 5MB 上限。先压图片，不要拆成多文件。`);
+if (bytes > META_LIMITS.maxHtmlBytes) {
+  fail(
+    `文件 ${(bytes / 1024 / 1024).toFixed(1)}MB，超过 ${META_LIMITS.maxHtmlBytes / 1024 / 1024}MB 上限。先压图片，不要拆成多文件。`,
+  );
 }
 
-const result = validatePostDocument(html);
+// 收稿这一步必须严格：只收单个 HTML，所以外链和同目录相对资源都不算合规——
+// 文件进了仓库就只有这一个 HTML，引用任何外部文件都会让页面出现死图。
+const result = validatePostDocument(html, { strict: true, bytes });
 if (!result.ok) {
   console.error('\n✗ 元数据不合格：\n');
   for (const issue of result.issues) console.error(`  · ${issue.field}：${issue.message}`);
@@ -63,8 +65,16 @@ if (!result.ok) {
 }
 
 const meta = result.value;
-const slugOverride = flags.get('slug')?.trim();
+// `--slug` 必须写成 --slug=<目录名>；只写了 --slug 没给值时直接报错，不要静默忽略
+const slugArg = flags.get('slug');
+if (slugArg !== undefined && !slugArg.trim()) {
+  fail('--slug 需要带值，例如 --slug=my-project。');
+}
+const slugOverride = slugArg?.trim();
 const target = publishPathOf(slugOverride ? { ...meta, slug: slugOverride } : meta);
+if (slugOverride && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugOverride)) {
+  fail(`--slug="${slugOverride}" 只能包含小写字母、数字和连字符。`);
+}
 const targetPath = path.resolve(process.cwd(), target.repoPath);
 
 if (fs.existsSync(targetPath) && !flags.has('force')) {

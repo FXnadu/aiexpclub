@@ -12,7 +12,7 @@
 | 全站级信息（品牌、邮箱、导航） | `src/shared/config/site.ts`                                  | 各层                                |
 
 > 成员分享已不再自建板块（页面与 `public/shares/` 扫描都已移除），内容统一并进 ima 知识库，
-> 只有链接填在 `siteConfig.external.imaKnowledge` 时，首页才会渲染这一行站外入口。
+> 首页「栏目介绍」按 `siteConfig.external.imaKnowledge` 渲染这一行站外入口（留空时整行保留但不可点击，提示「链接待补」）。
 
 约定：
 
@@ -29,7 +29,8 @@
   "title": "关于 AIExpClub",
   "blocks": [
     { "type": "p", "html": "段落，可含 <a href=\"/join/\">链接</a> 或 <strong>加粗</strong>" },
-    { "type": "ul", "items": ["第一条", "第二条"] }
+    { "type": "ul", "items": ["第一条", "第二条"] },
+    { "type": "ol", "items": ["第一步", "第二步"] }
   ]
 }
 ```
@@ -62,7 +63,7 @@ npm run check           # 全套门禁（架构 + 内容 + 格式 + 测试 + 类
 
 ## 正文排版只写在 RichText 里
 
-`RichText` 渲染出 `<p>` / `<ul>` / `<li>`，段落的字号、行高、段间距、加粗与链接样式都在这个组件里定义，页面不要再各自复制一份。差异用 CSS 变量传进去：
+`RichText` 渲染出 `<p>` / `<ul>` / `<ol>` / `<li>`，段落的字号、行高、段间距、加粗与链接样式都在这个组件里定义，页面不要再各自复制一份。差异用 CSS 变量传进去：
 
 ```astro
 <div class="notice-item">
