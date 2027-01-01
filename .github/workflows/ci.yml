@@ -27,7 +27,8 @@ jobs:
         run: npm run build
 
   # 发布 = 服务端往 main 提一个 commit；只有这门禁过了才真的部署到 EdgeOne Pages。
-  # 没配 EDGEONE_API_TOKEN / EDGEONE_PROJECT 时这一步自动跳过，不影响普通 push。
+  # 缺 EDGEONE_API_TOKEN（Secrets）/ EDGEONE_PROJECT（Variables）时直接失败并说明缺哪项，
+  # 不再静默跳过——否则 run 一片绿，站点其实没更新。
   deploy:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -45,6 +46,14 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Check EdgeOne credentials
+        run: |
+          missing=""
+          if [ -z "$EDGEONE_API_TOKEN" ]; then missing="$missing EDGEONE_API_TOKEN（Secrets）"; fi
+          if [ -z "$EDGEONE_PROJECT" ]; then missing="$missing EDGEONE_PROJECT（Variables）"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::缺少部署配置，本次未部署：$missing。请在仓库 Settings → Secrets and variables → Actions 补齐。"
+            exit 1
+          fi
       - name: Deploy to EdgeOne Pages
-        if: env.EDGEONE_API_TOKEN != '' && env.EDGEONE_PROJECT != ''
         run: npx --yes edgeone pages deploy -n "$EDGEONE_PROJECT" -t "$EDGEONE_API_TOKEN"

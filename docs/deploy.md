@@ -181,7 +181,8 @@ npm run admin:enable  <用户名>   # 恢复
 - Variables：`EDGEONE_PROJECT` = `aiexpclub`
 
 配好后，`main` 上的 push 会先跑 `verify`（架构 / 格式 / 护栏 / 类型 / 构建 / SEO 校验），
-通过后才跑 `deploy` 调 `edgeone pages deploy`。
+通过后才跑 `deploy` 调 `edgeone pages deploy`。两项缺任一项时，`deploy` 作业会**直接失败并点名缺哪一项**，
+不再静默跳过——之前正是这种静默跳过，让线上停在旧构建好几轮没人发现。
 
 ## 9. 验收清单
 
