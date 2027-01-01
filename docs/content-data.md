@@ -4,12 +4,15 @@
 
 ## 文案与列表分别放哪
 
-| 内容                           | 放哪                                                                                 | 谁读它                                               |
-| ------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| 页面标题、说明、空态、按钮文字 | `src/features/<name>/lib/copy.ts`                                                    | 该功能的组件                                         |
-| 多段正文（关于、公告）         | `src/features/<name>/data/*.json`                                                    | 该功能的 `lib/*.ts`                                  |
-| 条目列表（月报、项目、分享）   | `public/monthly/*.html`、`public/projects/<slug>/index.html`、`public/shares/*.html` | `lib/monthly.ts`、`lib/projects.ts`、`lib/shares.ts` |
-| 全站级信息（品牌、邮箱、导航） | `src/shared/config/site.ts`                                                          | 各层                                                 |
+| 内容                           | 放哪                                                         | 谁读它                              |
+| ------------------------------ | ------------------------------------------------------------ | ----------------------------------- |
+| 页面标题、说明、空态、按钮文字 | `src/features/<name>/lib/copy.ts`                            | 该功能的组件                        |
+| 多段正文（关于、公告）         | `src/features/<name>/data/*.json`                            | 该功能的 `lib/*.ts`                 |
+| 条目列表（月报、项目）         | `public/monthly/*.html`、`public/projects/<slug>/index.html` | `lib/monthly.ts`、`lib/projects.ts` |
+| 全站级信息（品牌、邮箱、导航） | `src/shared/config/site.ts`                                  | 各层                                |
+
+> 成员分享已不再自建板块（页面与 `public/shares/` 扫描都已移除），内容统一收在飞书文档里，
+> 只有链接填在 `siteConfig.external.feishuShares` 时，首页才会渲染这一行站外入口。
 
 约定：
 

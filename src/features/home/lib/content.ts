@@ -38,12 +38,6 @@ const SECTION_DETAILS: Record<string, SectionDetail> = {
     description: '成员自己发起的小项目：进度、记录和产出都公开，欢迎围观或加入。',
     cta: '查看项目',
   },
-  '/shares/': {
-    meta: '持续更新',
-    description:
-      '羊毛、好用的工具、别人做的 PPT 与成员自己做的 HTML，点开直接用；想分享自己的，一句标题、一个链接就行。',
-    cta: '看看分享',
-  },
   '/yearbook/': {
     meta: '2025',
     description: '按年份整理的模型档案：能力、成本、适用场景与实测笔记。',
@@ -69,20 +63,39 @@ const NAV_SECTIONS: readonly HomeSection[] = siteConfig.nav.map((item, index) =>
 
 /**
  * 站外栏目：站点不自建页面，只做入口。
- * 知识库放在 ima 知识库，链接写在 siteConfig.external.imaKnowledge；
- * 留空时这一行仍会显示，但不可点击，文案提示链接待补。
+ * - 知识库放在 ima 知识库，链接写在 siteConfig.external.imaKnowledge；
+ *   留空时这一行仍会显示，但不可点击，文案提示链接待补。
+ * - 成员分享已下线自建板块，改指向飞书文档（siteConfig.external.feishuShares）；
+ *   没填链接时整行不出现，避免出现死链。
  */
-const EXTERNAL_SECTIONS: HomeSection[] = [
+const EXTERNAL_SECTION_DETAILS: Omit<HomeSection, 'number'>[] = [
   {
     label: '知识库',
     href: siteConfig.external.imaKnowledge,
-    number: String(siteConfig.nav.length + 1).padStart(2, '0'),
     meta: 'ima 知识库',
     description: '共读攒下的笔记、论文拆解与工具用法都放在 ima 知识库里，站点不再另建一套页面。',
     cta: '打开知识库',
     external: true,
   },
+  ...(siteConfig.external.feishuShares
+    ? [
+        {
+          label: '成员分享',
+          href: siteConfig.external.feishuShares,
+          meta: '飞书文档',
+          description:
+            '羊毛、好用的工具、别人做的 PPT 与成员自己做的 HTML，统一收在飞书文档里；站点不再另建页面。',
+          cta: '打开飞书文档',
+          external: true,
+        },
+      ]
+    : []),
 ];
+
+const EXTERNAL_SECTIONS: HomeSection[] = EXTERNAL_SECTION_DETAILS.map((section, index) => ({
+  ...section,
+  number: String(siteConfig.nav.length + 1 + index).padStart(2, '0'),
+}));
 
 export const HOME_SECTIONS: readonly HomeSection[] = [...NAV_SECTIONS, ...EXTERNAL_SECTIONS];
 

@@ -1,7 +1,7 @@
 /**
  * 贡献者名单：从已发布的投稿里自动汇总。
  *
- * 构建时扫三个目录（月报、分享、项目），读每个文件元数据块里的 `author` 与 `avatar`，
+ * 构建时扫两个目录（月报、项目），读每个文件元数据块里的 `author` 与 `avatar`，
  * 按署名去重后生成名单。署名就是文章页面上显示的名字，读者看到的一致；
  * 同一个人换署名会被当成两位，这是预期行为。
  *
@@ -36,15 +36,6 @@ function listSources(): Source[] {
     for (const file of fs.readdirSync(monthlyDir)) {
       if (file.toLowerCase().endsWith('.html')) {
         sources.push({ file: path.join(monthlyDir, file), publicDir: '/monthly/' });
-      }
-    }
-  }
-
-  const sharesDir = path.join(root, 'public', 'shares');
-  if (fs.existsSync(sharesDir)) {
-    for (const file of fs.readdirSync(sharesDir)) {
-      if (file.toLowerCase().endsWith('.html')) {
-        sources.push({ file: path.join(sharesDir, file), publicDir: '/shares/' });
       }
     }
   }

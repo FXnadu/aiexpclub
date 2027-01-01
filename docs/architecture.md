@@ -72,10 +72,6 @@ aiexpclub/
 │   │   ├── notice/                # 公告页
 │   │   │   ├── components/        # NoticePage：按日期排列的公告列表
 │   │   │   └── index.ts
-│   │   ├── shares/                # 成员分享：资源清单与轻量提交（与提交项目分开）
-│   │   │   ├── components/        # SharesPage、ShareSubmitPage
-│   │   │   ├── lib/               # shares.ts：分享条目数据
-│   │   │   └── index.ts
 │   │   ├── skills/                # Agent Skills：技能包、目录/极简 Skill 页面与机器可读目录
 │   │   │   ├── components/        # SkillsPage、SkillDetailPage
 │   │   │   ├── lib/               # 查询、原始文件输出、manifest、JSON-LD
@@ -105,10 +101,7 @@ aiexpclub/
 │   │   ├── join.astro             # 加入俱乐部页（/join/）
 │   │   ├── leave.astro            # 退出维护组页（/leave/）
 │   │   ├── notice.astro           # 公告页（/notice/）
-│   │   ├── shares.astro           # 成员分享页（/shares/）
-│   │   ├── shares/
-│   │   │   └── submit.astro       # 提交分享页（/shares/submit/）
-│   │   ├── submit.astro           # 投稿页（/submit/）
+│   │   ├── submit.astro           # 投稿页（/submit/，只收成员项目）
 │   │   ├── submissions.astro      # 我的投稿（/submissions/，noindex）
 │   │   ├── admin.astro            # 审核台（/admin/，noindex）
 │   │   ├── skills/                # Skills 路由目录
@@ -371,7 +364,7 @@ content/*.md ──schema 校验──> features/<name>/lib 查询/排序/过滤
 | `src/pages/join.astro`                | `/join`                                |
 | `src/pages/leave.astro`               | `/leave`                               |
 | `src/pages/notice.astro`              | `/notice`                              |
-| `src/pages/shares.astro`              | `/shares`                              |
+| `src/pages/shares.astro`              | 已下线（成员分享改指向飞书文档）       |
 | `src/pages/submit.astro`              | `/submit`                              |
 | `src/pages/skills/index.astro`        | `/skills`                              |
 | `src/pages/skills/[slug]/index.astro` | `/skills/:slug`（配 `getStaticPaths`） |
@@ -646,8 +639,9 @@ catch-all 函数执行。
 
 ## 15. 当前状态与演进路线
 
-- 已落地：`home`、`about`、`contribute`、`join`、`notice`、`shares`、`feedback`、`leave`、`submit`、
-  `submissions`、`review`、`skills` 功能、全站布局与页头页脚、共享 UI 原语、站点配置、主题切换、类型检查。
+- 已落地：`home`、`about`、`contribute`、`join`、`notice`、`feedback`、`leave`、`submit`、
+  `submissions`、`review`、`skills`、`projects`、`monthly`、`contributors` 功能、全站布局与页头页脚、
+  共享 UI 原语、站点配置、主题切换、类型检查。
 - 已落地：首页与关于页 `/about/`、首版纸色/墨色视觉；全局颜色、字体、行高变量集中在
   `src/shared/styles/global.css`。首页页头首屏隐藏并在 hero 滚出后出现，页脚使用栏目导航与底部渐变；
   关于页保留常驻吸顶页头，两者共用页头、页脚与按钮组件，通过 props 选择形态。
@@ -660,12 +654,10 @@ catch-all 函数执行。
   「加入维护组」与移动端「更多」抽屉指向该页。
 - 已落地：公告页 `/notice/` 使用全站页头与页脚，公告内容集中在
   `src/features/notice/components/NoticePage.astro`；页脚提供「公告」入口，sitemap 与 `llms.txt` 同步收录。
-- 已落地：成员分享页 `/shares/` 使用全站页头与页脚，清单数据集中在 `src/features/shares/lib/shares.ts`
-  （HTML 文件放 `public/shares/`，`href` 也可指向站外链接）。页面顶部「上传我的分享」指向
-  `/shares/submit/` 的提交分享流程：分享是「一条资源」（羊毛、工具、别人做的 PPT、自己做的 HTML），
-  只需三行模板（标题 / 一个 HTML（链接或附件）/ 分享人）＋ mailto 主题「成员分享」前缀，收件
-  `siteConfig.contactEmail`，不生成作品介绍页；投稿都走 `/submit/`，分享通道仍在改造中，先保持邮件。
-  栏目入口由 `site.ts` 的 `nav` 驱动，页头、页脚「栏目」列、首页站点索引与「栏目介绍」同步出现。
+- 已下线：成员分享页 `/shares/` 与分享投稿通道已整体移除（页面、`features/shares`、`kind: share`、
+  `public/shares/` 扫描都不再存在）。成员分享的内容统一收在一个飞书文档里，
+  链接填 `siteConfig.external.feishuShares`；留空时首页不渲染这一行，导航里也不占位，避免死链。
+  成员投稿只保留「成员项目」一个通道，走 `/submit/`。
 - 已落地：问题反馈页 `/feedback/` 使用全站页头与页脚，正文为窄栏反馈表单；问题描述通过邮件客户端发送到
   `siteConfig.contactEmail`（主题前缀「问题反馈」），页脚提供「反馈」入口，`llms.txt` 与 sitemap 同步收录。
   它是用户动作页，不是 Skill。

@@ -9,11 +9,11 @@
       },
       {
         "type": "p",
-        "html": "站上目前是公告、社群月报、成员项目、成员分享、Skills 五个栏目；想投稿，走 <a href=\"/submit/\">投稿页</a>，交一个 HTML 就行。"
+        "html": "站上目前是公告、社群月报、成员项目与 Skills 四个栏目；想推荐自己做的东西，走 <a href=\"/submit/\">投稿页</a>，交一个 HTML 或压缩包就行。"
       },
       {
         "type": "p",
-        "html": "站点还会继续长，哪里不对、缺什么，发到 <a href=\"mailto:hi@aiexpclub.com\">hi@aiexpclub.com</a>。"
+        "html": "站点还会继续长，哪里不对、缺什么，发到 <a href=\"mailto:agent@aiexpclub.com\">agent@aiexpclub.com</a>。"
       }
     ]
   },

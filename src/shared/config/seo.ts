@@ -86,16 +86,10 @@ export const seoConfig = {
               '贡献者名单：写社群月报、做工具实测与维护站点的人，贡献期数按月报里的执笔人自动统计。',
           },
           {
-            title: '成员分享',
-            path: '/shares/',
-            description:
-              '羊毛、好用的工具、别人做的 PPT 与成员自己做的 HTML 页面清单，点开直接用；想分享自己的，去投稿页交一个 HTML 就行。',
-          },
-          {
             title: '投稿',
             path: '/submit/',
             description:
-              '成员投稿入口：填邮箱、选文件、提交。支持成员分享（单个 HTML）与成员项目（HTML 或 zip 压缩包），审核通过后自动上线。',
+              '成员投稿入口（只收成员项目）：填邮箱、选文件、提交。单个 HTML 或 zip 压缩包，页面里先跑一遍和服务器完全一致的元数据校验，审核通过后自动上线。',
           },
           {
             title: '加入俱乐部',
@@ -109,12 +103,6 @@ export const seoConfig = {
               '成为 AIExpClub 贡献者（加入维护组）：一封邮件写清昵称与简介，即可申请一起写月报、做工具实测与维护站点。',
           },
           {
-            title: '投稿',
-            path: '/submit/',
-            description:
-              '投稿入口：交一个 HTML 就行，页面里先跑一遍和服务器完全一致的元数据校验，通过后进审核队列；身份只需邮箱确认一次。成员项目与分享仍在改造，暂时发到 hi@aiexpclub.com。',
-          },
-          {
             title: '公告',
             path: '/notice/',
             description: '俱乐部公告：加入审核、社群约定、成员更新与内容授权等最新通知。',
@@ -123,13 +111,13 @@ export const seoConfig = {
             title: '问题反馈',
             path: '/feedback/',
             description:
-              '问题反馈页：用户自己填写问题描述，经邮件客户端发送至 hi@aiexpclub.com，主题前缀「问题反馈」。',
+              '问题反馈页：用户自己填写问题描述，经邮件客户端发送至 agent@aiexpclub.com，主题前缀「问题反馈」。',
           },
           {
             title: '退出维护组',
             path: '/leave/',
             description:
-              '退出维护组说明：退出的是贡献者 / 维护者身份，数据只归档不删除；微信说一声，或发一封邮件到 hi@aiexpclub.com。',
+              '退出维护组说明：退出的是贡献者 / 维护者身份，数据只归档不删除；微信说一声，或发一封邮件到 agent@aiexpclub.com。',
           },
         ],
       },
@@ -151,19 +139,19 @@ export const seoConfig = {
             title: '投稿 Skill',
             path: '/skills/aiexpclub-post/',
             description:
-              '当用户要给 AIExpClub 投稿时使用：生成符合站内规范的 HTML（成员分享或成员项目，含元数据块），可打包成 zip；确认后引导到投稿页提交。',
+              '当用户要给 AIExpClub 推荐自己的项目时使用：生成符合站内规范的 HTML（含元数据块），可打包成 zip；确认后引导到投稿页提交。',
           },
           {
             title: '问题反馈 Skill',
             path: '/skills/submit-feedback/',
             description:
-              '当用户想反馈 AIExpClub 网站或服务问题时使用；整理现象、位置与预期，确认后发送到 hi@aiexpclub.com。',
+              '当用户想反馈 AIExpClub 网站或服务问题时使用；整理现象、位置与预期，确认后发送到 agent@aiexpclub.com。',
           },
           {
             title: '退出申请 Skill',
             path: '/skills/leave/',
             description:
-              '当用户明确想退出 AIExpClub 俱乐部时使用；确认退出对象，可选留言，最终确认后发送到 hi@aiexpclub.com。',
+              '当用户明确想退出 AIExpClub 俱乐部时使用；确认退出对象，可选留言，最终确认后发送到 agent@aiexpclub.com。',
           },
         ],
       },

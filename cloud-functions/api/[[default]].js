@@ -404,10 +404,10 @@ async function handleLookupMember(request) {
 async function handleSignUpload(request, actor) {
   const body = await readJson(request);
 
-  // 成员可投的类型；monthly 只给管理员
+  // 成员可投的类型：目前只留「成员项目」；monthly 只给管理员
   const kind = String(body?.kind ?? '');
   if (!MEMBER_KINDS.includes(kind)) {
-    return problem(400, '目前只支持「成员分享」和「成员项目」投稿');
+    return problem(400, '目前只支持「成员项目」投稿');
   }
 
   const format = body?.format === 'zip' ? 'zip' : 'html';
@@ -415,9 +415,6 @@ async function handleSignUpload(request, actor) {
   if (!metaResult.ok) return problem(422, '元数据不合格', { issues: metaResult.issues });
   const meta = metaResult.value;
   if (meta.kind !== kind) return problem(422, `元数据里的 kind（${meta.kind}）与请求不一致`);
-  if (format === 'zip' && kind !== 'project') {
-    return problem(422, '压缩包只用于「成员项目」；分享请上传单个 HTML');
-  }
 
   let member = actor?.member ?? null;
   let isNewMember = false;
@@ -774,7 +771,7 @@ async function handleApprove(request, id) {
       return problem(409, `第 ${meta.issue} 期已经发布过（${clash.id}），请先处理重复期号`);
   }
 
-  // 分享 / 项目：slug 不能与已发布的路径撞
+  // 项目：slug 不能与已发布的路径撞
   if (meta.kind !== 'monthly') {
     const clash = await findPublishedByPath(target.publicPath, id);
     if (clash) {

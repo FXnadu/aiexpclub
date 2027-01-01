@@ -90,7 +90,7 @@ import { SUBMISSIONS_COPY } from '../lib/copy';
 
   function renderRow(row: SubmissionRow): string {
     const meta = row.meta ?? {};
-    const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'share'] ?? '投稿';
+    const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'project'] ?? '投稿';
     const zipTag = row.package_format === 'zip' ? ' · 压缩包' : '';
     const title = meta.title ? escapeHtml(meta.title) : '（缺标题）';
     const summary = meta.summary ? `<p class="summary">${escapeHtml(meta.summary)}</p>` : '';

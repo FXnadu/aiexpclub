@@ -34,14 +34,13 @@ export const siteConfig = {
    * 新增业务线时加一个 subjectPrefix，不要再加新地址——
    * 多地址意味着多个 MX 规则、多套模板，且发信人无法从地址判断归属。
    */
-  contactEmail: 'hi@aiexpclub.com',
+  contactEmail: 'agent@aiexpclub.com',
   /** 统一收件箱的主题前缀，页面 mailto 与邮件模板共用，便于在同一邮箱里筛选 */
   subjectPrefix: {
     join: '加入申请',
     feedback: '问题反馈',
     leave: '退出申请',
     project: '成员项目',
-    share: '成员分享',
     monthly: '社群月报',
   },
   /**
@@ -50,17 +49,19 @@ export const siteConfig = {
    */
   foundedOn: '2026-12-27',
   /**
-   * 站外入口。知识库托管在 ima 知识库，站点不自建页面；
-   * 把 ima 的分享链接填到 imaKnowledge，首页「知识库」那行入口就能点开。
-   * 留空时首页仍保留这一行，但渲染成不可点击的「链接待补」状态。
+   * 站外入口。站点不为这两条内容自建页面：
+   * - 知识库托管在 ima 知识库；留空时首页仍保留这一行，但渲染成不可点击的「链接待补」。
+   * - 成员分享已不再自建板块（原 /shares/ 已下线），后续统一指向一个飞书文档；
+   *   把飞书文档的分享链接填到 feishuShares，首页与页脚才会出现这一行入口，
+   *   留空时整行不渲染，导航里也不占位，避免出现死链。
    */
   external: {
     imaKnowledge: '',
+    feishuShares: '',
   },
   nav: [
     { label: '社群月报', href: '/monthly/' },
     { label: '成员项目', href: '/projects/' },
-    { label: '成员分享', href: '/shares/' },
     { label: 'Skills', href: '/skills/' },
   ] satisfies NavItem[],
   /**
@@ -71,7 +72,6 @@ export const siteConfig = {
   headerNav: [
     { label: '公告', href: '/notice/' },
     { label: '成员项目', href: '/projects/' },
-    { label: '成员分享', href: '/shares/' },
     { label: 'Skills', href: '/skills/' },
   ] satisfies NavItem[],
 } as const;

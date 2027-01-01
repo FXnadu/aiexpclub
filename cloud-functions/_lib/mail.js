@@ -41,7 +41,7 @@ export function loginMail({ name, url }) {
   };
 }
 
-const KIND_TEXT = { monthly: '月报', share: '分享', project: '项目' };
+const KIND_TEXT = { monthly: '月报', project: '项目' };
 
 export function receiptOkMail({ meta, url, id }) {
   const kindText = KIND_TEXT[meta.kind] ?? '投稿';

@@ -1,6 +1,7 @@
 ---
 /**
- * 投稿页：一个入口，投「成员分享」或「成员项目」。
+ * 投稿页：成员只有一个投稿通道——推荐自己的「成员项目」。
+ * 成员分享已下线自建板块，后续指向飞书文档，不再走这里。
  *
  * 流程：填邮箱 → 选文件 → 页面预检（与服务端同一份规则）→ 提交。
  * 没登记过的邮箱会自动建一条待审核记录，管理员审核投稿时一起通过账号。
@@ -16,7 +17,7 @@ import { SUBMIT_COPY } from '../lib/copy';
 const contactEmail = siteConfig.contactEmail;
 /** Skill 原文：src/features/skills/packages/aiexpclub-post/SKILL.md */
 const specUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
-const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「成员分享」的 HTML。`;
+const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「成员项目」的介绍页。`;
 ---
 
 <div class="submit-page">
@@ -105,8 +106,6 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     <section class="section" aria-label="文件">
       <h2>2 · 文件</h2>
       <p class="hint">
-        <strong>成员分享</strong>：{SUBMIT_COPY.fileShare}
-        <br />
         <strong>成员项目</strong>：{SUBMIT_COPY.fileProjectLead} <code>index.html</code>
         {SUBMIT_COPY.fileSpecLead}
         <a href={specUrl} target="_blank" rel="noopener">
@@ -169,7 +168,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
         <div class="ai-block">
           <h3>把这句话发给任何 AI</h3>
           <code class="ai-cmd">
-            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我做一个「成员分享」的 HTML。
+            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我做一个「成员项目」的介绍页。
           </code>
           <div class="ai-foot">
             <button
@@ -339,7 +338,6 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
   }
 
   function publishPathHint(meta: PostMeta): string {
-    if (meta.kind === 'share') return `/shares/${meta.slug || '<slug>'}.html`;
     if (meta.kind === 'project') return `/projects/${meta.slug || '<slug>'}/`;
     return '—';
   }
@@ -502,7 +500,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
       setStatus('① 申请上传地址…', 'busy');
       const digest = await sha256Hex(await payload.arrayBuffer());
       const signed = await signUpload({
-        kind: meta.kind as 'share' | 'project',
+        kind: 'project',
         meta,
         sha256: digest,
         format: packageFormat,

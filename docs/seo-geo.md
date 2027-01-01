@@ -39,7 +39,7 @@
 | `defaultTitle`  | AIExpClub · AI探索俱乐部                 | 未传 title 的页面标题（首页当前使用）                                          |
 | `description`   | 见文件                                   | 默认 meta description / 分享描述 / Organization 描述                           |
 | `locale`        | zh-CN                                    | `<html lang>`、og:locale、JSON-LD inLanguage                                   |
-| `contactEmail`  | hi@aiexpclub.com                         | **全站唯一收件地址**：页脚、各页 mailto 与邮件模板都用它                       |
+| `contactEmail`  | agent@aiexpclub.com                      | **全站唯一收件地址**：页脚、各页 mailto 与邮件模板都用它                       |
 | `subjectPrefix` | 加入申请 / 问题反馈 / 退出申请 …         | 同一收件箱的主题前缀，页面 mailto 用它分流，不再新增邮箱地址                   |
 | `foundedOn`     | 2026-12-27                               | 俱乐部成立日期：页脚版权起始年份与 Organization 的 `foundingDate` 都由它算出来 |
 
@@ -243,16 +243,17 @@ npm run build      # prebuild 架构检查 → 构建 → postbuild 自动运行
 
 - `https://aiexpclub.com` 站点地址入口与统一 canonical / sitemap。
 - 默认品牌资产：官方 `logo.svg` 同时生成 PNG logo、AIEC 方块图标、favicon、Manifest 图标与 1200×630 分享图；页头使用可随主题反色的内联品牌字标。
-- 首页、关于页（`/about/`）、加入俱乐部页（`/join/`）、贡献者页（`/contribute/`）、公告页（`/notice/`）、成员分享页（`/shares/`）、
-  提交分享页（`/shares/submit/`）、问题反馈页（`/feedback/`）、
-  退出维护组页（`/leave/`）、提交项目页（`/submit/`）、Skills 目录页（`/skills/`）、五个简洁的 Agent Skill 页面与 404 页的完整 meta、
+- 首页、关于页（`/about/`）、加入俱乐部页（`/join/`）、贡献者页（`/contribute/`）、公告页（`/notice/`）、
+  问题反馈页（`/feedback/`）、
+  退出维护组页（`/leave/`）、提交项目页（`/submit/`）、成员项目页（`/projects/`）、社群月报页（`/monthly/`）、
+  Skills 目录页（`/skills/`）、四个简洁的 Agent Skill 页面与 404 页的完整 meta、
   社交卡片与 JSON-LD 图谱；关于、加入俱乐部、成为贡献者、公告、反馈、退出、Skills 目录与各 Skill 页面均含面包屑与独立 description，
-  404 为 `noindex`。
+  404 为 `noindex`。成员分享页 `/shares/` 已下线，相关内容改指向飞书文档，不占站点路由。
 - 首页已替换为真实内容：独立默认标题、开放/免费/非盈利定位描述、三个栏目入口与最近更新；「关于」入口位于页脚。
 - Skills 目录页额外输出 `ItemList` 结构化数据，列出页面上真实可见的 Skill 名称、说明与链接；每个 Skill 由
   `SKILL.md` 生成简洁的 Skill 页面与原始文件 `/skills/<name>/SKILL.md`，另有 `/skills/index.json` 机器可读目录。
   反馈页 `/feedback/` 是用户动作页、退出维护组页 `/leave/` 是只读说明页，都独立于 Skills 内容；原始 Skill 文件与 JSON 是端点，不进入 sitemap。
-- `/llms.txt` 已加入首页、关于页、加入俱乐部页、成为贡献者页、公告页、成员分享页、提交分享页、反馈页、退出维护组页、提交项目页、Skills 目录页、Skills JSON 目录与五个 Skill 页面入口，并同步俱乐部「开放、免费、非盈利」的定位。
+- `/llms.txt` 已加入首页、关于页、加入俱乐部页、成为贡献者页、公告页、反馈页、退出维护组页、提交项目页、Skills 目录页、Skills JSON 目录与四个 Skill 页面入口，并同步俱乐部「开放、免费、非盈利」的定位。
 - 字体由 Fontsource 自托管（Inter / IBM Plex Mono / M PLUS Rounded 1c），中文使用系统无衬线字体，页面不依赖 Google Fonts 外链。
 - 主题在纸色底上提供 `html.dark` 深色调色板；`ThemeToggle` 切换 `localStorage.theme`，所有 Tailwind 令牌与组件语义变量同步覆盖。
 - robots.txt、llms.txt、sitemap、site.webmanifest 与构建后 SEO 输出校验。

@@ -97,11 +97,6 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   ├── notice/                # 公告页：按日期排列的俱乐部公告
 │   │   │   ├── components/NoticePage.astro
 │   │   │   └── index.ts
-│   │   ├── shares/                # 成员分享：羊毛 / 工具 / PPT / HTML 清单与轻量提交
-│   │   │   ├── components/SharesPage.astro
-│   │   │   ├── components/ShareSubmitPage.astro  # 提交分享页：三行模板与 mailto
-│   │   │   ├── lib/shares.ts      # 分享条目数据
-│   │   │   └── index.ts
 │   │   ├── skills/                # Agent Skills：技能包、目录/极简 Skill 页面与机器可读目录
 │   │   │   ├── components/        # SkillsPage、SkillDetailPage
 │   │   │   ├── lib/               # 查询、路径、manifest、JSON-LD
@@ -126,10 +121,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   ├── join.astro             # 加入俱乐部页（/join/）
 │   │   ├── leave.astro            # 退出维护组页（/leave/）
 │   │   ├── notice.astro           # 公告页（/notice/）
-│   │   ├── shares.astro           # 成员分享页（/shares/）
-│   │   ├── shares/
-│   │   │   └── submit.astro       # 提交分享页（/shares/submit/）
-│   │   ├── submit.astro           # 投稿页（/submit/）
+│   │   ├── submit.astro           # 投稿页（/submit/，只收成员项目）
 │   │   ├── submissions.astro      # 我的投稿（/submissions/，noindex）
 │   │   ├── admin.astro            # 审核台（/admin/，noindex）
 │   │   ├── skills/
@@ -199,8 +191,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 | 贡献者页文案、复制提示词、邮件模板               | `src/features/contribute/components/ContributePage.astro`        |
 | 公告条目                                         | `src/features/notice/data/notices.json`                          |
 | 公告页标题、空态与版式                           | `src/features/notice/lib/copy.ts`、`components/NoticePage.astro` |
-| 成员分享条目与版式                               | `src/features/shares/lib/shares.ts`                              |
-| 提交分享页的三行模板与邮件入口                   | `src/features/shares/components/ShareSubmitPage.astro`           |
+| 成员分享的飞书文档入口                           | `src/shared/config/site.ts` 的 `external.feishuShares`           |
 | Agent Skill 的名称、说明、步骤与顺序             | `src/features/skills/packages/<name>/SKILL.md`                   |
 | Skills frontmatter 字段与校验规则                | `src/features/skills/schema.ts`                                  |
 | Skills 目录页与极简 Skill 页面版式               | `src/features/skills/components/`                                |
@@ -240,50 +231,46 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 - 服务端代码：`cloud-functions/`（EdgeOne Pages 的 Node Functions），表结构在 `db/migrations/0001_init.sql`
 - 部署配置：`edgeone.json`（函数、CSP 响应头、数据库迁移）；`main` 上的 push 由 CI 门禁通过后部署
 - 尚未做完：接真实凭证（PgSQL / EdgeOne 项目 / GitHub PAT / 邮箱服务商），
-  成员项目与分享通道（目前 `kind` 只接受 `monthly`）；上线动作见 [docs/deploy.md](docs/deploy.md)
+  CI 的部署步骤需要仓库 Secrets 里的 `EDGEONE_API_TOKEN` 与 Variables 里的 `EDGEONE_PROJECT`；
+  成员投稿目前只开放「成员项目」一个通道，成员分享改指向飞书文档。上线动作见 [docs/deploy.md](docs/deploy.md)
 
 ## 当前状态
 
 - 已建立「功能模块 + 共享层 + 轻量路由」的项目骨架，首页已迁移到 `features/home`。
 - 首页已上线：首屏左文右索引与 Exp 五重释义、一行一个的「栏目介绍」与最近更新；首页页头在首屏隐藏，
-  滚出首屏后固定出现，页脚使用栏目导航与底部蓝色渐变。栏目介绍含五项：社群月报、成员项目、成员分享、Skills，以及站外入口知识库
-  （托管在 ima 知识库，链接填 `siteConfig.external.imaKnowledge`，站点不自建页面）。
+  滚出首屏后固定出现，页脚使用栏目导航与底部蓝色渐变。栏目介绍含四项：社群月报、成员项目、Skills，
+  以及站外入口知识库（托管在 ima 知识库，链接填 `siteConfig.external.imaKnowledge`，站点不自建页面）。
 - 加入俱乐部页已上线 `/join/`，承接原来首页的「加入我们」区块：QQ 群、微信群与个人微信三个二维码从首页抽出、
   单独成页，展示用的是 `public/group/qr-*.jpg`（由群图裁成的方形码，带安静边缘），原始海报仍留在同一目录。
   微信群二维码 7 天有效，换码时替换 `qr-wechat-group.jpg` 即可；群号、备注与图片地址都在
   `src/features/join/lib/channels.ts` 的 `CHANNELS` 里。
 - 关于页已上线 `/about/`：包含 Exp 五重释义的首屏动画、连续介绍正文与停靠在页脚上方的回到顶部按钮；
   页头、页脚、共享按钮和主题变量已统一为暖纸色、墨色文字、细线框与蓝绿点缀的视觉，并保留深浅色切换。
-- 贡献者页已上线 `/contribute/`：邮件流程（全站唯一收件地址 `hi@aiexpclub.com`，主题前缀「加入申请」），
+- 贡献者页已上线 `/contribute/`：邮件流程（全站唯一收件地址 `agent@aiexpclub.com`，主题前缀「加入申请」），
   支持复制给 AI 的提示词、预填主题与正文的 `mailto` 链接，以及非安全上下文下的复制兜底；
   页脚「参与」列与移动端「更多」抽屉都提供「加入维护组」入口，对应技能包是
   `src/features/skills/packages/contribute/SKILL.md`。
 - 字体已改为 Fontsource 自托管，页面不再请求 Google Fonts；中文使用系统字体栈，有利于首屏速度与国内访问。
-- 成员分享页已上线 `/shares/`：羊毛、好用的工具、别人做的 PPT 与成员自己做的 HTML，条目写在
-  `src/features/shares/lib/shares.ts`（HTML 文件放 `public/shares/`，`href` 也可直接指向站外链接）；
-  目前清单为空，页面显示空状态与「上传我的分享」入口，投稿走 `/shares/submit/` 的提交分享流程
-  （三行模板：标题 / 一个 HTML（链接或附件）/ 分享人；主题前缀「成员分享」，收件 `hi@aiexpclub.com`），
-  与 `/submit/` 的投稿分开。
-  该栏目已在主导航、首页站点索引与「栏目介绍」、页脚「栏目」列同时出现。
+- 成员分享已下线自建板块：`/shares/` 页面、分享投稿页与 `features/shares` 全部移除，`kind` 不再接受 `share`。
+  内容统一收在一个飞书文档里，链接填 `src/shared/config/site.ts` 的 `external.feishuShares`，
+  填上后首页「栏目介绍」才会多出这一行站外入口（留空则整行不渲染，导航里也不占位，避免死链）。
 - 公告页已上线 `/notice/`：使用全站页头与页脚，正文为窄栏公告列表，条目写在
   `src/features/notice/data/notices.json`（标题与空态在 `lib/copy.ts`）；目前公告已清空，
   页面显示空态文案。页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
 - Agent Skills 目录已上线 `/skills/`：每个 Skill 是一份位于
   `src/features/skills/packages/<name>/SKILL.md` 的独立技能包，通过 `src/content.config.ts` 的
-  `skills` 集合加载；当前收录 `aiexpclub-submit-project`、`aiexpclub-monthly-report`、`contribute`、
-  `submit-feedback`、`leave` 五个 Skill。
+  `skills` 集合加载；当前收录 `aiexpclub-post`、`contribute`、`submit-feedback`、`leave` 四个 Skill。
 - Skill 只需要标准 frontmatter 的 `name`、`description` 和提示词正文；`metadata` 整块可选。
-  `aiexpclub-submit-project` 生成单文件 HTML 作品介绍页，并在用户确认后引导发送到
-  `hi@aiexpclub.com`（项目通道尚未开放直传）；`aiexpclub-monthly-report` 规定社群月报 / 周报 / 日报 HTML 的
-  必要元数据与版式，并给出 `sign → PUT → complete` 的提交接口，成员用投稿密钥就能交稿。
+  `aiexpclub-post` 负责「成员项目」：按约定生成单文件 HTML（带 `aiexpclub-post` 元数据块），
+  带素材时打成 zip，确认后引导到 `/submit/` 提交；社群月报由管理员发布，不再单独给成员一份月报 Skill。
 - 每个 Skill 自动生成三类入口：简洁的 Skill 页面 `/skills/<name>/`、保留 frontmatter 的原始技能包
   `/skills/<name>/SKILL.md`，以及机器可读总目录 `/skills/index.json`。Skill 页面只展示名称、说明与提示词原文，
   把网址发给 AI 让它打开即可使用；反馈页 `/feedback/`、退出说明页 `/leave/` 等人工入口只放在页脚。
 - 问题反馈页 `/feedback/` 与退出维护组页 `/leave/` 保持独立：反馈页是用户自己填写并发送邮件的动作页，
   退出页是只读的说明页，两者都不放在 `/skills/` 下，也不计入 Skill 数量。
-- 投稿页 `/submit/` 已上线：选一个 HTML 就能交，浏览器里先用 `validateMonthlyDocument`（与构建期、
-  服务端同一份规则）预检，通过后 `sign → 直传 Blob → complete` 进审核队列；身份只要邮箱
-  （登记 → 激活链接 → 长期投稿密钥 `mk_…`）。配套 `/submissions/`（我的清单）与 `/admin/`（审核台），
+- 投稿页 `/submit/` 已上线：只收「成员项目」，选一个 HTML 或 zip 就能交，浏览器里先用
+  `validatePostDocument`（与构建期、服务端同一份规则）预检，通过后 `sign → 直传 Blob → complete` 进审核队列；
+  身份只要邮箱（登记 → 激活链接，不再需要 `mk_` 密钥）。配套 `/submissions/`（我的清单）与 `/admin/`（审核台），
   详见 [docs/submission-pipeline.md](docs/submission-pipeline.md)。
 - 已落地自动化约束：架构检查脚本、13 项护栏测试、Prettier 格式检查、CI 工作流与提交前钩子。
 - 已落地 SEO / GEO 模块与构建后 SEO 输出校验。
@@ -295,17 +282,18 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   （详情仍保留在 `src/features/home/lib/content.ts`，恢复时把导航项加回 `src/shared/config/site.ts`）。
 - 「社群月报」`/monthly/` 已上线：每月把群里的讨论、经验与踩坑合订成一篇，攒够就发。
   每期是一个自行上传的单文件 HTML，放 `public/monthly/`；`src/features/monthly/lib/monthly.ts` 在渲染时扫这个
-  目录、读文件头部的 `<script type="application/json" id="aiexpclub-monthly">` 元数据，据此生成列表
-  （字段规范见 Skill `aiexpclub-monthly-report`）。目录为空时页面显示「第一期正在整理，攒够一个月就发」。
+  目录、读文件头部的 `<script type="application/json" id="aiexpclub-post">` 元数据（`kind` 为 `monthly`），据此生成列表
+  （字段规范见 `src/shared/content/meta.ts`，月报由管理员发布、不开放成员投稿）。目录为空时页面显示「第一期正在整理，攒够一个月就发」。
   元数据缺字段或 JSON 写坏的文件会被跳过并在构建日志里打警告，不会让构建失败。
   同一份扫描结果还生成了 RSS 订阅：`/monthly/feed.xml`（最多最近 20 期，只带摘要与原文链接），
   `/monthly/` 页面的 `<head>` 带 `rel="alternate"` 自动发现，页脚「更多」列也有一行 `RSS 订阅`。
 - 「贡献者」`/contributors/` 已上线：只有圆形头像与昵称，左对齐排成网格，页脚「更多」列有入口。
-  名单在 `src/features/contributors/lib/contributors.ts` 里手写（`{ name, avatar? }`），
-  没给头像时用昵称首字画一个圆圈（`monogram()`），有头像就指向 `public/avatars/` 下的方图。
+  名单由 `src/features/contributors/lib/contributors.ts` 在构建时从已发布的月报与项目元数据里按 `author` 自动汇总，
+  没给头像时用昵称首字画一个圆圈（`monogram()`），有头像就按文章目录解析成站内地址。
   收录只写本人同意公开的昵称与头像，不写真名、公司与微信号。
-- 成员项目页面尚未实现，首页与页头会先链接到 `/projects/`，对应页面接入后即可直达；
-  Skills 目录、四个 Skill 页面与原始技能包已可直接访问。
+- 「成员项目」`/projects/` 已上线：列表在构建时扫 `public/projects/<slug>/index.html` 的元数据生成，
+  单个 HTML 或带素材的 zip 都行；投稿走 `/submit/`，审核通过后由服务端解压整包提交到仓库。
+  Skills 目录、四个 Skill 页面与原始技能包也已可直接访问。
 - 关于页内容可在 `src/features/about/` 内继续调整；首页栏目数量与最近更新在
   `src/features/home/lib/content.ts` 中维护。
 - 成员项目、模型年鉴、文章详情、活动、成员、招新等功能尚未实现；后续内容型功能上线时，按架构文档在

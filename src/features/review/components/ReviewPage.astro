@@ -206,7 +206,7 @@ import { REVIEW_COPY } from '../lib/copy';
         const meta = row.meta ?? {};
         const time = new Date(row.created_at).toLocaleString('zh-CN', { hour12: false });
         const active = row.id === selectedId ? ' is-active' : '';
-        const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'share'] ?? '投稿';
+        const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'project'] ?? '投稿';
         const zipTag = row.package_format === 'zip' ? '<span class="tag-zip">压缩包</span>' : '';
         return `<li class="queue-item${active}" data-id="${escapeHtml(row.id)}">
           <div class="queue-head">
@@ -225,7 +225,7 @@ import { REVIEW_COPY } from '../lib/copy';
 
   function renderDetail(row: SubmissionRow): void {
     const meta = row.meta ?? {};
-    const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'share'] ?? '投稿';
+    const kindText = KIND_LABEL[(meta.kind as keyof typeof KIND_LABEL) ?? 'project'] ?? '投稿';
     const isZip = row.package_format === 'zip';
     const rowsHtml = [
       ['投稿 ID', row.id],

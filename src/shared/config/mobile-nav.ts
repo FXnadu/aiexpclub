@@ -2,6 +2,7 @@
  * 移动端 App 导航配置。
  * 底部 Tab 只放真实存在且最高频的目的地；其余页面收进「更多」抽屉。
  * 新增页面时优先在此补充入口，桌面端主导航仍由 site.ts 管理。
+ * 成员分享已不再自建页面（改为指向飞书文档），这里不占位；链接定了再加一条带外链的入口。
  */
 export type MobileIconName =
   | 'home'
@@ -65,12 +66,6 @@ export const MOBILE_MORE_GROUPS = [
         href: '/about/',
         icon: 'info',
         description: '了解我们是谁、在做什么',
-      },
-      {
-        label: '成员分享',
-        href: '/shares/',
-        icon: 'projects',
-        description: '成员做的 HTML 页面、工具与素材',
       },
       {
         label: '加入俱乐部',

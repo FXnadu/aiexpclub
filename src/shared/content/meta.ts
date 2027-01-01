@@ -2,7 +2,7 @@
  * 投稿内容元数据的唯一校验入口。
  *
  * 这份规则同时被四处使用，任何一处改动都必须只改这里：
- * - 构建期扫描：`src/features/monthly/lib/monthly.ts`、`shares/lib/shares.ts`、`projects/lib/projects.ts`
+ * - 构建期扫描：`src/features/monthly/lib/monthly.ts`、`projects/lib/projects.ts`
  * - 上传接口：`cloud-functions/api/[[default]].js`（收稿时立刻校验，失败回执到具体字段）
  * - 投稿页预检：`src/features/submit/components/SubmitPage.astro`
  * - 文档：`src/features/skills/packages/aiexpclub-post/SKILL.md`（只描述、不定义规则）
@@ -14,18 +14,17 @@
 /** 元数据块的 id，写在 HTML 的 `<head>` 里，站点按它解析。 */
 export const POST_META_ID = 'aiexpclub-post';
 
-/** 投稿类型。成员只能投 share / project；monthly 只给管理员。 */
-export const POST_KINDS = ['monthly', 'share', 'project'] as const;
+/** 投稿类型。成员只能投 project；monthly 只给管理员。 */
+export const POST_KINDS = ['monthly', 'project'] as const;
 
 export type PostKind = (typeof POST_KINDS)[number];
 
-/** 成员可投的类型，投稿页与接口都按这个列表拦 */
-export const MEMBER_KINDS: readonly PostKind[] = ['share', 'project'];
+/** 成员可投的类型，投稿页与接口都按这个列表拦（只留成员项目一个通道） */
+export const MEMBER_KINDS: readonly PostKind[] = ['project'];
 
 /** 中文标签：后台、邮件、列表页共用 */
 export const KIND_LABEL: Record<PostKind, string> = {
   monthly: '月报',
-  share: '成员分享',
   project: '成员项目',
 };
 
@@ -58,9 +57,9 @@ export const META_LIMITS = {
 
 /**
  * 一份合规的投稿元数据。
- * 三种类型共用同一组字段，按 kind 取用：
+ * 两种类型共用同一组字段，按 kind 取用：
  * - monthly：issue / date 必填，period / highlights 可选
- * - share / project：slug 可选（服务端会补），tags 可选
+ * - project：slug 可选（服务端会补），tags 可选
  */
 export interface PostMeta {
   /** 投稿类型 */
@@ -69,9 +68,9 @@ export interface PostMeta {
   title: string;
   /** 摘要，10–200 字 */
   summary: string;
-  /** 作者（分享/项目）或执笔人（月报，多人用「、」连接） */
+  /** 作者（项目发起人）或执笔人（月报，多人用「、」连接） */
   author?: string;
-  /** 目录名，也是发布路径的一部分：/shares/<slug>.html 或 /projects/<slug>/ */
+  /** 目录名，也是发布路径的一部分：/projects/<slug>/ */
   slug?: string;
   /** 期号，三位数字字符串，例如 "001"（月报） */
   issue?: string;
@@ -224,7 +223,7 @@ export function validatePostMeta(raw: unknown): MetaResult {
 
   const author = text(record.author);
   if (!author && resolvedKind !== 'monthly') {
-    issues.push({ field: 'author', message: '缺少 author（作者/分享人）' });
+    issues.push({ field: 'author', message: '缺少 author（作者/项目发起人）' });
   }
 
   // 月报专属字段
@@ -435,7 +434,6 @@ export function monthlyFileName(issue: string): string {
 /**
  * 由元数据推出发布路径（相对站点根，不带前导斜杠）。
  * - monthly → public/monthly/monthly-<issue>.html
- * - share   → public/shares/slug.html
  * - project → public/projects/slug/index.html
  * 服务端发布时按它写入仓库；列表页按同一规则生成 href。
  */
@@ -444,9 +442,6 @@ export function publishPathOf(meta: PostMeta): { repoPath: string; publicPath: s
   if (meta.kind === 'monthly') {
     const file = monthlyFileName(meta.issue ?? '000');
     return { repoPath: `public/monthly/${file}`, publicPath: `/monthly/${file}` };
-  }
-  if (meta.kind === 'share') {
-    return { repoPath: `public/shares/${slug}.html`, publicPath: `/shares/${slug}.html` };
   }
   return {
     repoPath: `public/projects/${slug}/index.html`,

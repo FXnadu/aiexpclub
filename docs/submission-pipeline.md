@@ -153,7 +153,7 @@ const claim = await fetch(`${API}/api/internal/outbox/claim`, {
 });
 const { mail } = await claim.json();
 if (mail) {
-  // 用企业邮 SMTP 发送（nodemailer），From 用 join@aiexpclub.com
+  // 用企业邮 SMTP 发送（nodemailer），From 用 agent@aiexpclub.com
   await fetch(`${API}/api/internal/outbox/${mail.id}/sent`, {
     method: 'POST',
     headers: { 'x-internal-token': TOKEN, 'content-type': 'application/json' },
@@ -167,8 +167,10 @@ if (mail) {
 ## 已按官方文档确认
 
 - **静态路径可以设响应头**：`edgeone.json` 的 `headers` 支持精确路径与 `*` 通配，已给
-  `/monthly/monthly-*.html`、`/monthly/weekly-*.html`、`/monthly/daily-*.html` 三条规则加上和预览接口
-  一致的 CSP `sandbox`（不打开 `allow-same-origin`），`/monthly/` 列表页不受影响。改 CSP 时两处同步改。
+  `/monthly/monthly-*.html`、`/monthly/weekly-*.html`、`/monthly/daily-*.html` 与
+  `/projects/*/index.html` 四条规则加上和预览接口
+  一致的 CSP `sandbox`（不打开 `allow-same-origin`），`/monthly/`、`/projects/` 列表页不受影响。改 CSP 时两处同步改。
+  成员分享不再发布站内页面（改指向飞书文档），所以没有 `/shares/` 的规则。
 - **构建镜像 Node 版本**：`nodeVersion` 只能填平台列表里的值，`22` 这种写法非法；项目 `engines` 要求
   `>=22.23.4`，所以填 `24.11.0`。
 - **环境变量走 `context.env`**：函数入口先 `primeEnv(context.env)`，`_lib/env.js` 统一从这里读。
@@ -188,6 +190,10 @@ if (mail) {
 ## 还没做（下一步）
 
 - **接上真实凭证**：PgSQL 连接串、EdgeOne 项目与域名、只带 `contents: write` 的 PAT、邮箱服务商。
-- **项目 / 分享通道**：`POST /api/uploads/sign` 目前 `kind` 只接受 `monthly`，另外两类还走邮件。
+- **部署这一步要看住**：`.github/workflows/ci.yml` 的 `deploy` 作业需要 Secrets 里的 `EDGEONE_API_TOKEN`
+  与 Variables 里的 `EDGEONE_PROJECT`；缺任何一个，`Deploy to EdgeOne Pages` 会**静默跳过**，
+  run 仍然显示绿灯，站点不会重建——发布后的内容也就不会出现在列表里。
+- **投稿通道只剩一个**：`POST /api/uploads/sign` 的 `kind` 只接受 `project`；成员分享已下线自建板块，
+  内容统一收在飞书文档里（`siteConfig.external.feishuShares`）。月报由管理员发布，不走成员投稿接口。
 - **正式入会审核**：`/api/members` 目前是「登记 + 邮箱确认」就生效，如果要控制成员质量，
   需要在激活前加一道人工确认，状态机里预留了 `pending`。

@@ -7,7 +7,6 @@ export const SUBMIT_COPY = {
   identityPending: '正在确认登录状态…',
   emailLabel: '用邮箱投稿',
   emailHint: '填你常用的邮箱。加入过的直接投；没加入过的会先记一条申请，和这份投稿一起审核。',
-  fileShare: '单个 HTML，所有 CSS / JS 内联，图片用 base64，上限 5MB。',
   fileProjectLead:
     '单个 HTML，或者一个 zip 压缩包（可带图片、CSS 等素材），上限 20MB。压缩包里的入口文件要放在根目录，文件名',
   fileSpecLead: '。元数据写法见',

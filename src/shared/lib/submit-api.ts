@@ -48,8 +48,8 @@ export interface SubmissionRow {
 }
 
 export interface SignUploadOptions {
-  /** 投稿类型，与元数据里的 kind 一致 */
-  kind: 'share' | 'project';
+  /** 投稿类型，与元数据里的 kind 一致（成员只开放项目） */
+  kind: 'project';
   meta: PostMeta;
   sha256: string;
   /** html 单文件 / zip 压缩包（只用于项目） */
