@@ -55,7 +55,8 @@ export const siteConfig = {
    *   留空时首页仍保留「知识库」这一行，但渲染成不可点击的「链接待补」。
    */
   external: {
-    imaKnowledge: '',
+    imaKnowledge:
+      'https://ima.qq.com/wiki/?shareId=6ad10ff9588a0e2fa2d58cbbe7486fc3bb40c1b1b4c1dac0cc933c68fd9058bf',
   },
   nav: [
     { label: '社群月报', href: '/monthly/' },
