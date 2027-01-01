@@ -1,0 +1,34 @@
+[
+  {
+    "date": "2027-01-01",
+    "title": "官网今天上线：aiexpclub.com",
+    "blocks": [
+      {
+        "type": "p",
+        "html": "AIExpClub 的官网今天正式上线，地址 <a href=\"https://aiexpclub.com\">aiexpclub.com</a>。此前群里的月报、项目与经验散在各处，现在有了一个固定的家。"
+      },
+      {
+        "type": "p",
+        "html": "站上目前是公告、社群月报、成员项目、成员分享、Skills 五个栏目；想投稿，走 <a href=\"/submit/\">投稿页</a>，交一个 HTML 就行。"
+      },
+      {
+        "type": "p",
+        "html": "站点还会继续长，哪里不对、缺什么，发到 <a href=\"mailto:hi@aiexpclub.com\">hi@aiexpclub.com</a>。"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-27",
+    "title": "AIExpClub 成立",
+    "blocks": [
+      {
+        "type": "p",
+        "html": "AIExpClub（AI探索俱乐部）成立于 2026 年 12 月 27 日，是一个开放、免费、非盈利的 AI 学习社群。我们相信 AI 不是少数人的高级玩具，而是大家都能够掌握的一种能力。"
+      },
+      {
+        "type": "p",
+        "html": "理念是 5 个 E——探索 AI、试做 MVP、展示作品、分享经验，最后长成专家。详见 <a href=\"/eeeee/\">EEEEE</a>。"
+      }
+    ]
+  }
+]

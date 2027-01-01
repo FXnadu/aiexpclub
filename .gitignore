@@ -4,9 +4,10 @@ dist/
 .edgeone/
 
 # 未审内容与本地调试数据，绝不能进 public/
-storage/
-.local-blob/
-data/
+# 用根目录锚定：src/features/*/data/ 是站点正文数据，必须进仓库
+/storage/
+/.local-blob/
+/data/
 
 # generated types
 .astro/

@@ -1,0 +1,20 @@
+{
+  "title": "关于 AIExpClub",
+  "lead": [
+    {
+      "type": "p",
+      "html": "<strong>AIExpClub（AI探索俱乐部）</strong> 成立于 2026 年 12 月 27 日，是一个开放、免费、非盈利的 AI 学习社群。我们相信 AI 不是少数人的高级玩具，而是大家都能够掌握的一种能力。"
+    }
+  ],
+  "philosophy": {
+    "creed": "我们的理念是 5 个 E：前四个是行动，第五个是结果，也是下一轮的起点。",
+    "steps": [
+      { "letter": "Explore", "gloss": "探索 AI" },
+      { "letter": "Experiment", "gloss": "试做 MVP" },
+      { "letter": "Exposition", "gloss": "展示作品" },
+      { "letter": "Experience", "gloss": "分享经验" }
+    ],
+    "result": { "letter": "Expert", "gloss": "专家" }
+  },
+  "body": []
+}
