@@ -1,0 +1,99 @@
+<svg viewBox="0 0 240 240"
+         xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Experiment 试做 MVP">
+      <title>Experiment 试做 MVP</title>
+      <desc>滴管滴落液体，烧杯液面产生涟漪与气泡</desc>
+      <style>
+        .e2-dropper { animation: e2-press 2.6s ease-in-out infinite; }
+        @keyframes e2-press {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(2px); }
+        }
+        .e2-drop {
+          animation: e2-drop 2.6s cubic-bezier(.4, 0, .2, 1) infinite;
+          opacity: 0;
+        }
+        @keyframes e2-drop {
+          0%   { transform: translateY(-1px); opacity: 0; }
+          10%  { opacity: 1; }
+          50%  { transform: translateY(56px); opacity: 1; }
+          56%, 100% { transform: translateY(56px); opacity: 0; }
+        }
+        .e2-ripple {
+          transform-origin: 120px 154px;
+          animation: e2-ripple 2.6s ease-out infinite;
+          opacity: 0;
+        }
+        @keyframes e2-ripple {
+          0%, 50% { transform: scale(.35); opacity: 0; }
+          56%     { opacity: .55; }
+          100%    { transform: scale(1.9); opacity: 0; }
+        }
+        .e2-bubble { animation: e2-rise 3.4s ease-in infinite; opacity: 0; }
+        .e2-bubble.d1 { animation-delay: 1.1s; }
+        .e2-bubble.d2 { animation-delay: 2s; }
+        @keyframes e2-rise {
+          0%   { transform: translateY(0); opacity: 0; }
+          15%  { opacity: .75; }
+          100% { transform: translateY(-26px); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .e2-dropper, .e2-drop, .e2-ripple, .e2-bubble { animation: none; }
+        }
+      </style>
+
+      <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"
+         vector-effect="non-scaling-stroke">
+        <!-- 重画滴管：梨形胶头 + 颈环 + 渐细玻璃管 + 刻度 + 收口尖端 -->
+        <g class="e2-dropper">
+          <!-- 胶头 -->
+          <path d="M120 21 C110 21 104 29 104 39 C104 47 108 54 113 54
+                   L127 54 C132 54 136 47 136 39 C136 29 130 21 120 21 Z"
+                fill="var(--card)" />
+          <!-- 胶头高光 -->
+          <path d="M112 30 C110 34 109 38 110 43" stroke-width="1" opacity=".32" />
+
+          <!-- 颈环 -->
+          <rect x="112" y="54" width="16" height="6" rx="2" fill="var(--card)" stroke-width="1.8" />
+
+          <!-- 渐细玻璃管 -->
+          <path d="M113 60 L116.5 88 L123.5 88 L127 60 Z" fill="var(--card)" stroke-width="1.8" />
+          <!-- 管身反光 -->
+          <path d="M117.2 65 L118.6 85" stroke-width="0.9" opacity=".3" />
+          <!-- 刻度 -->
+          <path d="M117 68 H123 M117.5 74 H122.5 M118 80 H122" stroke-width="0.9" opacity=".45" />
+
+          <!-- 收口尖端 -->
+          <path d="M116.5 88 L119.5 95 H120.5 L123.5 88 Z" fill="var(--card)" stroke-width="1.8" />
+        </g>
+
+        <!-- 水滴：cy=98，落至液面 154 -->
+        <circle class="e2-drop" cx="120" cy="98" r="3.6" fill="currentColor" stroke="none" />
+
+        <!-- 液体与液面 -->
+        <path fill="var(--paper-2)" stroke="none">
+          <animate attributeName="d" dur="3.4s" repeatCount="indefinite"
+            values="M76 154 Q88 150 100 154 T124 154 T148 154 T164 154 V186 Q164 192 158 192 H82 Q76 192 76 186 Z;
+                    M76 154 Q88 158 100 154 T124 154 T148 154 T164 154 V186 Q164 192 158 192 H82 Q76 192 76 186 Z;
+                    M76 154 Q88 150 100 154 T124 154 T148 154 T164 154 V186 Q164 192 158 192 H82 Q76 192 76 186 Z" />
+        </path>
+        <path stroke-width="2">
+          <animate attributeName="d" dur="3.4s" repeatCount="indefinite"
+            values="M76 154 Q88 150 100 154 T124 154 T148 154 T164 154;
+                    M76 154 Q88 158 100 154 T124 154 T148 154 T164 154;
+                    M76 154 Q88 150 100 154 T124 154 T148 154 T164 154" />
+        </path>
+
+        <!-- 落点涟漪 -->
+        <ellipse class="e2-ripple" cx="120" cy="154" rx="16" ry="4" stroke-width="1.4" />
+
+        <!-- 烧杯 -->
+        <path d="M70 116 V184 Q70 196 82 196 H158 Q170 196 170 184 V116" />
+        <path d="M66 116 H174" />
+        <path d="M156 130 H164 M156 140 H164 M156 150 H164" stroke-width="1.2" opacity=".55" />
+
+        <!-- 气泡 -->
+        <circle class="e2-bubble" cx="96" cy="180" r="2.8" fill="var(--card)" stroke-width="1.6" />
+        <circle class="e2-bubble d1" cx="122" cy="176" r="3.6" fill="var(--card)" stroke-width="1.6" />
+        <circle class="e2-bubble d2" cx="142" cy="182" r="2.2" fill="var(--card)" stroke-width="1.6" />
+      </g>
+    </svg>

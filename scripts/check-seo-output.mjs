@@ -91,7 +91,9 @@ for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   const isNotFound = path.basename(file) === '404.html';
 
-  const titleMatches = [...html.matchAll(/<title>([\s\S]*?)<\/title>/gi)];
+  // 只统计 <head> 里的文档标题：正文里内联 SVG 的 <title> 是可访问性标注，不是页面标题
+  const head = /<head[\s\S]*?<\/head>/i.exec(html)?.[0] ?? html;
+  const titleMatches = [...head.matchAll(/<title>([\s\S]*?)<\/title>/gi)];
   check(
     titleMatches.length === 1,
     id,

@@ -269,7 +269,6 @@ const activeTab = getActiveTab(pathname);
 
   .tab.is-active {
     color: var(--blue);
-    font-weight: 600;
   }
 
   .tab.is-active .tab__icon {
@@ -506,10 +505,6 @@ const activeTab = getActiveTab(pathname);
     -webkit-tap-highlight-color: transparent;
   }
 
-  .more-install__button:active {
-    transform: scale(0.985);
-  }
-
   .more-install__button[hidden],
   .more-install__hint[hidden] {
     display: none !important;
@@ -557,11 +552,9 @@ const activeTab = getActiveTab(pathname);
   @keyframes more-sheet-up {
     from {
       opacity: 0.5;
-      transform: translateY(28px);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
     }
   }
 
@@ -591,8 +584,7 @@ const activeTab = getActiveTab(pathname);
     }
 
     .tab:active .tab__icon,
-    .more-sheet__close:active,
-    .more-install__button:active {
+    .more-sheet__close:active {
       transform: none;
     }
   }

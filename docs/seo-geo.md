@@ -41,7 +41,7 @@
 | `locale`        | zh-CN                                    | `<html lang>`、og:locale、JSON-LD inLanguage                                   |
 | `contactEmail`  | hi@aiexpclub.com                         | **全站唯一收件地址**：页脚、各页 mailto 与邮件模板都用它                       |
 | `subjectPrefix` | 加入申请 / 问题反馈 / 退出申请 …         | 同一收件箱的主题前缀，页面 mailto 用它分流，不再新增邮箱地址                   |
-| `foundedYear`   | 2024                                     | 页脚版权起始年份（当前年份动态计算）                                           |
+| `foundedOn`     | 2026-12-27                               | 俱乐部成立日期：页脚版权起始年份与 Organization 的 `foundingDate` 都由它算出来 |
 
 > 域名变更时只改 `site.ts` 的 `url`，重新构建并在各搜索平台更新站点与 sitemap；旧域名应做 301 重定向。站点当前按 **HTTPS + 非 www 的根域名** 统一，不再同时暴露 `www.aiexpclub.com`。
 
@@ -242,7 +242,7 @@ npm run build      # prebuild 架构检查 → 构建 → postbuild 自动运行
 已落地：
 
 - `https://aiexpclub.com` 站点地址入口与统一 canonical / sitemap。
-- 默认品牌资产：官方 `logo.svg` 同时生成 PNG logo、罗盘图标、favicon、Manifest 图标与 1200×630 分享图；页头使用可随主题反色的内联品牌字标。
+- 默认品牌资产：官方 `logo.svg` 同时生成 PNG logo、AIEC 方块图标、favicon、Manifest 图标与 1200×630 分享图；页头使用可随主题反色的内联品牌字标。
 - 首页、关于页（`/about/`）、加入俱乐部页（`/join/`）、贡献者页（`/contribute/`）、公告页（`/notice/`）、成员分享页（`/shares/`）、
   提交分享页（`/shares/submit/`）、问题反馈页（`/feedback/`）、
   退出维护组页（`/leave/`）、提交项目页（`/submit/`）、Skills 目录页（`/skills/`）、五个简洁的 Agent Skill 页面与 404 页的完整 meta、

@@ -4,6 +4,7 @@
  * 名单数据在 ../lib/contributors.ts，页面只负责排版；没有头像时用昵称首字的圆圈。
  */
 import Container from '@/shared/ui/Container.astro';
+import { CONTRIBUTORS_COPY } from '../lib/copy';
 import { monogram, type Contributor } from '../lib/contributors';
 
 interface Props {
@@ -16,8 +17,8 @@ const { contributors } = Astro.props;
 <div class="contributors-page">
   <Container width="narrow">
     <header>
-      <p class="label">Contributors</p>
-      <h1 class="page-title">贡献者</h1>
+      <p class="label">{CONTRIBUTORS_COPY.label}</p>
+      <h1 class="page-title">{CONTRIBUTORS_COPY.title}</h1>
     </header>
 
     {contributors.length > 0 ? (
@@ -43,12 +44,14 @@ const { contributors } = Astro.props;
         ))}
       </ul>
     ) : (
-      <p class="empty">名单正在整理。</p>
+      <p class="empty">{CONTRIBUTORS_COPY.empty}</p>
     )}
 
     <p class="join-note">
-      每一位发布过月报、分享或项目的成员都会出现在这里，署名与文章上一致。 想出现在这里？
-      <a href="/submit/">投一篇</a>就行；想退出维护组，看<a href="/leave/">退出说明</a>。
+      {CONTRIBUTORS_COPY.joinNoteLead}
+      <a href="/submit/">{CONTRIBUTORS_COPY.submitLabel}</a>
+      {CONTRIBUTORS_COPY.joinNoteTail}
+      <a href="/leave/">{CONTRIBUTORS_COPY.leaveLabel}</a>。
     </p>
   </Container>
 </div>

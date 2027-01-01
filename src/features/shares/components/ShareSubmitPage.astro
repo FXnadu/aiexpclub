@@ -6,6 +6,7 @@
  */
 import { siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
+import { SHARE_SUBMIT_COPY } from '../lib/share-submit-copy';
 
 const shareEmail = siteConfig.contactEmail;
 const subject = siteConfig.subjectPrefix.share;
@@ -21,15 +22,15 @@ const mailtoHref = `mailto:${shareEmail}?subject=${encodeURIComponent(subject)}&
 <div class="share-submit-page">
   <Container width="narrow">
     <header>
-      <h1 class="hero-title">提交分享</h1>
-      <p class="hero-desc">一句标题能让人想点开就够了。</p>
+      <h1 class="hero-title">{SHARE_SUBMIT_COPY.title}</h1>
+      <p class="hero-desc">{SHARE_SUBMIT_COPY.desc}</p>
     </header>
 
     <section class="section" aria-label="标题、一个 HTML、分享人">
       <h2>标题、一个 HTML、分享人</h2>
       <div class="tpl-card">
         <div class="tpl-block">
-          <h3>复制模板，填三行就行</h3>
+          <h3>{SHARE_SUBMIT_COPY.templateHint}</h3>
           <code class="tpl-text" id="tpl">
             <span class="tpl-line">标题：</span>
             <span class="tpl-line">一个 HTML（贴地址，或把文件当附件）：</span>
@@ -42,7 +43,7 @@ const mailtoHref = `mailto:${shareEmail}?subject=${encodeURIComponent(subject)}&
               type="button"
               data-copy-text={templateText}
             >
-              复制模板
+              {SHARE_SUBMIT_COPY.copyLabel}
             </button>
           </div>
         </div>
@@ -60,8 +61,9 @@ const mailtoHref = `mailto:${shareEmail}?subject=${encodeURIComponent(subject)}&
         </a>
       </div>
       <p class="note">
-        主题会预填成「提交分享」，和项目提交分开归档。也可以直接把链接丢到群里
-        <span class="note-strong">@管理员</span>，一样会收进列表。
+        {SHARE_SUBMIT_COPY.sendLead}
+        <span class="note-strong">@管理员</span>
+        {SHARE_SUBMIT_COPY.sendTail}
       </p>
     </section>
   </Container>

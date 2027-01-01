@@ -1,0 +1,198 @@
+<svg viewBox="0 0 240 240"
+         xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Experience 分享经验">
+      <title>Experience 分享经验</title>
+      <desc>经验卡片在两人之间来回传递（去、回、再去），谁先递出是随机的，交流走完随机亮起一人或两人的灵感灯泡</desc>
+      <style>
+        .e4-arc {
+          stroke-dasharray: 3 7;
+          /* 3s 要能整除 9s 的循环周期，否则每轮接缝处虚线的相位会跳一下 */
+          animation: e4-dash 3s linear infinite;
+        }
+        @keyframes e4-dash {
+          to { stroke-dashoffset: -20; }
+        }
+        /*
+         * 卡片：一轮 9 秒走三趟（给 → 回 → 再给），每趟约 1.9 秒，停顿 0.3–0.5 秒。
+         * 位移是 CSS 关键帧，缓动曲线直接采样烘进关键帧里（不是靠 timing-function），
+         * 所以起步、收手都有加减速；同时它和灯泡共用一条 CSS 时间线，天生同步。
+         * 末尾淡出、下一轮开头淡入，遮住「停在右手 → 又回到左手」那一帧。
+         */
+        .e4-note-sheet {
+          animation:
+            e4-note-move 9s linear infinite,
+            e4-note-fade 9s linear infinite;
+        }
+        /* 谁先发起是随机的：.starts-right 时整条轨迹镜像，从右边的人手上先递出去 */
+        .e4-note-sheet.starts-right {
+          animation-name: e4-note-move-back, e4-note-fade;
+        }
+        @keyframes e4-note-move-back {
+          0%, 4% { transform: translate(144px, 118px); }
+          6.63% { transform: translate(143.2px, 116.2px); }
+          9.25% { transform: translate(140.7px, 110.8px); }
+          11.88% { transform: translate(135.8px, 102.8px); }
+          14.5% { transform: translate(128px, 95.1px); }
+          17.13% { transform: translate(117.6px, 92.7px); }
+          19.75% { transform: translate(106.7px, 99.7px); }
+          22.38% { transform: translate(98.8px, 111.8px); }
+          25% { transform: translate(96px, 118px); }
+          31% { transform: translate(96px, 118px); }
+          33.63% { transform: translate(98.8px, 111.8px); }
+          36.25% { transform: translate(106.7px, 99.7px); }
+          38.88% { transform: translate(117.6px, 92.7px); }
+          41.5% { transform: translate(128px, 95.1px); }
+          44.13% { transform: translate(135.8px, 102.8px); }
+          46.75% { transform: translate(140.7px, 110.8px); }
+          49.38% { transform: translate(143.2px, 116.2px); }
+          52% { transform: translate(144px, 118px); }
+          56% { transform: translate(144px, 118px); }
+          58.75% { transform: translate(143.2px, 116.2px); }
+          61.5% { transform: translate(140.7px, 110.8px); }
+          64.25% { transform: translate(135.8px, 102.8px); }
+          67% { transform: translate(128px, 95.1px); }
+          69.75% { transform: translate(117.6px, 92.7px); }
+          72.5% { transform: translate(106.7px, 99.7px); }
+          75.25% { transform: translate(98.8px, 111.8px); }
+          78% { transform: translate(96px, 118px); }
+          100% { transform: translate(96px, 118px); }
+        }
+        @keyframes e4-note-move {
+          0%, 4% { transform: translate(96px, 118px); }
+          6.63% { transform: translate(98.8px, 111.8px); }
+          9.25% { transform: translate(106.7px, 99.7px); }
+          11.88% { transform: translate(117.6px, 92.7px); }
+          14.5% { transform: translate(128px, 95.1px); }
+          17.13% { transform: translate(135.8px, 102.8px); }
+          19.75% { transform: translate(140.7px, 110.8px); }
+          22.38% { transform: translate(143.2px, 116.2px); }
+          25% { transform: translate(144px, 118px); }
+          31% { transform: translate(144px, 118px); }
+          33.63% { transform: translate(143.2px, 116.2px); }
+          36.25% { transform: translate(140.7px, 110.8px); }
+          38.88% { transform: translate(135.8px, 102.8px); }
+          41.5% { transform: translate(128px, 95.1px); }
+          44.13% { transform: translate(117.6px, 92.7px); }
+          46.75% { transform: translate(106.7px, 99.7px); }
+          49.38% { transform: translate(98.8px, 111.8px); }
+          52% { transform: translate(96px, 118px); }
+          56% { transform: translate(96px, 118px); }
+          58.75% { transform: translate(98.8px, 111.8px); }
+          61.5% { transform: translate(106.7px, 99.7px); }
+          64.25% { transform: translate(117.6px, 92.7px); }
+          67% { transform: translate(128px, 95.1px); }
+          69.75% { transform: translate(135.8px, 102.8px); }
+          72.5% { transform: translate(140.7px, 110.8px); }
+          75.25% { transform: translate(143.2px, 116.2px); }
+          78% { transform: translate(144px, 118px); }
+          100% { transform: translate(144px, 118px); }
+        }
+        @keyframes e4-note-fade {
+          0%        { opacity: 0; }
+          3%        { opacity: 1; }
+          96%       { opacity: 1; }
+          99%, 100% { opacity: 0; }
+        }
+        /*
+         * 灵感灯泡：跟卡片共用一条 9s 时间线，80% 卡片走完三趟才弹出，
+         * 95% 之后收回去。谁亮由 ExpIcon 的脚本在每轮开头加 .is-lit 决定，
+         * 灯泡自己不挂定时器，所以两边不会走路子走偏。
+         */
+        .e4-idea {
+          transform-origin: 174px 36px;
+          animation: e4-idea-dark 9s linear infinite;
+        }
+        .e4-idea.is-lit {
+          animation-name: e4-idea-lit;
+        }
+        @keyframes e4-idea-dark {
+          0%, 100% { opacity: 0; transform: scale(.88); }
+        }
+        @keyframes e4-idea-lit {
+          0%, 80% {
+            opacity: 0;
+            transform: scale(.88);
+            animation-timing-function: cubic-bezier(.2, 1.35, .45, 1);
+          }
+          86% { opacity: 1; transform: scale(1.06); }
+          95% {
+            opacity: 1;
+            transform: scale(1);
+            animation-timing-function: ease-in;
+          }
+          100% { opacity: 0; transform: scale(.88); }
+        }
+        .e4-idea.is-lit .e4-rays {
+          animation: e4-rays 1.5s ease-in-out infinite alternate;
+        }
+        @keyframes e4-rays {
+          from { opacity: .45; }
+          to   { opacity: 1; }
+        }
+        /*
+         * 计时器：本身不可见，只负责每 9 秒（卡片走完一轮）报一次「新一轮开始」，
+         * 让 ExpIcon 的脚本在这时决定这一轮谁亮灯泡。
+         */
+        .e4-clock {
+          animation: e4-clock 9s linear infinite;
+        }
+        @keyframes e4-clock {
+          from { opacity: 0; }
+          to   { opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .e4-arc, .e4-idea, .e4-rays, .e4-clock, .e4-note-sheet {
+            animation: none;
+            transition: none;
+          }
+        }
+      </style>
+
+      <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"
+         vector-effect="non-scaling-stroke">
+        <!-- 左人 -->
+        <circle cx="66" cy="88" r="15" fill="var(--card)" />
+        <path d="M38 154 C38 126 51 112 66 112 C81 112 94 126 94 154" fill="var(--card)" />
+        <path d="M78 128 L96 118" stroke-width="1.8" />
+
+        <!-- 右人 -->
+        <circle cx="174" cy="88" r="15" fill="var(--card)" />
+        <path d="M146 154 C146 126 159 112 174 112 C189 112 202 126 202 154" fill="var(--card)" />
+        <path d="M162 128 L144 118" stroke-width="1.8" />
+
+        <!-- 分享弧线 -->
+        <path class="e4-arc" d="M96 118 C110 84 130 84 144 118" stroke-width="1.4" />
+
+        <!-- 传递中的经验卡片（位移见 .e4-note-move，纯 CSS 时间线） -->
+        <g class="e4-note-sheet">
+          <rect x="-8" y="-5" width="16" height="10" rx="2" fill="var(--card)" stroke-width="1.8" />
+          <path d="M-4 -1 H4 M-4 2 H2" stroke-width="1.2" />
+        </g>
+
+        <!-- 隐藏的节拍器：给脚本数 6 秒一轮用 -->
+        <g class="e4-clock" aria-hidden="true" />
+
+        <!-- 两人各一只灵感灯泡：默认都不出现，每轮由脚本决定亮左边、右边，还是两边一起 -->
+        <g transform="translate(69.5 35) scale(0.75)">
+          <g class="e4-idea" data-side="right">
+            <g class="e4-rays" stroke-width="1.4">
+              <path d="M174 12 V6 M158 18 L153 13 M190 18 L195 13" />
+            </g>
+            <path d="M174 22 C167 22 162 27 162 34 C162 39 165 42 168 44 V50 H180 V44
+                     C183 42 186 39 186 34 C186 27 181 22 174 22 Z"
+                  fill="var(--card)" stroke-width="2" />
+            <path d="M169 56 H179 M171 61 H177" stroke-width="1.6" />
+          </g>
+        </g>
+        <g transform="translate(40 62) scale(-0.75 0.75) translate(-174 -36)">
+          <g class="e4-idea" data-side="left">
+            <g class="e4-rays" stroke-width="1.4">
+              <path d="M174 12 V6 M158 18 L153 13 M190 18 L195 13" />
+            </g>
+            <path d="M174 22 C167 22 162 27 162 34 C162 39 165 42 168 44 V50 H180 V44
+                     C183 42 186 39 186 34 C186 27 181 22 174 22 Z"
+                  fill="var(--card)" stroke-width="2" />
+            <path d="M169 56 H179 M171 61 H177" stroke-width="1.6" />
+          </g>
+        </g>
+      </g>
+    </svg>

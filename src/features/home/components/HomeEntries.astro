@@ -2,7 +2,19 @@
 import Container from '@/shared/ui/Container.astro';
 import { HOME_SECTIONS } from '../lib/content';
 
+interface Props {
+  /** 最新一期月报的期号；为空表示还没有内容，月报行的入口文案改成筹备中 */
+  latestIssueId?: string;
+}
+
+const { latestIssueId } = Astro.props;
 const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
+
+/** 月报没有内容时不写「读最新一期」，否则点进去是空占位 */
+function goLabel(href: string, cta: string): string {
+  if (href === '/monthly/' && !latestIssueId) return '第一期筹备中';
+  return cta;
+}
 ---
 
 <section class="section" id="explore" aria-labelledby="home-sections-title">
@@ -16,29 +28,25 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
       {HOME_SECTIONS.map((section) =>
         section.href ? (
           <a class="entry" href={section.href} {...(section.external ? externalAttrs : {})}>
-            <span class="num">{section.number}</span>
-            <span class="entry-body">
-              <span class="entry-head">
-                <h3>{section.label}</h3>
-                <span class="meta">{section.meta}</span>
-              </span>
-              <p>{section.description}</p>
+            <span class="entry-top">
+              <span class="num">{section.number}</span>
+              <span class="meta">{section.meta}</span>
             </span>
+            <h3>{section.label}</h3>
+            <p>{section.description}</p>
             <span class="go">
-              {section.cta}
+              {goLabel(section.href, section.cta)}
               {section.external ? ' ↗' : ''}
             </span>
           </a>
         ) : (
           <div class="entry entry--soon">
-            <span class="num">{section.number}</span>
-            <span class="entry-body">
-              <span class="entry-head">
-                <h3>{section.label}</h3>
-                <span class="meta">{section.meta}</span>
-              </span>
-              <p>{section.description}</p>
+            <span class="entry-top">
+              <span class="num">{section.number}</span>
+              <span class="meta">{section.meta}</span>
             </span>
+            <h3>{section.label}</h3>
+            <p>{section.description}</p>
             <span class="go">{section.cta} · 链接待补</span>
           </div>
         ),
@@ -74,44 +82,47 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
     letter-spacing: -0.02em;
   }
 
+  /* 五个栏目并排成卡片，不排成一列长清单 */
   .entries {
-    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 
   .entry {
-    display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    align-items: start;
-    column-gap: 28px;
-    padding: 26px 18px;
-    margin: 0 -18px;
-    transition: background 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 26px 26px 22px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    transition:
+      border-color 0.2s ease,
+      background 0.2s ease;
   }
 
-  .entry + .entry {
-    border-top: 1px solid var(--line);
+  /* 五个栏目排在两列里，最后一个占满整行，避免右下空一格 */
+  .entry:last-child {
+    grid-column: 1 / -1;
   }
 
   .entry:hover {
-    background: linear-gradient(to right, var(--blue-soft), transparent 72%);
+    border-color: var(--line-strong);
+  }
+
+  .entry-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
   }
 
   .num {
-    padding-top: 4px;
     color: var(--muted);
     font-family: var(--font-mono);
     font-size: 11px;
     letter-spacing: 0.16em;
-  }
-
-  .entry-body {
-    display: block;
-  }
-
-  .entry-head {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
   }
 
   .entry h3 {
@@ -130,15 +141,17 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
   }
 
   .entry p {
-    margin: 8px 0 0;
+    margin: 0;
     max-width: 62ch;
     color: var(--ink-2);
     font-size: 13px;
     line-height: 1.8;
   }
 
+  /* 入口文字压到卡片底部，同排卡片不管文案长短都对得齐 */
   .go {
-    align-self: center;
+    margin-top: auto;
+    padding-top: 6px;
     color: var(--ink);
     font-family: var(--font-mono);
     font-size: 11px;
@@ -151,7 +164,10 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
     color: var(--blue);
   }
 
+  /* 还没上线的栏目：虚线框 + 灰字，一眼看出是占位 */
   .entry--soon {
+    border-style: dashed;
+    background: transparent;
     cursor: default;
   }
 
@@ -160,7 +176,7 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
   }
 
   .entry--soon:hover {
-    background: none;
+    border-color: var(--line);
   }
 
   .entry--soon:hover .go {
@@ -182,39 +198,22 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
     }
 
     .entries {
-      display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 10px;
-      border-top: 0;
     }
 
     .entry {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 8px;
+      gap: 8px;
       padding: 16px 16px 18px;
-      margin: 0;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--card);
-      transition:
-        background-color 0.18s ease,
-        transform 0.18s ease;
+      border-radius: 16px;
     }
 
-    .entry + .entry {
-      border-top: 1px solid var(--line);
-    }
-
-    .entry:hover {
-      background: var(--card);
+    .entry:last-child {
+      grid-column: auto;
     }
 
     .entry:active {
       background: var(--paper-2);
-      transform: scale(0.985);
-    }
-
-    .num {
-      padding-top: 0;
     }
 
     .entry h3 {
@@ -227,8 +226,7 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
     }
 
     .go {
-      align-self: start;
-      margin-top: 2px;
+      padding-top: 4px;
       color: var(--blue);
     }
 
@@ -241,10 +239,6 @@ const externalAttrs = { target: '_blank', rel: 'noopener noreferrer' } as const;
     .entry,
     .go {
       transition: none;
-    }
-
-    .entry:active {
-      transform: none;
     }
   }
 </style>

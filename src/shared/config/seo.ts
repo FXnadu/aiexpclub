@@ -51,7 +51,7 @@ export const seoConfig = {
     title: siteConfig.name,
     summary: siteConfig.description,
     details: [
-      'AIExpClub（AI探索俱乐部）是一个开放、免费、非盈利的 AI 探索与共学俱乐部，网站内容以中文为主。',
+      'AIExpClub（AI探索俱乐部）是一个开放、免费、非盈利的 AI 探索俱乐部，网站内容以中文为主。',
       '本文件面向 AI 搜索与问答引擎，帮助其准确理解并引用本站的公开内容。',
     ],
     sections: [
@@ -77,7 +77,7 @@ export const seoConfig = {
           {
             title: '关于 AIExpClub',
             path: '/about/',
-            description: '俱乐部介绍、活动节奏与联系方式。',
+            description: '俱乐部理念、社群约定与联系方式。',
           },
           {
             title: '贡献者',
@@ -117,7 +117,7 @@ export const seoConfig = {
           {
             title: '公告',
             path: '/notice/',
-            description: '俱乐部公告：加入审核、共学安排、成员更新与内容授权等最新通知。',
+            description: '俱乐部公告：加入审核、社群约定、成员更新与内容授权等最新通知。',
           },
           {
             title: '问题反馈',

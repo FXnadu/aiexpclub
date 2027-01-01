@@ -1,0 +1,218 @@
+---
+/**
+ * 「EEEEE」页面：把关于页那句理念拆开，一个 E 一张图、一段解说。
+ *
+ * 页头页脚、颜色字体都由 BaseLayout 提供；文案在 `data/philosophy.json`，
+ * 图标在 `icons/*.svg`，这里只排版。这一页不放环——环在关于页，
+ * 两套动画同屏会互相抢。
+ */
+import Button from '@/shared/ui/Button.astro';
+import Container from '@/shared/ui/Container.astro';
+import RichText from '@/shared/ui/RichText.astro';
+import { PHILOSOPHY } from '../lib/philosophy';
+import ExpIcon from './ExpIcon.astro';
+
+const { eyebrow, title, items, cta } = PHILOSOPHY;
+
+/** 页头显示一排 E，字母数跟着条目走；`title` 是给读屏的同一串 E */
+const titleMark = 'E'.repeat(items.length);
+---
+
+<div class="philosophy-page">
+  <Container width="narrow">
+    <header class="page-head">
+      <p class="eyebrow">{eyebrow}</p>
+      <h1 class="page-title" aria-label={title}>
+        <span aria-hidden="true">
+          {titleMark.slice(0, -1)}
+          <span class="title-mark-last">{titleMark.slice(-1)}</span>
+        </span>
+      </h1>
+    </header>
+
+    <div class="steps">
+      {items.map((item, index) => (
+        <article class="step" aria-labelledby={`step-${item.key}`}>
+          <div class="step-figure">
+            <ExpIcon name={item.key} />
+          </div>
+
+          <div class="step-body">
+            <p class="step-index">
+              {String(index + 1).padStart(2, '0')} <span aria-hidden="true">·</span> {item.letter}
+            </p>
+            <h2 id={`step-${item.key}`} class="step-title">
+              {item.gloss}
+            </h2>
+            <RichText blocks={item.blocks} />
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <footer class="page-foot">
+      <h2 class="foot-title">{cta.title}</h2>
+      <p class="foot-note">{cta.note}</p>
+      <Button href={cta.href} class="foot-action">
+        {cta.label}
+        <span class="foot-arrow" aria-hidden="true">
+          →
+        </span>
+      </Button>
+    </footer>
+  </Container>
+</div>
+
+<style>
+  .philosophy-page {
+    padding: 88px 0 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  /* 页头只留标号和标题，导语已经删掉：五个 E 自己会讲 */
+  .page-head {
+    max-width: 34em;
+  }
+
+  .eyebrow {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  /* 标题是一排字：等宽字体 + 拉开字距，读起来像一枚印记，而不是一句话 */
+  .page-title {
+    margin: 0;
+    margin-right: -0.14em;
+    font-family: var(--font-mono);
+    font-size: clamp(28px, 4.6vw, 42px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: 0.14em;
+  }
+
+  /* 最后一个 E 交给品牌蓝：五个字母里，第五个才是走完一圈的结果 */
+  .title-mark-last {
+    color: var(--blue);
+  }
+
+  /* 五个 E：一图一段，行与行之间用发丝线断开 */
+  .steps {
+    margin-top: 64px;
+    border-top: 1px solid var(--line);
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+    padding: 44px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .step-figure {
+    width: 100%;
+    max-width: 200px;
+  }
+
+  .step-body {
+    --richtext-size: 15px;
+    --richtext-leading: 1.9;
+    --richtext-top: 12px;
+
+    min-width: 0;
+  }
+
+  .step-index {
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .step-title {
+    margin: 10px 0 0;
+    font-size: clamp(20px, 2.4vw, 26px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  /* 页脚：把「下一步」做成一张收尾的卡片，而不是丢一个裸按钮 */
+  .page-foot {
+    margin-top: 72px;
+    padding: clamp(28px, 4vw, 44px) clamp(22px, 3.2vw, 40px);
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+
+  .foot-title {
+    margin: 0;
+    font-size: clamp(21px, 2.4vw, 27px);
+    font-weight: 500;
+    line-height: 1.32;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .foot-note {
+    max-width: 30em;
+    margin: 10px 0 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  .page-foot :global(.foot-action) {
+    margin-top: 26px;
+  }
+
+  .foot-arrow {
+    margin-left: 0.9em;
+    font-family: var(--font-mono);
+  }
+
+  /* 窄屏：图在上、字在下，图小一档但仍然是主角 */
+  @media (max-width: 767px) {
+    .philosophy-page {
+      padding: 24px 0 40px;
+    }
+
+    .steps {
+      margin-top: 36px;
+    }
+
+    .step {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      padding: 28px 0;
+    }
+
+    .step-figure {
+      max-width: 156px;
+    }
+
+    .step-body {
+      --richtext-size: 14.5px;
+      --richtext-top: 10px;
+    }
+
+    .page-foot {
+      margin-top: 40px;
+      padding: 26px 20px 28px;
+    }
+
+    .page-foot :global(.foot-action) {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 22px;
+    }
+  }
+</style>

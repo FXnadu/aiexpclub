@@ -6,6 +6,7 @@
  */
 import { siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
+import { CONTRIBUTE_COPY } from '../lib/copy';
 
 const contactEmail = siteConfig.contactEmail;
 const subject = `${siteConfig.subjectPrefix.join} — AIExpClub`;
@@ -29,9 +30,9 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成
         <span class="hl">发一封邮件就行。</span>
       </h1>
       <p class="hero-desc">
-        写社群月报、做工具实测、维护站点，都算贡献者。发到
-        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>。主题写「加入
-        AIExpClub」，正文写昵称、简介，头像可选；邮箱不写，默认用发件邮箱。
+        {CONTRIBUTE_COPY.heroLead}
+        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+        {CONTRIBUTE_COPY.heroTail}
       </p>
     </header>
 
@@ -59,7 +60,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成
 
     <section class="section" aria-label="自己写">
       <h2>自己写</h2>
-      <p class="lead">直接打开邮件客户端，主题和正文已填好，补完昵称和简介就能发，头像可选。</p>
+      <p class="lead">{CONTRIBUTE_COPY.selfWriteLead}</p>
       <div class="send-row">
         <a class="addr" href={`mailto:${contactEmail}`}>
           {contactEmail}
@@ -71,8 +72,8 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成
     </section>
 
     <p class="note">
-      来信由人读，不自动通过。邮箱不写时默认用你的发件邮箱；审核通过后，名字会出现在
-      <a href="/contributors/">贡献者名单</a>。
+      {CONTRIBUTE_COPY.note}
+      <a href="/contributors/">{CONTRIBUTE_COPY.contributorsLabel}</a>。
     </p>
   </Container>
 </div>
@@ -400,10 +401,6 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成
       justify-content: center;
       min-height: 44px;
       text-align: right;
-    }
-
-    .btn:active {
-      transform: scale(0.985);
     }
 
     .note {

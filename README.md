@@ -3,6 +3,7 @@
 基于 [Astro](https://docs.astro.build) 7 与 [Tailwind CSS](https://tailwindcss.com/docs) 4 的 AI 探索俱乐部网站。
 
 - 架构规范：[docs/architecture.md](docs/architecture.md)（分层规则、目录约定、新增/删除功能步骤、质量门禁）
+- 内容数据规范：[docs/content-data.md](docs/content-data.md)（文案与列表放哪、块结构、`check:content` 检查与例外写法）
 - SEO / GEO 规范：[docs/seo-geo.md](docs/seo-geo.md)（元信息、JSON-LD、robots、llms.txt、内容与上线指南）
 - 投稿链路：[docs/submission-pipeline.md](docs/submission-pipeline.md)（收稿 API、身份令牌、Blob 直传、审核与发布）
 - 部署手册：[docs/deploy.md](docs/deploy.md)（上线前查缺、EdgeOne 项目与域名、环境变量、验收与回滚）
@@ -31,6 +32,7 @@ npm run build            # 生产构建：prebuild 架构检查 → 构建 → p
 npm run preview          # 本地预览构建结果
 
 npm run check:arch       # 只跑架构边界检查
+npm run check:content    # 只跑内容检查（组件里写死长文案 / 手抄列表 → 报错）
 npm run check:types      # 只跑 astro check
 npm run check:seo        # 校验 dist 中的 SEO / GEO 产物（需先 npm run build）
 npm run format           # Prettier 自动格式化
@@ -188,39 +190,40 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 
 ## 常见修改入口
 
-| 想改什么                                         | 去哪里                                                    |
-| ------------------------------------------------ | --------------------------------------------------------- |
-| 首页布局与组件                                   | `src/features/home/components/`                           |
-| 首页栏目数量、描述与最近更新                     | `src/features/home/lib/content.ts`                        |
-| 关于页文案                                       | `src/features/about/`                                     |
-| 加入俱乐部页的三个二维码入口                     | `src/features/join/lib/channels.ts`                       |
-| 贡献者页文案、复制提示词、邮件模板               | `src/features/contribute/components/ContributePage.astro` |
-| 公告内容与样式                                   | `src/features/notice/components/NoticePage.astro`         |
-| 成员分享条目与版式                               | `src/features/shares/lib/shares.ts`                       |
-| 提交分享页的三行模板与邮件入口                   | `src/features/shares/components/ShareSubmitPage.astro`    |
-| Agent Skill 的名称、说明、步骤与顺序             | `src/features/skills/packages/<name>/SKILL.md`            |
-| Skills frontmatter 字段与校验规则                | `src/features/skills/schema.ts`                           |
-| Skills 目录页与极简 Skill 页面版式               | `src/features/skills/components/`                         |
-| Skills 机器可读目录（index.json）                | `src/features/skills/lib/skills-manifest.ts`              |
-| 问题反馈表单、邮件主题与样式                     | `src/features/feedback/components/FeedbackPage.astro`     |
-| 退出维护组说明页文案与邮件入口                   | `src/features/leave/components/LeavePage.astro`           |
-| 投稿页（预检、身份面板、提交状态）               | `src/features/submit/components/SubmitPage.astro`         |
-| 我的投稿清单 / 审核台                            | `src/features/submissions/`、`src/features/review/`       |
-| 投稿接口与浏览器端请求封装                       | `cloud-functions/api/`、`src/shared/lib/submit-api.ts`    |
-| 月报元数据规则（三处共用）                       | `src/shared/content/meta.ts`                              |
-| 首页/关于页共用的 Exp 旋转释义                   | `src/shared/config/exp-words.ts`                          |
-| 品牌名、站点域名、默认标题/描述                  | `src/shared/config/site.ts`                               |
-| 默认分享图、社交账号、AI 爬虫策略、llms.txt 内容 | `src/shared/config/seo.ts`                                |
-| 页面 title / description / 分享图 / noindex      | 页面里的 `<BaseLayout ... />` props                       |
-| 全站样式变量（字体、颜色）                       | `src/shared/styles/global.css`                            |
-| 通用按钮、容器、主题切换、Exp 字标、回到顶部     | `src/shared/ui/`                                          |
-| 移动端 App 顶栏、底部 Tab 与「更多」抽屉         | `src/layouts/MobileAppBar.astro`、`MobileTabBar.astro`    |
-| 移动端 Tab / 更多菜单入口                        | `src/shared/config/mobile-nav.ts`                         |
-| PWA 安装信息、快捷方式与离线缓存                 | `site.webmanifest.ts`、`src/pages/sw.js.ts`               |
-| 新增页面路由                                     | `src/pages/`，展示内容放进 `src/features/<功能>/`         |
-| 更换 logo 后重新生成图标与分享图                 | 替换 `public/logo.svg` 后运行 `npm run assets:generate`   |
-| 调整架构规则                                     | `docs/architecture.md`、检查器、测试三处同步修改          |
-| SEO / GEO 细节                                   | [docs/seo-geo.md](docs/seo-geo.md)                        |
+| 想改什么                                         | 去哪里                                                           |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| 首页布局与组件                                   | `src/features/home/components/`                                  |
+| 首页栏目数量、描述与最近更新                     | `src/features/home/lib/content.ts`                               |
+| 关于页文案                                       | `src/features/about/`                                            |
+| 加入俱乐部页的三个二维码入口                     | `src/features/join/lib/channels.ts`                              |
+| 贡献者页文案、复制提示词、邮件模板               | `src/features/contribute/components/ContributePage.astro`        |
+| 公告条目                                         | `src/features/notice/data/notices.json`                          |
+| 公告页标题、空态与版式                           | `src/features/notice/lib/copy.ts`、`components/NoticePage.astro` |
+| 成员分享条目与版式                               | `src/features/shares/lib/shares.ts`                              |
+| 提交分享页的三行模板与邮件入口                   | `src/features/shares/components/ShareSubmitPage.astro`           |
+| Agent Skill 的名称、说明、步骤与顺序             | `src/features/skills/packages/<name>/SKILL.md`                   |
+| Skills frontmatter 字段与校验规则                | `src/features/skills/schema.ts`                                  |
+| Skills 目录页与极简 Skill 页面版式               | `src/features/skills/components/`                                |
+| Skills 机器可读目录（index.json）                | `src/features/skills/lib/skills-manifest.ts`                     |
+| 问题反馈表单、邮件主题与样式                     | `src/features/feedback/components/FeedbackPage.astro`            |
+| 退出维护组说明页文案与邮件入口                   | `src/features/leave/components/LeavePage.astro`                  |
+| 投稿页（预检、身份面板、提交状态）               | `src/features/submit/components/SubmitPage.astro`                |
+| 我的投稿清单 / 审核台                            | `src/features/submissions/`、`src/features/review/`              |
+| 投稿接口与浏览器端请求封装                       | `cloud-functions/api/`、`src/shared/lib/submit-api.ts`           |
+| 月报元数据规则（三处共用）                       | `src/shared/content/meta.ts`                                     |
+| 首页/关于页共用的 Exp 旋转释义                   | `src/shared/config/exp-words.ts`                                 |
+| 品牌名、站点域名、默认标题/描述                  | `src/shared/config/site.ts`                                      |
+| 默认分享图、社交账号、AI 爬虫策略、llms.txt 内容 | `src/shared/config/seo.ts`                                       |
+| 页面 title / description / 分享图 / noindex      | 页面里的 `<BaseLayout ... />` props                              |
+| 全站样式变量（字体、颜色）                       | `src/shared/styles/global.css`                                   |
+| 通用按钮、容器、主题切换、Exp 字标、回到顶部     | `src/shared/ui/`                                                 |
+| 移动端 App 顶栏、底部 Tab 与「更多」抽屉         | `src/layouts/MobileAppBar.astro`、`MobileTabBar.astro`           |
+| 移动端 Tab / 更多菜单入口                        | `src/shared/config/mobile-nav.ts`                                |
+| PWA 安装信息、快捷方式与离线缓存                 | `site.webmanifest.ts`、`src/pages/sw.js.ts`                      |
+| 新增页面路由                                     | `src/pages/`，展示内容放进 `src/features/<功能>/`                |
+| 更换 logo 后重新生成图标与分享图                 | 替换 `public/logo.svg` 后运行 `npm run assets:generate`          |
+| 调整架构规则                                     | `docs/architecture.md`、检查器、测试三处同步修改                 |
+| SEO / GEO 细节                                   | [docs/seo-geo.md](docs/seo-geo.md)                               |
 
 ## 投稿链路
 
@@ -262,8 +265,9 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   （三行模板：标题 / 一个 HTML（链接或附件）/ 分享人；主题前缀「成员分享」，收件 `hi@aiexpclub.com`），
   与 `/submit/` 的投稿分开。
   该栏目已在主导航、首页站点索引与「栏目介绍」、页脚「栏目」列同时出现。
-- 公告页已上线 `/notice/`：使用全站页头与页脚，正文为窄栏公告列表（加入审核、共学安排、成员更新、内容授权、邮箱 agent 数据），
-  页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
+- 公告页已上线 `/notice/`：使用全站页头与页脚，正文为窄栏公告列表，条目写在
+  `src/features/notice/data/notices.json`（标题与空态在 `lib/copy.ts`）；目前公告已清空，
+  页面显示空态文案。页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
 - Agent Skills 目录已上线 `/skills/`：每个 Skill 是一份位于
   `src/features/skills/packages/<name>/SKILL.md` 的独立技能包，通过 `src/content.config.ts` 的
   `skills` 集合加载；当前收录 `aiexpclub-submit-project`、`aiexpclub-monthly-report`、`contribute`、

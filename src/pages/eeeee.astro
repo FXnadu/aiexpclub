@@ -1,0 +1,20 @@
+---
+/**
+ * 「EEEEE」页路由：从关于页的「了解更多」进来。
+ * 不进主导航——它是理念的展开，不是新的栏目。
+ */
+import { PhilosophyPage } from '@/features/philosophy';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="EEEEE"
+  description="AIExpClub 的 EEEEE（5 个 E）：探索 AI、试做 MVP、展示作品、分享经验，和前四件事走完之后成为的专家。每一个 E 在这里单独讲一次。"
+  breadcrumbs={[
+    { name: '首页', path: '/' },
+    { name: '关于 AIExpClub', path: '/about/' },
+    { name: 'EEEEE' },
+  ]}
+>
+  <PhilosophyPage />
+</BaseLayout>

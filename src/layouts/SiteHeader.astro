@@ -10,8 +10,8 @@ interface Props {
 const { overlay = false } = Astro.props;
 const currentPath = Astro.url.pathname;
 
-/** 主导航：首页固定打头，其余来自全站导航配置 */
-const navItems = [{ label: '首页', href: '/' }, ...siteConfig.nav];
+/** 主导航：首页固定打头，其余来自站头 tab 配置（headerNav，可与页脚 nav 不同） */
+const navItems = [{ label: '首页', href: '/' }, ...siteConfig.headerNav];
 
 function isCurrent(href: string): boolean {
   if (href.startsWith('/#')) return false;
@@ -25,60 +25,38 @@ function isCurrent(href: string): boolean {
   data-header-overlay={overlay ? '' : undefined}
 >
   <Container class="flex h-full items-center justify-between gap-4 sm:gap-6">
-    <a href="/" class="flex flex-none items-center" aria-label={`${siteConfig.name} 首页`}>
-      <svg class="brand-logo" viewBox="0 0 430 120" aria-hidden="true" focusable="false">
-        <g fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="butt">
-          <path d="M 97.24 38.50 A 43 43 0 1 1 81.50 22.76"></path>
-        </g>
-        <g transform="translate(60 60) rotate(-45)" fill="currentColor">
+    <a href="/" class="brand" aria-label={`${siteConfig.name} 首页`}>
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <path
+          d="M14 0 H50 A14 14 0 0 1 64 14 V50 A14 14 0 0 1 50 64 H14 A14 14 0 0 1 0 50 V14 A14 14 0 0 1 14 0 Z"
+          fill="#2b4fe0"
+        />
+        <g fill="#ffffff">
           <path
-            fill-rule="evenodd"
-            d="M -32 0 L -2 -5.2 L 36 0 L -2 5.2 Z
-               M 0 -1.8 A 1.8 1.8 0 1 0 0 1.8
-               A 1.8 1.8 0 1 0 0 -1.8 Z"
-          ></path>
-          <circle cx="41" cy="0" r="3.8"></circle>
+            d="M3.29 0 37.45 -100H64.3L99.33 0H76.58L60.54 -48.26Q57.65 -57.58 54.66 -68.69Q51.68 -79.8 48.39 -92.95H52.89Q49.66 -79.73 46.88 -68.56Q44.09 -57.38 41.34 -48.26L25.91 0ZM24.63 -23.22V-39.26H77.99V-23.22Z"
+            transform="translate(7.61 39.5) scale(0.1550)"
+          />
+          <path d="M29.53 -100V0H9.06V-100Z" transform="translate(22.91 39.5) scale(0.1550)" />
+          <path
+            d="M9.06 0V-100H75.97V-83.02H29.53V-58.86H72.48V-42.15H29.53V-16.98H76.11V0Z"
+            transform="translate(28.29 39.5) scale(0.1550)"
+          />
+          <path
+            d="M52.75 1.34Q39.46 1.34 28.96 -4.7Q18.46 -10.74 12.38 -22.21Q6.31 -33.69 6.31 -49.93Q6.31 -66.24 12.42 -77.75Q18.52 -89.26 29.06 -95.3Q39.6 -101.34 52.75 -101.34Q61.28 -101.34 68.62 -98.96Q75.97 -96.58 81.68 -92.01Q87.38 -87.45 91.01 -80.84Q94.63 -74.23 95.77 -65.77H75.03Q74.36 -69.93 72.45 -73.12Q70.54 -76.31 67.68 -78.56Q64.83 -80.81 61.14 -81.98Q57.45 -83.15 53.15 -83.15Q45.37 -83.15 39.5 -79.26Q33.62 -75.37 30.37 -67.95Q27.11 -60.54 27.11 -49.93Q27.11 -39.13 30.4 -31.74Q33.69 -24.36 39.53 -20.6Q45.37 -16.85 53.09 -16.85Q57.38 -16.85 61.04 -18.02Q64.7 -19.19 67.62 -21.44Q70.54 -23.69 72.45 -26.91Q74.36 -30.13 75.1 -34.23H95.84Q95.03 -27.25 91.71 -20.87Q88.39 -14.5 82.89 -9.46Q77.38 -4.43 69.8 -1.54Q62.21 1.34 52.75 1.34Z"
+            transform="translate(40.63 39.5) scale(0.1550)"
+          />
         </g>
-
-        <text x="130" y="55" fill="currentColor" font-size="43" letter-spacing="-0.4">
-          <tspan font-family="'Inter', 'Helvetica Neue', Arial, sans-serif" font-weight="500">
-            AI
-          </tspan>
-          <tspan
-            dx="6"
-            font-family="'M PLUS Rounded 1c', 'SF Pro Rounded', ui-rounded, sans-serif"
-            font-weight="700"
-          >
-            E
-          </tspan>
-          <tspan
-            dx="0"
-            font-family="'Inter', 'Helvetica Neue', Arial, sans-serif"
-            font-weight="700"
-          >
-            xp
-          </tspan>
-          <tspan
-            dx="8"
-            font-family="'Inter', 'Helvetica Neue', Arial, sans-serif"
-            font-weight="300"
-          >
-            Club
-          </tspan>
-        </text>
-
-        <text
-          x="130"
-          y="101"
-          fill="currentColor"
-          font-size="37.5"
-          font-family="'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif"
-          font-weight="500"
-          letter-spacing="0.2"
-        >
-          AI<tspan dx="2">探索俱乐部</tspan>
-        </text>
       </svg>
+      <span class="brand-text">
+        <span class="brand-name">
+          <span class="w-ai">AI</span>
+          <span class="w-exp">Exp</span>
+          <span class="w-club">Club</span>
+        </span>
+        <span class="brand-sub">
+          AI<span class="sub-zh">探索俱乐部</span>
+        </span>
+      </span>
     </a>
 
     <nav class="nav-links" aria-label="主导航">
@@ -163,12 +141,60 @@ function isCurrent(href: string): boolean {
       visibility 0s;
   }
 
-  .brand-logo {
+  .brand {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+  }
+
+  .brand-mark {
     display: block;
     flex: 0 0 auto;
-    width: auto;
-    height: 38px;
-    color: var(--ink);
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .brand-name {
+    display: block;
+    font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .w-ai {
+    font-weight: 500;
+  }
+
+  .w-exp {
+    font-weight: 700;
+  }
+
+  .w-club {
+    margin-left: 0.08em;
+    font-weight: 300;
+  }
+
+  .brand-sub {
+    display: block;
+    font-family: 'Inter', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    color: var(--muted, #74746c);
+  }
+
+  .sub-zh {
+    margin-left: 0.3em;
   }
 
   .nav-links {
@@ -221,9 +247,14 @@ function isCurrent(href: string): boolean {
     }
   }
 
-  @media (max-width: 600px) {
-    .brand-logo {
+  @media (max-width: 1024px) {
+    .brand-mark {
+      width: 30px;
       height: 30px;
+    }
+
+    .brand-name {
+      font-size: 15px;
     }
   }
 

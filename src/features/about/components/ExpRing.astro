@@ -1,0 +1,476 @@
+---
+/**
+ * 「5 个 E」的环形图示：光点在环上顺时针一直转，经过哪个节点哪个节点亮起来；
+ * 走满这一圈，环心的 Expert 才亮——四件事转完了才叫专家。
+ * 这套动画只演一次，之后不再重来，只留光点继续一圈一圈转。
+ *
+ * 只画图，不含标题与说明文字——文案与两栏排版在 `AboutNote` 里，这里只占右侧一栏。
+ * 尺寸按 760×600 的 viewBox 设计，实际显示宽度由容器决定；
+ * 容器变窄时按比例放大字号，避免整张图缩小后文字跟着变成蚂蚁。
+ */
+import type { ExpStep } from '../lib/about';
+
+interface Props {
+  steps: readonly ExpStep[];
+  result: ExpStep;
+}
+
+const { steps, result } = Astro.props;
+
+/** 环心与半径 */
+const CENTER = { x: 380, y: 300 };
+const RADIUS = 165;
+
+/** 四个节点在环上的位置（顺时针，从正上方开始）与各自文字的锚点 */
+const NODE_SLOTS = [
+  { x: CENTER.x, y: CENTER.y - RADIUS, mx: CENTER.x, letterY: 84, glossY: 108, anchor: 'middle' },
+  {
+    x: CENTER.x + RADIUS,
+    y: CENTER.y,
+    mx: CENTER.x + RADIUS + 24,
+    letterY: 294,
+    glossY: 318,
+    anchor: 'start',
+  },
+  { x: CENTER.x, y: CENTER.y + RADIUS, mx: CENTER.x, letterY: 505, glossY: 529, anchor: 'middle' },
+  {
+    x: CENTER.x - RADIUS,
+    y: CENTER.y,
+    mx: CENTER.x - RADIUS - 24,
+    letterY: 294,
+    glossY: 318,
+    anchor: 'end',
+  },
+] as const;
+
+const circumference = Math.round(2 * Math.PI * RADIUS);
+const label = `${steps
+  .map((step) => `${step.letter} ${step.gloss}`)
+  .join('、')}，四件事转完一圈，${result.letter}（${result.gloss}）才亮起来`;
+---
+
+<figure class="exp-chart">
+  <script is:inline>
+    (() => {
+      const figure = document.currentScript?.closest('figure');
+      if (!figure) return;
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (calm || !('IntersectionObserver' in window)) return;
+      figure.classList.add('is-primed');
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          figure.classList.add('is-live');
+          observer.disconnect();
+        },
+        { threshold: 0.3 },
+      );
+      observer.observe(figure);
+    })();
+  </script>
+
+  <svg class="exp-chart-svg" viewBox="0 0 760 600" role="img" aria-label={label}>
+    <circle
+      class="exp-chart-line"
+      cx={CENTER.x}
+      cy={CENTER.y}
+      r={RADIUS}
+      style={`--len:${circumference}`}
+    />
+
+    <circle class="halo" cx={CENTER.x} cy={CENTER.y} r="82" />
+
+    {/* 光点经过节点时，从那个节点荡开三圈涟漪，只荡一次 */}
+    {steps.map((_, index) => (
+      <g class="ripples" style={`--i:${index}`}>
+        <circle class="ripple ripple--1" cx={NODE_SLOTS[index].x} cy={NODE_SLOTS[index].y} r="5" />
+        <circle class="ripple ripple--2" cx={NODE_SLOTS[index].x} cy={NODE_SLOTS[index].y} r="5" />
+        <circle class="ripple ripple--3" cx={NODE_SLOTS[index].x} cy={NODE_SLOTS[index].y} r="5" />
+      </g>
+    ))}
+
+    {steps.map((step, index) => {
+      const slot = NODE_SLOTS[index];
+      return (
+        <g class="stage" style={`--i:${index}`}>
+          <circle class="node" cx={slot.x} cy={slot.y} r="5" />
+          <text class="letter" x={slot.mx} y={slot.letterY} text-anchor={slot.anchor}>
+            {step.letter}
+          </text>
+          <text class="gloss" x={slot.mx} y={slot.glossY} text-anchor={slot.anchor}>
+            {step.gloss}
+          </text>
+        </g>
+      );
+    })}
+
+    <text class="result" x={CENTER.x} y={CENTER.y + 4} text-anchor="middle">
+      {result.letter}
+    </text>
+    <text class="result-gloss" x={CENTER.x} y={CENTER.y + 34} text-anchor="middle">
+      {result.gloss}
+    </text>
+
+    {/* 光点放在最后画：它要压在四个节点圆点的上面，经过时才不会被吃掉 */}
+    <g class="orbit" aria-hidden="true">
+      <circle class="orbit-dot" cx={CENTER.x} cy={CENTER.y - RADIUS} r="3" />
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .exp-chart {
+    container-type: inline-size;
+    margin: 0;
+  }
+
+  .exp-chart-svg {
+    display: block;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    overflow: visible;
+  }
+
+  .exp-chart-line {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: var(--len);
+    stroke-dashoffset: 0;
+    transform: rotate(-90deg);
+    transform-origin: 380px 300px;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* 环心的淡蓝底：走满一圈之后才铺上 */
+  .halo {
+    fill: var(--blue-soft);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /*
+   * 涟漪：三圈细线依次荡开，外圈最远、内圈最近。
+   * 半径用 SVG 的 r 做动画，再配 vector-effect，描边不会跟着半径一起变粗。
+   * 三圈各从一个错开的半径出发，所以任何时候都是一圈套一圈，不会挤成一簇。
+   */
+  .ripple {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 1.1;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+  }
+
+  .ripple--1 {
+    --from: 5px;
+    --reach: 34px;
+    --peak: 0.45;
+    --lag: 0s;
+  }
+
+  .ripple--2 {
+    --from: 8px;
+    --reach: 24px;
+    --peak: 0.32;
+    --lag: 0.24s;
+  }
+
+  .ripple--3 {
+    --from: 12px;
+    --reach: 17px;
+    --peak: 0.18;
+    --lag: 0.48s;
+  }
+
+  .orbit {
+    transform-origin: 380px 300px;
+  }
+
+  .orbit-dot {
+    fill: var(--blue);
+  }
+
+  .stage {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .node {
+    fill: var(--paper);
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .letter {
+    fill: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 23px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .gloss {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+  }
+
+  /* 环心的 Expert：走满一圈才亮，亮起来就一直亮着 */
+  .result {
+    fill: var(--blue);
+    font-family: var(--font-sans);
+    font-size: 33px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .result-gloss {
+    fill: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /*
+   * 只演一次：0–6s 光点绕环一圈，四个节点依次亮起；
+   * 走满这一圈，环心才铺色、Expert 亮起——这时候才叫专家。
+   * 之后不重来：光点继续一圈一圈转下去，节点和 Expert 一直亮着。
+   */
+  .exp-chart.is-live .orbit {
+    animation: exp-travel 6s linear infinite;
+  }
+
+  /* 节点在光点经过它的那一刻亮起，亮完就留着 */
+  .exp-chart.is-live .stage {
+    animation: exp-light 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+    animation-delay: calc(var(--i, 0) * 1.5s);
+  }
+
+  /* 同一刻，这个节点向外荡开涟漪，三圈错开出发，只荡一次 */
+  /* 整段（含最后一圈的延迟）收在 1.4 秒内，比下一个节点早 0.1 秒收干净，
+     任何时候图里都只有一组涟漪，不会两处同时荡 */
+  .exp-chart.is-live .ripple {
+    animation: exp-ripple 0.92s cubic-bezier(0.22, 0.6, 0.4, 1) both;
+    animation-delay: calc(var(--i, 0) * 1.5s + var(--lag, 0s));
+  }
+
+  /* 节点本身在那一刻轻轻一顶，把「被走过」这件事落在实体上；
+     同时从空心圈变成实心蓝点——被走过的地方是点，不是又一圈线 */
+  .exp-chart.is-live .node {
+    animation:
+      exp-node 0.9s ease-out both,
+      exp-fill 0.7s ease-out both;
+    animation-delay: calc(var(--i, 0) * 1.5s), calc(var(--i, 0) * 1.5s);
+  }
+
+  .exp-chart.is-live .halo {
+    animation: exp-bloom 1.2s ease-out 6s both;
+  }
+
+  .exp-chart.is-live .result {
+    animation: exp-arrive 0.9s ease-out 6.1s both;
+  }
+
+  .exp-chart.is-live .result-gloss {
+    animation: exp-arrive-soft 0.9s ease-out 6.4s both;
+  }
+
+  @keyframes exp-travel {
+    from {
+      transform: rotate(0deg);
+    }
+
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes exp-light {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes exp-ripple {
+    0% {
+      r: var(--from);
+      opacity: 0;
+    }
+
+    14% {
+      opacity: var(--peak);
+    }
+
+    55% {
+      opacity: calc(var(--peak) * 0.55);
+    }
+
+    100% {
+      r: var(--reach);
+      opacity: 0;
+    }
+  }
+
+  @keyframes exp-node {
+    0% {
+      transform: scale(1);
+    }
+
+    14% {
+      transform: scale(1.5);
+    }
+
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes exp-fill {
+    from {
+      fill: var(--paper);
+      stroke: var(--line-strong);
+    }
+
+    to {
+      fill: var(--blue);
+      stroke: var(--blue);
+    }
+  }
+
+  @keyframes exp-bloom {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+
+    60% {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes exp-arrive {
+    from {
+      opacity: 0.18;
+      transform: scale(0.96);
+    }
+
+    60% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes exp-arrive-soft {
+    from {
+      opacity: 0.18;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* 还没进入视口时先停在 0 秒的定格上：环没画完、节点没亮、Expert 只是淡影 */
+  .exp-chart.is-primed:not(.is-live) .exp-chart-line {
+    stroke-dashoffset: var(--len);
+  }
+
+  .exp-chart.is-primed:not(.is-live) .orbit,
+  .exp-chart.is-primed:not(.is-live) .stage,
+  .exp-chart.is-primed:not(.is-live) .ripple,
+  .exp-chart.is-primed:not(.is-live) .halo,
+  .exp-chart.is-primed:not(.is-live) .result,
+  .exp-chart.is-primed:not(.is-live) .result-gloss {
+    animation-play-state: paused;
+  }
+
+  /* 窄屏时整张图会等比缩小，字号按容器放大一档，抵消缩放 */
+  @container (max-width: 620px) {
+    .letter {
+      font-size: 27px;
+    }
+
+    .gloss {
+      font-size: 18px;
+    }
+
+    .result {
+      font-size: 40px;
+    }
+
+    .result-gloss {
+      font-size: 18px;
+    }
+  }
+
+  @container (max-width: 430px) {
+    .letter {
+      font-size: 30px;
+    }
+
+    .gloss {
+      font-size: 20px;
+    }
+
+    .result {
+      font-size: 44px;
+    }
+
+    .result-gloss {
+      font-size: 20px;
+    }
+  }
+
+  /* 系统开了「减少动态效果」：直接给完成态，不转也不闪 */
+  @media (prefers-reduced-motion: reduce) {
+    .orbit {
+      display: none;
+    }
+
+    .exp-chart-line {
+      transition: none;
+      stroke-dashoffset: 0;
+    }
+
+    .stage,
+    .node,
+    .halo,
+    .result,
+    .result-gloss {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+
+    .ripple {
+      animation: none;
+      opacity: 0;
+    }
+  }
+</style>

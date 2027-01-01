@@ -6,21 +6,19 @@
  */
 import Container from '@/shared/ui/Container.astro';
 import { CHANNELS } from '../lib/channels';
+import { JOIN_COPY } from '../lib/copy';
 ---
 
 <div class="join-page">
   <Container>
     <header class="join-head">
-      <p class="label">Join us</p>
+      <p class="label">{JOIN_COPY.label}</p>
       <h1 class="page-title">
         加入俱乐部，
         <br />
         <span class="hl">扫码进群。</span>
       </h1>
-      <p class="hero-desc">
-        三个入口任选一个：QQ 群、微信群，或加管理员个微。微信群二维码 7
-        天内有效，过期就加个微，备注里写上你的来意。
-      </p>
+      <p class="hero-desc">{JOIN_COPY.desc}</p>
     </header>
 
     <div class="channels">

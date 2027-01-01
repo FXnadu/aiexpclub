@@ -4,6 +4,7 @@
  * 列表在构建时扫 public/shares/ 生成（../lib/shares.ts），页面只负责排版；没有数据时显示空状态与投稿入口。
  */
 import Container from '@/shared/ui/Container.astro';
+import { SHARES_COPY } from '../lib/copy';
 import { getShares } from '../lib/shares';
 
 const shares = getShares();
@@ -12,13 +13,10 @@ const shares = getShares();
 <div class="shares-page">
   <Container>
     <header class="shares-head">
-      <h1 class="hero-title">成员分享</h1>
-      <p class="shares-intro">
-        羊毛、好用的工具、别人做的 PPT、成员自己做的 HTML
-        页面，都放这里，点开直接用。分享不用写介绍，一句标题说清为什么值得点开就行。
-      </p>
+      <h1 class="hero-title">{SHARES_COPY.title}</h1>
+      <p class="shares-intro">{SHARES_COPY.intro}</p>
       <a class="shares-cta" href="/submit/?kind=share">
-        上传我的分享
+        {SHARES_COPY.cta}
       </a>
     </header>
 
@@ -52,10 +50,7 @@ const shares = getShares();
         })}
       </ul>
     ) : (
-      <p class="shares-empty">
-        分享还在收集中，第一批会陆续放上来。想先把自己的链接、文件或 HTML
-        放上去，点上面的「上传我的分享」，一句标题、一个链接就够了。
-      </p>
+      <p class="shares-empty">{SHARES_COPY.empty}</p>
     )}
   </Container>
 </div>

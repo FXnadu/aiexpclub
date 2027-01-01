@@ -7,41 +7,40 @@
  * 预览走 `/api/preview/<id>`：响应头带 CSP sandbox，iframe 里是隔离的不透明源。
  */
 import Container from '@/shared/ui/Container.astro';
+import { SUBMISSIONS_COPY } from '../lib/copy';
 ---
 
 <div class="submissions-page">
   <Container width="narrow">
     <header>
-      <p class="label">Mine</p>
-      <h1 class="hero-title">我的投稿</h1>
-      <p class="hero-desc">
-        状态灯：待审 → 已发布，或者被驳回并写明原因。这里的每一份都在审核队列里排队，不用重复提交。
-      </p>
+      <p class="label">{SUBMISSIONS_COPY.label}</p>
+      <h1 class="hero-title">{SUBMISSIONS_COPY.title}</h1>
+      <p class="hero-desc">{SUBMISSIONS_COPY.desc}</p>
     </header>
 
     <div class="bar">
       <p class="who" id="who">
-        正在确认身份…
+        {SUBMISSIONS_COPY.whoPending}
       </p>
       <div class="row">
         <a class="btn btn-ghost btn-sm" href="/submit/">
-          再交一份
+          {SUBMISSIONS_COPY.againLabel}
         </a>
         <button class="btn btn-ghost btn-sm" id="reloadBtn" type="button">
-          刷新
+          {SUBMISSIONS_COPY.reloadLabel}
         </button>
       </div>
     </div>
 
     <div class="guest" id="guest" hidden>
-      <p>没看到登录状态。去投稿页填邮箱就能投稿，或者在投稿页粘一次投稿密钥。</p>
+      <p>{SUBMISSIONS_COPY.guestHint}</p>
       <a class="btn btn-sm" href="/submit/">
-        去投稿页
+        {SUBMISSIONS_COPY.gotoLabel}
       </a>
     </div>
 
     <p class="empty" id="empty" hidden>
-      还没有投稿。交第一个 HTML 试试。
+      {SUBMISSIONS_COPY.empty}
     </p>
 
     <ul class="list" id="list"></ul>

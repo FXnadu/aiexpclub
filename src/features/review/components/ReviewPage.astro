@@ -8,17 +8,16 @@
  * 拿不到本站 cookie 与 DOM，这是同源渲染任意投稿内容的唯一安全做法。
  */
 import Container from '@/shared/ui/Container.astro';
+import { REVIEW_COPY } from '../lib/copy';
 ---
 
 <div class="review-page">
   <Container>
     <header class="head">
       <div>
-        <p class="label">Review</p>
-        <h1 class="hero-title">审核台</h1>
-        <p class="hero-desc">
-          只看两件事：渲染出来对不对，元数据与正文是否一致。发布走一次 commit，CI 过了才上线。
-        </p>
+        <p class="label">{REVIEW_COPY.label}</p>
+        <h1 class="hero-title">{REVIEW_COPY.title}</h1>
+        <p class="hero-desc">{REVIEW_COPY.desc}</p>
       </div>
       <div class="gate" id="gate">
         <div class="gate-form">
@@ -89,9 +88,7 @@ import Container from '@/shared/ui/Container.astro';
     <p class="status" id="status" role="status" aria-live="polite"></p>
 
     <div class="outbox-bar" id="outboxBar" hidden>
-      <p class="outbox-hint">
-        没有配邮箱服务商时，这里就是「发信」：复制正文里的链接，用微信或其他方式发给本人即可。
-      </p>
+      <p class="outbox-hint">{REVIEW_COPY.outboxHint}</p>
       <div class="outbox-form">
         <input
           class="input"

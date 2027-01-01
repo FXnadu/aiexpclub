@@ -1,0 +1,96 @@
+---
+/**
+ * 正文块渲染：把 `data/*.json` 里的 ContentBlock[] 渲染成段落与列表。
+ *
+ * 这里同时是正文排版的唯一来源：段落/列表的字号、行高、间距、行内强调样式都在本组件里，
+ * 页面只通过下面几个 CSS 变量调差异，不再各自复制一遍 `p { … }`：
+ *
+ * - `--richtext-size` 字号（默认 15px）
+ * - `--richtext-leading` 行高（默认 1.9）
+ * - `--richtext-gap` 段间距（默认 20px）
+ * - `--richtext-strong-weight` 加粗字重（默认 600）
+ * - `--richtext-top` 与上方标题的间距（默认 0）
+ */
+import type { ContentBlock } from '@/shared/content/blocks';
+
+interface Props {
+  blocks: readonly ContentBlock[];
+}
+
+const { blocks } = Astro.props;
+---
+
+<div class="rich-text">
+  {blocks.map((block) =>
+    block.type === 'ul' ? (
+      <ul>
+        {block.items?.map((item) => (
+          <li set:html={item} />
+        ))}
+      </ul>
+    ) : (
+      <p set:html={block.html ?? ''} />
+    ),
+  )}
+</div>
+
+<style>
+  /* 变量只在用的时候给默认值，不在 .rich-text 上重新声明，
+     否则会盖掉调用方容器继承下来的取值。 */
+  .rich-text {
+    font-size: var(--richtext-size, 15px);
+    line-height: var(--richtext-leading, 1.9);
+    margin-top: var(--richtext-top, 0);
+  }
+
+  .rich-text p,
+  .rich-text ul {
+    margin: 0 0 var(--richtext-gap, 20px);
+  }
+
+  .rich-text p {
+    color: var(--ink-2);
+    font-size: var(--richtext-size, 15px);
+    line-height: var(--richtext-leading, 1.9);
+  }
+
+  .rich-text ul {
+    padding-left: 1.15em;
+    color: var(--ink-2);
+    font-size: var(--richtext-size, 15px);
+    line-height: var(--richtext-leading, 1.9);
+    list-style-type: disc;
+  }
+
+  .rich-text li + li {
+    margin-top: 6px;
+  }
+
+  .rich-text li::marker {
+    color: var(--muted);
+  }
+
+  .rich-text > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* 块内的行内标签来自 set:html，拿不到组件的作用域标记，必须用 :global 才能命中 */
+  .rich-text :global(strong) {
+    color: var(--ink);
+    font-weight: var(--richtext-strong-weight, 600);
+  }
+
+  .rich-text :global(em) {
+    color: var(--ink);
+    font-style: normal;
+  }
+
+  .rich-text :global(a) {
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    color: var(--blue);
+  }
+
+  .rich-text :global(a:hover) {
+    border-color: var(--blue);
+  }
+</style>

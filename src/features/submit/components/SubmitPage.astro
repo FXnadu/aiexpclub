@@ -11,6 +11,7 @@
  */
 import { siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
+import { SUBMIT_COPY } from '../lib/copy';
 
 const contactEmail = siteConfig.contactEmail;
 /** Skill 原文：src/features/skills/packages/aiexpclub-post/SKILL.md */
@@ -27,10 +28,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
         <br />
         <span class="hl">剩下交给审核。</span>
       </h1>
-      <p class="hero-desc">
-        不用注册、不用等激活邮件。填邮箱、选文件、提交，一步到位；没加入过的邮箱会一起进入申请流程，
-        管理员审核投稿时顺便通过账号。
-      </p>
+      <p class="hero-desc">{SUBMIT_COPY.desc}</p>
     </header>
 
     <section class="section" aria-label="身份">
@@ -58,9 +56,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
       <div class="auth" id="authPanel" hidden>
         <div class="auth-block">
           <h3>用邮箱投稿</h3>
-          <p class="hint">
-            填你常用的邮箱。加入过的直接投；没加入过的会先记一条申请，和这份投稿一起审核。
-          </p>
+          <p class="hint">{SUBMIT_COPY.emailHint}</p>
           <div class="row">
             <input
               class="input"
@@ -109,12 +105,12 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     <section class="section" aria-label="文件">
       <h2>2 · 文件</h2>
       <p class="hint">
-        <strong>成员分享</strong>：单个 HTML，所有 CSS / JS 内联，图片用 base64，上限 5MB。
+        <strong>成员分享</strong>：{SUBMIT_COPY.fileShare}
         <br />
-        <strong>成员项目</strong>：单个 HTML，或者一个 zip 压缩包（可带图片、CSS 等素材），上限
-        20MB。 压缩包里的入口文件要放在根目录，文件名 <code>index.html</code>。元数据写法见
+        <strong>成员项目</strong>：{SUBMIT_COPY.fileProjectLead} <code>index.html</code>
+        {SUBMIT_COPY.fileSpecLead}
         <a href={specUrl} target="_blank" rel="noopener">
-          投稿规范
+          {SUBMIT_COPY.specLabel}
         </a>
         。
       </p>
@@ -193,7 +189,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     </section>
 
     <p class="note">
-      月报由管理员发布，不开放成员投稿。其他问题联系：
+      {SUBMIT_COPY.note}
       <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
     </p>
   </Container>
@@ -721,11 +717,8 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     font-size: 13.5px;
   }
 
-  .state.is-ok::before {
-    content: '●';
-    margin-right: 8px;
+  .state.is-ok {
     color: var(--green);
-    font-size: 10px;
   }
 
   .signed-in[hidden],

@@ -2,103 +2,36 @@
 /**
  * 公告页面：按设计稿实现的窄栏内容区。
  * 页头与页脚由 BaseLayout 提供，颜色、字体跟随全站设计令牌（含深色模式）。
+ * 正文不在这个文件里：条目在 `data/notices.json`，标题与空态在 `lib/copy.ts`。
  */
-import { siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
+import RichText from '@/shared/ui/RichText.astro';
+import { NOTICE_COPY } from '../lib/copy';
+import { getNotices } from '../lib/notices';
 
-const contactEmail = siteConfig.contactEmail;
+const notices = getNotices();
 ---
 
 <div class="notice-page">
   <Container width="narrow">
     <header>
-      <h1 class="notice-title">公告</h1>
+      <h1 class="notice-title">{NOTICE_COPY.title}</h1>
     </header>
 
     <div class="notice-list">
-      <article class="notice-item">
-        <p class="notice-date">
-          <time datetime="2026-12-30">2026-12-30</time>
-        </p>
-        <h2>投稿改成「交一个 HTML」，邮件只负责确认身份</h2>
-        <p>
-          从今天起，投稿不再要求把 HTML 当附件发邮件。打开
-          <a href="/submit/">投稿页</a>，选一个 HTML，页面里会先跑一遍和服务器完全一致的元数据校验，
-          通过就直接进审核队列；剩下的回执、审核结果、发布通知都发到你的邮箱。
-        </p>
-        <p>
-          身份也只需要邮箱确认一次：登记后收一封激活信，点开拿到长期投稿密钥，之后让 AI
-          用它替你投稿，不用每次都等邮件。
-        </p>
-        <p>
-          同时停用「邮箱 agent
-          自动审核加入申请」：来信由人读，不再自动通过。成员项目与分享的通道还在改造， 暂时仍然发到{' '}
-          <a href={`mailto:${contactEmail}`}>{contactEmail}</a>。
-        </p>
-      </article>
-
-      <article class="notice-item">
-        <p class="notice-date">
-          <time datetime="2026-12-20">2026-12-20</time>
-        </p>
-        <h2>加入申请改为邮箱 agent 自动审核</h2>
-        <p>
-          即日起，加入申请统一发到 <a href={`mailto:${contactEmail}`}>{contactEmail}</a>。
-          主题写「加入 AIExpClub」，正文写昵称、简介（头像可选）；邮箱不写，默认用发件邮箱。 邮箱由
-          agent 接管，会自动识别并审核，通过后回信。
-        </p>
-        <p>这条公告的自动审核已按 2026-12-30 的公告停用，留档不再生效。</p>
-      </article>
-
-      <article class="notice-item">
-        <p class="notice-date">
-          <time datetime="2026-12-13">2026-12-13</time>
-        </p>
-        <h2>周三共学：Agent 的记忆与上下文</h2>
-        <p>本周三 20:00 线上共学，主题是「Agent 的记忆与上下文」。聊三个问题：</p>
-        <ul>
-          <li>长期记忆存什么、存多久</li>
-          <li>上下文窗口满了之后怎么办</li>
-          <li>怎么判断一段记忆该不该被召回</li>
-        </ul>
-        <p>参与方式见群公告。没有回放，结束后整理一份文字纪要发在成员页。</p>
-      </article>
-
-      <article class="notice-item">
-        <p class="notice-date">
-          <time datetime="2026-12-06">2026-12-06</time>
-        </p>
-        <h2>新成员 14 位，成员页已更新</h2>
-        <p>
-          过去两周通过邮箱申请加入的 14 位成员，头像与简介已同步到成员页。 其中 9 位来自推荐，5
-          位自行申请。
-        </p>
-        <p>如果发现自己的信息有误，直接回复那封回信，agent 会处理。</p>
-      </article>
-
-      <article class="notice-item">
-        <p class="notice-date">
-          <time datetime="2026-11-29">2026-11-29</time>
-        </p>
-        <h2>内容授权说明</h2>
-        <p>
-          俱乐部内部分享的笔记、纪要、代码片段，默认采用
-          <strong>CC BY-NC 4.0</strong> 授权。对外转载时请保留出处和作者。
-        </p>
-        <p>不希望被转载的内容，在分享时标注「仅内部」即可，后续整理时会被跳过。</p>
-      </article>
-
-      <article class="notice-item">
-        <p class="notice-date">
-          <time datetime="2026-11-18">2026-11-18</time>
-        </p>
-        <h2>邮箱 agent 试运行期间的处理量</h2>
-        <p>
-          试运行 30 天，共收到 63 封申请邮件，自动通过 51 封，回信补材料 9 封， 转人工 3
-          封。平均处理时间 4 分钟。
-        </p>
-        <p>转人工的主要原因是头像链接失效、简介为空。这两项现在会在回信里直接提示补全。</p>
-      </article>
+      {notices.length > 0 ? (
+        notices.map((notice) => (
+          <article class="notice-item">
+            <p class="notice-date">
+              <time datetime={notice.date}>{notice.date}</time>
+            </p>
+            <h2>{notice.title}</h2>
+            <RichText blocks={notice.blocks} />
+          </article>
+        ))
+      ) : (
+        <p class="notice-empty">{NOTICE_COPY.empty}</p>
+      )}
     </div>
   </Container>
 </div>
@@ -127,8 +60,25 @@ const contactEmail = siteConfig.contactEmail;
   }
 
   .notice-item {
+    /* 正文排版由 RichText 统一提供，这里只调公告的差异值 */
+    --richtext-size: 14.5px;
+    --richtext-leading: 1.85;
+    --richtext-gap: 10px;
+    --richtext-top: 10px;
+    --richtext-strong-weight: 500;
+
     padding: 26px 0 28px;
     border-bottom: 1px solid var(--line);
+  }
+
+  /* 一条公告都没有时占位：与条目同高同边距，页面不塌成一条标题 */
+  .notice-empty {
+    margin: 0;
+    padding: 26px 0 28px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.85;
   }
 
   .notice-date {
@@ -145,45 +95,6 @@ const contactEmail = siteConfig.contactEmail;
     font-weight: 600;
     line-height: 1.45;
     letter-spacing: -0.01em;
-  }
-
-  .notice-item p {
-    margin: 10px 0 0;
-    color: var(--ink-2);
-    font-size: 14.5px;
-    line-height: 1.85;
-    text-wrap: pretty;
-  }
-
-  .notice-item p:last-child {
-    margin-bottom: 0;
-  }
-
-  .notice-item strong {
-    color: var(--ink);
-    font-weight: 500;
-  }
-
-  .notice-item a {
-    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
-    color: var(--blue);
-  }
-
-  .notice-item a:hover {
-    border-color: var(--blue);
-  }
-
-  .notice-item ul {
-    margin: 10px 0 0;
-    padding-left: 1.2em;
-    list-style-type: disc;
-  }
-
-  .notice-item li {
-    margin: 0.35em 0;
-    color: var(--ink-2);
-    font-size: 14.5px;
-    line-height: 1.85;
   }
 
   @media (max-width: 767px) {
@@ -204,6 +115,9 @@ const contactEmail = siteConfig.contactEmail;
     }
 
     .notice-item {
+      --richtext-size: 14px;
+      --richtext-leading: 1.8;
+
       padding: 16px 16px 18px;
       border: 1px solid var(--line);
       border-radius: 18px;
@@ -215,10 +129,13 @@ const contactEmail = siteConfig.contactEmail;
       font-size: 16.5px;
     }
 
-    .notice-item p,
-    .notice-item li {
+    /* 移动端条目是卡片，空态也照卡片摆 */
+    .notice-empty {
+      padding: 16px 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
       font-size: 14px;
-      line-height: 1.8;
     }
   }
 

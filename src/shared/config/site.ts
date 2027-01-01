@@ -25,7 +25,7 @@ export const siteConfig = {
   defaultTitle: 'AIExpClub · AI探索俱乐部',
   /** 全站默认描述（用于 meta description、分享卡片、结构化数据） */
   description:
-    'AIExpClub（aiexpclub.com）是一个开放、免费、非盈利的 AI 探索与共学俱乐部：每月把群里有价值的讨论与经验整理成社群月报，公开成员项目与 Skills，探索 AI、动手实验、分享经验。',
+    'AIExpClub（aiexpclub.com）是一个开放、免费、非盈利的 AI 探索俱乐部：每月把群里有价值的讨论与经验整理成社群月报，公开成员项目与 Skills，探索 AI、动手实验、分享经验。',
   /** 页面语言，同时用于 <html lang>、og:locale 与 JSON-LD 的 inLanguage */
   locale: 'zh-CN',
   /**
@@ -44,8 +44,11 @@ export const siteConfig = {
     share: '成员分享',
     monthly: '社群月报',
   },
-  /** 俱乐部起始年份（页脚版权使用） */
-  foundedYear: 2024,
+  /**
+   * 俱乐部成立日期（ISO 日期）。页脚版权的起始年份与 Organization 结构化数据的
+   * foundingDate 都由它算出来，别再另外手写年份——两处各写一份迟早对不上。
+   */
+  foundedOn: '2026-12-27',
   /**
    * 站外入口。知识库托管在 ima 知识库，站点不自建页面；
    * 把 ima 的分享链接填到 imaKnowledge，首页「知识库」那行入口就能点开。
@@ -60,4 +63,20 @@ export const siteConfig = {
     { label: '成员分享', href: '/shares/' },
     { label: 'Skills', href: '/skills/' },
   ] satisfies NavItem[],
+  /**
+   * 站头 tab：只放最高频的入口，允许与 nav 不一致。
+   * 月报目前还没有内容，先不占 tab（首页首屏按钮与栏目介绍仍能进）；
+   * 公告放在第一位。页脚栏目与首页栏目介绍继续用 nav。
+   */
+  headerNav: [
+    { label: '公告', href: '/notice/' },
+    { label: '成员项目', href: '/projects/' },
+    { label: '成员分享', href: '/shares/' },
+    { label: 'Skills', href: '/skills/' },
+  ] satisfies NavItem[],
 } as const;
+
+/** 成立年份，由 `foundedOn` 推出：页脚版权的起始年份用它。 */
+export function getFoundedYear(): number {
+  return Number(siteConfig.foundedOn.slice(0, 4));
+}

@@ -13,6 +13,13 @@ export interface HomeSection {
 
 type SectionDetail = Pick<HomeSection, 'meta' | 'description' | 'cta'>;
 
+/** 首屏文案：Hero 的描述与按钮都在这里，改字不用动模板 */
+export const HOME_HERO_COPY = {
+  desc: '开放、免费、非盈利的 AI 探索俱乐部。 社群月报、成员项目与 Skills 都在这里。',
+  joinCta: '加入俱乐部',
+  joinHref: '/join/',
+} as const;
+
 /**
  * 站内栏目的标题与地址来自全站主导航；这里只补首页自己的数量与文案，
  * 序号按主导航顺序自动生成，栏目增删后不用再手工改编号。
@@ -88,17 +95,21 @@ export interface HomeIndexItem {
 /**
  * 首页站点索引（Hero 右侧 Index 列表）：各栏目入口 + 公告等辅助页面。
  * 只列“内容型”入口：Skills 面向 AI 读者，不进首屏索引（导航与栏目介绍里仍保留）；
- * 未配置链接的站外入口也不进索引。
+ * 未配置链接的站外入口也不进索引；
+ * 月报已是首屏主按钮的落点（`/monthly/`），索引里不再重复列同一地址。
+ * 公告条数由公告数据算出来传进来，不在文案里手写（见 features/notice/data/notices.json）。
  */
-const INDEX_EXCLUDED = ['/skills/'];
+const INDEX_EXCLUDED = ['/skills/', '/monthly/'];
 
-export const HOME_INDEX: readonly HomeIndexItem[] = [
-  ...HOME_SECTIONS.filter((section) => section.href && !INDEX_EXCLUDED.includes(section.href)).map(
-    (section) => ({
+export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
+  return [
+    ...HOME_SECTIONS.filter(
+      (section) => section.href && !INDEX_EXCLUDED.includes(section.href),
+    ).map((section) => ({
       label: section.label,
       href: section.href,
       meta: section.meta,
-    }),
-  ),
-  { label: '公告', href: '/notice/', meta: '5 条' },
-];
+    })),
+    { label: '公告', href: '/notice/', meta: `${noticeCount} 条` },
+  ];
+}

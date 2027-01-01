@@ -1,0 +1,78 @@
+---
+/**
+ * 一张 5E 图标：把 `icons/*.svg` 原样内联进来。
+ *
+ * 内联而不是 <img>，是因为图里的动作（望远镜扫描、液面涟漪、聚光灯摆动）
+ * 都写在 SVG 自己的 <style> 里，外面引图片时那套动画会失效。
+ * 颜色在 SVG 里已经换成 currentColor 与设计令牌，深浅色模式跟着走。
+ */
+import type { ExpIconKey } from '../lib/philosophy';
+import explore from '../icons/explore.svg?raw';
+import experiment from '../icons/experiment.svg?raw';
+import exposition from '../icons/exposition.svg?raw';
+import experience from '../icons/experience.svg?raw';
+import expert from '../icons/expert.svg?raw';
+
+interface Props {
+  name: ExpIconKey;
+}
+
+const { name } = Astro.props;
+
+const ICONS: Record<ExpIconKey, string> = { explore, experiment, exposition, experience, expert };
+---
+
+<div class="exp-icon" data-icon={name}>
+  <Fragment set:html={ICONS[name]} />
+</div>
+
+<style>
+  .exp-icon {
+    color: var(--ink);
+  }
+
+  .exp-icon :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* 动效是这组图的一部分，但不是必需品：系统要求减少动效时全部停住 */
+  @media (prefers-reduced-motion: reduce) {
+    .exp-icon :global(*) {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  /*
+   * 「分享经验」那张图里有两件随机的事：
+   *   1. 谁先发起交流 —— 卡片有时从左手出发，有时从右手出发（轨迹整条镜像）；
+   *   2. 灯泡亮在哪边 —— 左、右，或两边一起。
+   * 这里只做「选谁」，不做「什么时候」：时间点全部交给 experience.svg 里那套 9s 关键帧，
+   * 而这段代码挂在 .e4-clock 的每轮起点上，所以换谁都不会跟卡片错拍。
+   */
+  const SIDES = ['left', 'right', 'both'];
+
+  document.querySelectorAll('.exp-icon[data-icon="experience"]').forEach((host) => {
+    const ideas = Array.from(host.querySelectorAll<HTMLElement>('.e4-idea'));
+    const sheet = host.querySelector('.e4-note-sheet');
+    const clock = host.querySelector('.e4-clock');
+    if (!clock || !sheet || ideas.length < 2) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const playCycle = () => {
+      sheet.classList.toggle('starts-right', Math.random() < 0.5);
+
+      const pick = SIDES[Math.floor(Math.random() * SIDES.length)];
+      ideas.forEach((el) => {
+        el.classList.toggle('is-lit', pick === 'both' || pick === el.dataset.side);
+      });
+    };
+
+    // 页面挂上时正好落在 9 秒循环的起点；此后每轮起点由 .e4-clock 的 CSS 动画通知
+    playCycle();
+    clock.addEventListener('animationiteration', playCycle);
+  });
+</script>

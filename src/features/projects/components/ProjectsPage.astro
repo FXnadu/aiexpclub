@@ -5,6 +5,7 @@
  * 页头与页脚由 BaseLayout 提供，右下角为提交项目悬浮按钮。
  */
 import Container from '@/shared/ui/Container.astro';
+import { PROJECTS_COPY } from '../lib/copy';
 import { getProjects } from '../lib/projects';
 import SubmitProjectFab from './SubmitProjectFab.astro';
 
@@ -14,8 +15,8 @@ const projects = getProjects();
 <div class="projects-page">
   <Container>
     <header class="projects-head">
-      <h1 class="hero-title">成员项目</h1>
-      <p class="projects-intro">成员自己发起的小项目：进度、记录和产出都公开，欢迎围观或加入。</p>
+      <h1 class="hero-title">{PROJECTS_COPY.title}</h1>
+      <p class="projects-intro">{PROJECTS_COPY.intro}</p>
     </header>
 
     {projects.length > 0 ? (
@@ -39,9 +40,9 @@ const projects = getProjects();
       </ul>
     ) : (
       <p class="projects-empty">
-        项目记录还在整理，新项目会陆续出现在这里。想先把自己的项目放上来，
-        <span class="projects-empty-desktop">点右下角的「提交项目」。</span>
-        <span class="projects-empty-mobile">点底部中间的「提交」。</span>
+        {PROJECTS_COPY.emptyLead}
+        <span class="projects-empty-desktop">{PROJECTS_COPY.emptyDesktop}</span>
+        <span class="projects-empty-mobile">{PROJECTS_COPY.emptyMobile}</span>
       </p>
     )}
   </Container>

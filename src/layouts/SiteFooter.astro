@@ -1,5 +1,5 @@
 ---
-import { siteConfig } from '@/shared/config/site';
+import { getFoundedYear, siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
 
 interface Props {
@@ -13,7 +13,10 @@ interface FooterItem {
 
 const { variant = 'default' } = Astro.props;
 const isHome = variant === 'home';
-const year = Math.max(2024, new Date().getFullYear());
+const foundedYear = getFoundedYear();
+const year = Math.max(foundedYear, new Date().getFullYear());
+// 成立当年不写成「2026–2026」
+const copyrightRange = year > foundedYear ? `${foundedYear}–${year}` : `${year}`;
 const domain = new URL(siteConfig.url).host;
 
 const joinItems: FooterItem[] = [
@@ -72,7 +75,7 @@ const columns: { title: string; items: FooterItem[] }[] = isHome
 
     <div class="footer-bottom">
       <span>
-        © 2024–{year} {siteConfig.shortName}
+        © {copyrightRange} {siteConfig.shortName}
       </span>
       <span class="footer-meta">
         <a href="/skills/">Skills</a>

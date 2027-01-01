@@ -5,6 +5,7 @@
  * 月报由管理员发布，不开放成员投稿。
  */
 import Container from '@/shared/ui/Container.astro';
+import { MONTHLY_COPY } from '../lib/copy';
 import { getMonthlyIssues } from '../lib/monthly';
 
 const issues = getMonthlyIssues();
@@ -13,8 +14,8 @@ const issues = getMonthlyIssues();
 <div class="monthly-page">
   <Container width="narrow">
     <header>
-      <p class="label">Monthly</p>
-      <h1 class="page-title">社群月报</h1>
+      <p class="label">{MONTHLY_COPY.label}</p>
+      <h1 class="page-title">{MONTHLY_COPY.title}</h1>
     </header>
 
     {issues.length > 0 ? (
@@ -23,7 +24,7 @@ const issues = getMonthlyIssues();
           <li class="issue-item">
             <div class="issue-side">
               <span class="issue-id">NO. {issue.id}</span>
-              <span class="issue-kind">月报</span>
+              <span class="issue-kind">{MONTHLY_COPY.kind}</span>
             </div>
             <div class="issue-main">
               <a class="issue-title" href={issue.href}>
@@ -46,10 +47,10 @@ const issues = getMonthlyIssues();
       <div class="issue-item issue-item--empty">
         <div class="issue-side">
           <span class="issue-id">NO. 001</span>
-          <span class="issue-kind">月报</span>
+          <span class="issue-kind">{MONTHLY_COPY.kind}</span>
         </div>
         <div class="issue-main">
-          <p class="issue-summary">第一期正在整理，攒够一个月就发。</p>
+          <p class="issue-summary">{MONTHLY_COPY.empty}</p>
         </div>
       </div>
     )}

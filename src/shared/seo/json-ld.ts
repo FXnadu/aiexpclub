@@ -37,6 +37,7 @@ export function organizationNode(site: URL | string): JsonLdNode {
     alternateName: [...siteConfig.alternateName],
     url: `${origin}/`,
     description: siteConfig.description,
+    foundingDate: siteConfig.foundedOn,
     logo: {
       '@type': 'ImageObject',
       '@id': `${origin}/#logo`,

@@ -1,43 +1,113 @@
 ---
+/**
+ * 「关于」：一句我们是谁 + 一段讲清 5 个 E 的理念，右边配环形图示。
+ * 首页（首屏之后、栏目介绍之前）与关于页共用同一份文案与同一张图。
+ *
+ * 文案来自 `data/about.json`；环怎么画在 `ExpRing` 里，这里只管两栏排版。
+ */
 import Container from '@/shared/ui/Container.astro';
+import RichText from '@/shared/ui/RichText.astro';
+import { ABOUT } from '../lib/about';
+import ExpRing from './ExpRing.astro';
+
+interface Props {
+  /**
+   * page：关于页，整块居中、留白略收；
+   * home：搬到首页时跟栏目介绍同宽左对齐，带栏目小标题与分隔线。
+   */
+  variant?: 'page' | 'home';
+}
+
+const { variant = 'page' } = Astro.props;
+const { creed, steps, result } = ABOUT.philosophy;
 ---
 
-<section class="note" id="about" aria-labelledby="about-note-title">
+<section class:list={['note', `note--${variant}`]} id="about" aria-labelledby="about-note-title">
   <Container>
-    <div class="note-inner">
-      <h2 id="about-note-title">关于 AIExpClub</h2>
+    {variant === 'home' && <p class="label">About</p>}
 
-      <p>
-        <strong>AIExpClub</strong> 是一个开放、免费、非盈利的 AI 探索与共学俱乐部。
-        不卖课，不追热点，只做可复现的实验与可分享的经验。
-      </p>
+    <div class="note-grid">
+      <div class="note-inner">
+        <h2 id="about-note-title">{ABOUT.title}</h2>
+        <RichText blocks={ABOUT.lead} />
+        {ABOUT.body.length > 0 && <RichText blocks={ABOUT.body} />}
 
-      <p>
-        Exp 不限于“探索AI”。它同时可以是 exposition、experience、experiment 和 expert——
-        作品展示、经验分享、灵感实验与专家。我们希望大家在这里既能动手做，也能把做过的事讲清楚。
-      </p>
+        <div class="creed-block">
+          <p class="label">Philosophy</p>
+          <p class="creed">{creed}</p>
+          <dl class="creed-list">
+            {steps.map((step) => (
+              <div class="creed-row">
+                <dt>{step.letter}</dt>
+                <dd>{step.gloss}</dd>
+              </div>
+            ))}
+            <div class="creed-row creed-row--result">
+              <dt>{result.letter}</dt>
+              <dd>{result.gloss}</dd>
+            </div>
+          </dl>
+          <p class="creed-more">
+            <a href="/eeeee/">
+              了解更多
+              <span class="creed-more__arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+          </p>
+        </div>
+      </div>
 
-      <p>
-        每周三线上共学，每月一次线下实验，每季度一次公开复盘。
-        不需要简历，不需要门票，只需要带着一个问题来。
-      </p>
-
-      <p>
-        联系：<em>hi@aiexpclub.com</em>
-      </p>
+      <ExpRing steps={steps} result={result} />
     </div>
   </Container>
 </section>
 
 <style>
   .note {
-    padding: 88px 0 104px;
+    padding: 88px 0 72px;
     scroll-margin-top: calc(var(--header-h) + 16px);
   }
 
-  .note-inner {
-    max-width: 40em;
+  .label {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  /* 左文右图：文字一栏略窄，把宽度留给环 */
+  .note-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    gap: clamp(32px, 4vw, 64px);
+    align-items: center;
+  }
+
+  .note--page .note-grid {
+    max-width: 1040px;
     margin: 0 auto;
+  }
+
+  .note-inner {
+    /* 正文排版（字号/行高/间距/加粗）统一在 RichText 里，这里只调差异 */
+    --richtext-size: 15px;
+    --richtext-leading: 1.9;
+    --richtext-gap: 20px;
+    --richtext-strong-weight: 600;
+
+    min-width: 0;
+  }
+
+  .note--home {
+    padding: 80px 0 64px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .note--home h2 {
+    font-size: clamp(26px, 3.2vw, 32px);
   }
 
   .note h2 {
@@ -48,30 +118,136 @@ import Container from '@/shared/ui/Container.astro';
     letter-spacing: -0.02em;
   }
 
-  .note p {
-    margin: 0 0 20px;
+  /* 5 个 E 那句话：接在介绍后面，比正文再轻一点，不抢标题 */
+  .creed-block {
+    margin-top: 32px;
+  }
+
+  .creed {
+    margin: 0;
     color: var(--ink-2);
     font-size: 15px;
     line-height: 1.9;
+    text-wrap: balance;
   }
 
-  .note p:last-child {
-    margin-bottom: 0;
+  /* 5 个 E 逐条列出：一句话讲不清的，用两列清单一次扫完 */
+  .creed-list {
+    margin: 16px 0 0;
+    padding: 0;
   }
 
-  .note strong {
+  .creed-row {
+    display: grid;
+    grid-template-columns: 5.6em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+    padding: 3px 0;
+  }
+
+  .creed-row dt {
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: var(--ink);
-    font-weight: 600;
   }
 
-  .note em {
-    color: var(--ink);
-    font-style: normal;
+  .creed-row dd {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  /* 第五个 E 是结果，不是下一步：单独隔一条线，用品牌色点出来 */
+  .creed-row--result {
+    margin-top: 6px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+  }
+
+  .creed-row--result dt {
+    color: var(--blue);
+  }
+
+  .creed-row--result dd {
+    color: var(--ink-2);
+  }
+
+  /* 去「EEEEE」那一页的入口：字号仍比正文轻，但要一眼看出是链接 */
+  .creed-more {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .creed-more a {
+    /* 竖向补一点内边距，手指和光标都好点到 */
+    display: inline-block;
+    padding: 6px 0;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition:
+      color 160ms ease,
+      text-decoration-color 160ms ease;
+  }
+
+  .creed-more a:hover {
+    color: var(--blue);
+    text-decoration-color: var(--blue);
+  }
+
+  /* 箭头跟着 hover 轻轻右移，暗示「再读下去」 */
+  .creed-more__arrow {
+    /* 行内元素不吃 transform，箭头单独成盒才能在 hover 时位移 */
+    display: inline-block;
+    margin-left: 0.4em;
+    font-family: var(--font-mono);
+    transition: transform 160ms ease;
+  }
+
+  .creed-more a:hover .creed-more__arrow {
+    transform: translateX(3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .creed-more a,
+    .creed-more__arrow {
+      transition-duration: 0.01ms;
+    }
+
+    .creed-more a:hover .creed-more__arrow {
+      transform: none;
+    }
+  }
+
+  /* 窄屏改为上下叠：文字在上，环在下 */
+  @media (max-width: 900px) {
+    .note-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
   }
 
   @media (max-width: 767px) {
     .note {
-      padding: 36px 0 24px;
+      padding: 36px 0 32px;
+    }
+
+    .note--home {
+      padding: 24px 0 32px;
+      border-bottom: 0;
+    }
+
+    .label {
+      margin-bottom: 10px;
+      font-size: 11px;
+    }
+
+    .note--home h2 {
+      font-size: 24px;
     }
 
     .note h2 {
@@ -79,8 +255,17 @@ import Container from '@/shared/ui/Container.astro';
       font-size: 22px;
     }
 
-    .note p {
-      margin-bottom: 18px;
+    .note-inner {
+      --richtext-size: 14.5px;
+      --richtext-leading: 1.85;
+      --richtext-gap: 18px;
+    }
+
+    .creed-block {
+      margin-top: 24px;
+    }
+
+    .creed {
       font-size: 14.5px;
       line-height: 1.85;
     }

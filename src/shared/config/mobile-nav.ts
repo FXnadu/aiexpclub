@@ -58,7 +58,7 @@ export const MOBILE_MORE_GROUPS = [
         label: '公告',
         href: '/notice/',
         icon: 'bell',
-        description: '加入审核、共学安排与成员更新',
+        description: '加入审核、社群约定与成员更新',
       },
       {
         label: '关于 AIExpClub',

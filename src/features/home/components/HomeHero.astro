@@ -2,7 +2,18 @@
 import Button from '@/shared/ui/Button.astro';
 import Container from '@/shared/ui/Container.astro';
 import ExpWordmark from '@/shared/ui/ExpWordmark.astro';
-import { HOME_INDEX } from '../lib/content';
+import { HOME_HERO_COPY, getHomeIndex } from '../lib/content';
+
+interface Props {
+  /** 最新一期月报的期号；为空表示月报还没有内容，按钮改用栏目名 */
+  latestIssueId?: string;
+  /** 公告条数：索引用它显示「N 条」，来自公告数据 */
+  noticeCount: number;
+}
+
+const { latestIssueId, noticeCount } = Astro.props;
+const monthlyCta = latestIssueId ? '读最新一期' : '社群月报';
+const indexRows = getHomeIndex(noticeCount);
 ---
 
 <section class="hero" id="hero" aria-labelledby="home-title">
@@ -15,14 +26,12 @@ import { HOME_INDEX } from '../lib/content';
           ariaLabel="AI Exp Club：探索AI、作品展示、经验分享、灵感实验与专家"
         />
 
-        <p class="hero-desc">
-          开放、免费、非盈利的 AI 探索与共学俱乐部。 社群月报、成员项目与 Skills 都在这里。
-        </p>
+        <p class="hero-desc">{HOME_HERO_COPY.desc}</p>
 
         <div class="hero-actions">
-          <Button href="/monthly/">读最新一期</Button>
-          <Button href="/join/" variant="secondary">
-            加入俱乐部
+          <Button href="/monthly/">{monthlyCta}</Button>
+          <Button href={HOME_HERO_COPY.joinHref} variant="secondary">
+            {HOME_HERO_COPY.joinCta}
           </Button>
         </div>
       </div>
@@ -31,7 +40,7 @@ import { HOME_INDEX } from '../lib/content';
         <div class="index-group">
           <p class="label">Index</p>
           <div class="index-rows">
-            {HOME_INDEX.map((section) => (
+            {indexRows.map((section) => (
               <a class="index-row" href={section.href}>
                 <span class="index-name">{section.label}</span>
                 <span class="index-meta">{section.meta}</span>
