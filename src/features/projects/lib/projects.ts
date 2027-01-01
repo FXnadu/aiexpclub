@@ -3,7 +3,8 @@
  *
  * 站点约定：`public/projects/<slug>/` 下每个目录是一个项目，入口必须是 `index.html`，
  * 文件 `<head>` 里有 `<script type="application/json" id="aiexpclub-post">` 元数据且
- * `kind` 为 `project`。项目可以带同目录的素材（图片、CSS、JS），发布时服务端解压整包写入。
+ * `kind` 为 `project`。项目页是一份自包含的介绍页（CSS/JS/图片都内联），入口链接指向项目本体，
+ * 由管理员用 `npm run accept` 收进仓库，站点不托管项目代码与数据。
  *
  * 这里在构建时扫目录、解析元数据生成列表；元数据不合格的目录会被跳过并打警告。
  */

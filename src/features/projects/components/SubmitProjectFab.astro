@@ -1,6 +1,6 @@
 ---
 /**
- * 提交项目悬浮按钮：固定在右下角，链接到提交项目页。
+ * 推荐项目悬浮按钮：固定在右下角，链接到推荐项目说明页。
  * 页脚进入视口时整体上移，避免压住页脚内容；位置与全站「回到顶部」按钮错开。
  */
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
   label?: string;
 }
 
-const { href = '/submit/', label = '提交项目' } = Astro.props;
+const { href = '/submit/', label = '推荐项目' } = Astro.props;
 ---
 
 <a class="submit-fab" href={href} aria-label={label}>

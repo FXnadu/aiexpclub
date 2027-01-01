@@ -1,15 +1,15 @@
 ---
 /**
- * 投稿页路由：一个 HTML + 邮件确认身份，只做装配。
+ * 推荐项目说明页路由：纯静态说明，交文件的动作走邮件。
  */
 import { SubmitPage } from '@/features/submit';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="投稿"
-  description="AIExpClub 投稿入口：交一个 HTML 就行，页面里先跑一遍和服务器完全一致的元数据校验，通过后直接进审核队列，回执与结果都发到你的邮箱。"
-  breadcrumbs={[{ name: '首页', path: '/' }, { name: '投稿' }]}
+  title="推荐你的项目"
+  description="AIExpClub 成员项目：交一份单文件 HTML 介绍页，讲清你的项目是什么、怎么用，入口链接到项目所在的地方；站点只放介绍，不承载代码和数据。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '推荐项目' }]}
 >
   <SubmitPage />
 </BaseLayout>

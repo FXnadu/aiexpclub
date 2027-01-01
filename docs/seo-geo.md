@@ -260,16 +260,19 @@ npm run build      # prebuild 架构检查 → 构建 → postbuild 自动运行
 
 尚未完成 / 需要内容侧投入：
 
-- 「社群月报」`/monthly/` 已上线，但还没有第一期内容：页面目前是「正在整理」的空状态，只提供栏目说明与投稿方式。
-  每期是成员自行上传的 `public/monthly/*.html`，正文自带元数据块，站点只负责列表聚合，所以这些页面不参与站点的
-  统一 SEO 输出（不注入 canonical / JSON-LD / 分享图），也没有 `Article` 结构化数据；要补的话需要在生成 HTML 的
-  Skill 约定里追加这些字段。
+- 「社群月报」`/monthly/` 已上线，但还没有第一期内容：页面目前是「正在整理」的空状态，只提供栏目说明与收稿方式。
+  每期是成员交来的 `public/monthly/*.html`，正文自带元数据块，站点只负责列表聚合，所以这些页面不参与站点的
+  统一 SEO 输出（不注入 canonical / JSON-LD / 分享图），也没有 `Article` 结构化数据；要补的话需要在收稿
+  约定里追加这些字段。
 - 月报的分发走 RSS 2.0：`/monthly/feed.xml`（`src/features/monthly/lib/feed.ts` 生成），最多最近 20 期，
   每条只输出标题、摘要、期号分类与原文链接，不输出全文；`/monthly/` 页面的 `<head>` 输出
   `rel="alternate" type="application/rss+xml"` 供阅读器自动发现。feed 里的链接用 `siteConfig.url` 拼绝对地址，
-  条目 `pubDate` 按北京时间当天 0 点、`guid` 就是期页地址。成员项目仍只有首页入口，对应页面与真实内容尚未实现。
-- 知识库与模型年鉴均已从主导航、首页入口、站点 description 与 `/llms.txt` 下线；`/monthly/` 已写入 `/llms.txt`
-  的核心页面清单，sitemap 会随构建自动收录。
-- 活动、项目、文章等内容型功能尚未实现，因此还没有对应的详情页结构化数据（`Article` / `Event`）与实际内容；功能上线时按第 3、4 节接入。
+  条目 `pubDate` 按北京时间当天 0 点、`guid` 就是期页地址。
+- 成员项目有独立列表页 `/projects/` 与详情页 `/projects/<slug>/`，与月报一样由构建期扫描 `public/` 生成，
+  内容来自成员自己交的单文件 HTML，因此同样不参与统一 SEO 输出。
+- 社群内容里除月报与项目外的部分（羊毛、工具、别人的 PPT）统一放在 ima 知识库，链接见
+  `siteConfig.external.imaKnowledge`；留空时首页不渲染入口。模型年鉴已从主导航、首页入口、
+  站点 description 与 `/llms.txt` 下线。
+- 活动、文章等内容型功能尚未实现，因此还没有对应的详情页结构化数据（`Article` / `Event`）与实际内容；功能上线时按第 3、4 节接入。
 - 尚未填写官方社交主页（`organization.sameAs`）与 X/Twitter 账号，也未接入任何分析工具或 Search Console。
 - 域名若启用 `www` 或更换域名，需要同步修改 `siteConfig.url` 并配置 301 重定向。

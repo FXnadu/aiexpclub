@@ -1,644 +1,77 @@
 ---
 /**
- * 投稿页：成员只有一个投稿通道——推荐自己的「成员项目」。
- * 成员分享已下线自建板块，后续指向飞书文档，不再走这里。
+ * 推荐项目说明页：纯静态，没有任何表单、上传或请求。
  *
- * 流程：填邮箱 → 选文件 → 页面预检（与服务端同一份规则）→ 提交。
- * 没登记过的邮箱会自动建一条待审核记录，管理员审核投稿时一起通过账号。
- * 已登录成员（cookie / mk_）不用再填邮箱。
- *
- * 文件两种：单个 HTML，或 zip 压缩包（只给项目用，可带素材）。
- * zip 不在浏览器里解压：提交后管理员在后台下载处理，发布时服务端解压。
+ * 站上不再有自助投稿系统：生成单文件 HTML 后，把附件发到页脚那个收件地址，
+ * 管理员在本地跑 `npm run accept -- <file>` 落进 public/projects/<slug>/，commit 后随构建上线。
+ * 页头与页脚由 BaseLayout 提供，颜色、字体跟随全站设计令牌（含深色模式）。
  */
 import { siteConfig } from '@/shared/config/site';
 import Container from '@/shared/ui/Container.astro';
 import { SUBMIT_COPY } from '../lib/copy';
 
 const contactEmail = siteConfig.contactEmail;
-/** Skill 原文：src/features/skills/packages/aiexpclub-post/SKILL.md */
-const specUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
-const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「成员项目」的介绍页。`;
+const subject = siteConfig.subjectPrefix.project;
+const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`;
+const skillUrl = `${siteConfig.url}/skills/aiexpclub-post/SKILL.md`;
 ---
 
 <div class="submit-page">
   <Container width="narrow">
     <header>
-      <p class="label">Submit</p>
-      <h1 class="hero-title">
-        交一个文件，
-        <br />
-        <span class="hl">剩下交给审核。</span>
-      </h1>
-      <p class="hero-desc">{SUBMIT_COPY.desc}</p>
+      <p class="label">{SUBMIT_COPY.label}</p>
+      <h1 class="page-title">{SUBMIT_COPY.title}</h1>
+      <p class="lead">{SUBMIT_COPY.lead}</p>
     </header>
 
-    <section class="section" aria-label="身份">
-      <h2>1 · 身份</h2>
-      <p class="state" id="identityState">
-        正在确认登录状态…
-      </p>
-
-      <div class="signed-in" id="signedIn" hidden>
-        <p class="who">
-          当前身份：<strong id="whoName"></strong>
-          <span class="who-mail" id="whoMail"></span>
-          <span class="who-badge" id="whoBadge"></span>
-        </p>
-        <div class="row">
-          <a class="btn btn-ghost btn-sm" href="/submissions/">
-            我的投稿
-          </a>
-          <button class="btn btn-ghost btn-sm" id="signOutBtn" type="button">
-            退出登录
-          </button>
-        </div>
-      </div>
-
-      <div class="auth" id="authPanel" hidden>
-        <div class="auth-block">
-          <h3>用邮箱投稿</h3>
-          <p class="hint">{SUBMIT_COPY.emailHint}</p>
-          <div class="row">
-            <input
-              class="input"
-              id="emailInput"
-              type="email"
-              placeholder="you@example.com"
-              autocomplete="email"
-            />
-            <button class="btn btn-ghost btn-sm" id="checkEmailBtn" type="button">
-              检查
-            </button>
-          </div>
-          <div class="row">
-            <input
-              class="input"
-              id="nameInput"
-              type="text"
-              placeholder="昵称（第一次加入时填）"
-              maxlength="24"
-            />
-          </div>
-          <p class="email-state" id="emailState"></p>
-        </div>
-
-        <details class="key-block">
-          <summary>用投稿密钥（给 AI 用）</summary>
-          <p class="hint">
-            之前激活邮件里那串 <code>mk_…</code>。粘进来存好，这个浏览器之后就是登录状态。
-          </p>
-          <div class="row">
-            <input
-              class="input mono"
-              id="keyInput"
-              type="text"
-              placeholder="mk_..."
-              spellcheck="false"
-            />
-            <button class="btn btn-ghost" id="keyBtn" type="button">
-              保存并验证
-            </button>
-          </div>
-        </details>
-      </div>
+    <section class="section" aria-label={SUBMIT_COPY.flowTitle}>
+      <h2>{SUBMIT_COPY.flowTitle}</h2>
+      <ol class="steps">
+        {SUBMIT_COPY.steps.map((step, index) => (
+          <li class="step">
+            <span class="step-num">{String(index + 1).padStart(2, '0')}</span>
+            <div class="step-body">
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
     </section>
 
-    <section class="section" aria-label="文件">
-      <h2>2 · 文件</h2>
-      <p class="hint">
-        <strong>成员项目</strong>：{SUBMIT_COPY.fileProjectLead} <code>index.html</code>
-        {SUBMIT_COPY.fileSpecLead}
-        <a href={specUrl} target="_blank" rel="noopener">
-          {SUBMIT_COPY.specLabel}
+    <section class="section" aria-label={SUBMIT_COPY.promptLabel}>
+      <h2>{SUBMIT_COPY.promptLabel}</h2>
+      <code class="prompt">
+        {SUBMIT_COPY.promptPrefix} <strong>{skillUrl}</strong>
+        {SUBMIT_COPY.promptTail}
+      </code>
+    </section>
+
+    <section class="section" aria-label={SUBMIT_COPY.rulesTitle}>
+      <h2>{SUBMIT_COPY.rulesTitle}</h2>
+      <ul class="rules">
+        {SUBMIT_COPY.rules.map((rule) => (
+          <li>{rule}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="section" aria-label={SUBMIT_COPY.sendLabel}>
+      <p class="section-lead">
+        {SUBMIT_COPY.mailLead}
+        <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+        {SUBMIT_COPY.mailTail}
+      </p>
+      <div class="send-row">
+        <a class="btn" href={mailtoHref}>
+          {SUBMIT_COPY.sendLabel}
         </a>
-        。
-      </p>
-
-      <label class="drop" id="drop" for="fileInput">
-        <input
-          class="file"
-          id="fileInput"
-          type="file"
-          accept=".html,.zip,text/html,application/zip"
-        />
-        <span class="drop-title" id="dropTitle">
-          选一个 HTML 或 zip，或者拖进来
-        </span>
-        <span class="drop-sub" id="dropSub">
-          选完之后这里会显示文件名、体积和类型
-        </span>
-      </label>
-
-      <details class="paste-block">
-        <summary>没有文件？直接粘贴 HTML</summary>
-        <textarea
-          class="input area"
-          id="pasteArea"
-          rows="8"
-          placeholder="<!doctype html> …"
-          spellcheck="false"
-        ></textarea>
-        <div class="row row-end">
-          <button class="btn btn-ghost btn-sm" id="pasteBtn" type="button">
-            用这段文本
-          </button>
-        </div>
-      </details>
-    </section>
-
-    <section class="section" id="checkSection" aria-label="预检" hidden>
-      <h2>3 · 预检</h2>
-      <div class="check" id="check"></div>
-    </section>
-
-    <section class="section" aria-label="提交">
-      <h2>4 · 提交</h2>
-      <div class="row row-end">
-        <button class="btn" id="submitBtn" type="button" disabled>
-          提交待审
-        </button>
       </div>
-      <p class="status" id="status" role="status" aria-live="polite"></p>
-      <div class="result" id="result" hidden></div>
     </section>
 
-    <section class="section" aria-label="让 AI 做">
-      <h2>让 AI 帮你做</h2>
-      <div class="ai-card">
-        <div class="ai-block">
-          <h3>把这句话发给任何 AI</h3>
-          <code class="ai-cmd">
-            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我做一个「成员项目」的介绍页。
-          </code>
-          <div class="ai-foot">
-            <button
-              class="btn btn-ghost btn-sm"
-              id="copyBtn"
-              type="button"
-              data-copy-text={promptText}
-            >
-              复制这句话
-            </button>
-          </div>
-        </div>
-      </div>
-      <p class="hint">
-        规则原文：<a href={specUrl}>{specUrl}</a>
-      </p>
-    </section>
-
-    <p class="note">
-      {SUBMIT_COPY.note}
-      <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-    </p>
+    <p class="note">{SUBMIT_COPY.note}</p>
   </Container>
 </div>
-
-<script>
-  import type { PostMeta } from '@/shared/content/meta';
-  import { KIND_LABEL, validatePostDocument } from '@/shared/content/meta';
-  import {
-    ApiError,
-    completeUpload,
-    completeWithForm,
-    completeWithJson,
-    completeWithZipJson,
-    fetchMe,
-    lookupMember,
-    logout,
-    putToBlob,
-    saveMemberKey,
-    sha256Hex,
-    signUpload,
-  } from '@/shared/lib/submit-api';
-
-  type Member = { id: string; name: string; email: string; status: string };
-
-  function pick(id: string): HTMLElement {
-    const element = document.getElementById(id);
-    if (!element) throw new Error(`缺少 #${id}`);
-    return element;
-  }
-
-  function escapeHtml(value: string): string {
-    return value
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;');
-  }
-
-  function formatBytes(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
-  }
-
-  const identityState = pick('identityState');
-  const signedIn = pick('signedIn');
-  const whoName = pick('whoName');
-  const whoMail = pick('whoMail');
-  const whoBadge = pick('whoBadge');
-  const authPanel = pick('authPanel');
-  const signOutBtn = pick('signOutBtn');
-  const emailInput = pick('emailInput') as HTMLInputElement;
-  const nameInput = pick('nameInput') as HTMLInputElement;
-  const checkEmailBtn = pick('checkEmailBtn');
-  const emailState = pick('emailState');
-  const keyInput = pick('keyInput') as HTMLInputElement;
-  const keyBtn = pick('keyBtn');
-  const drop = pick('drop');
-  const fileInput = pick('fileInput') as HTMLInputElement;
-  const dropTitle = pick('dropTitle');
-  const dropSub = pick('dropSub');
-  const pasteArea = pick('pasteArea') as HTMLTextAreaElement;
-  const pasteBtn = pick('pasteBtn');
-  const checkSection = pick('checkSection');
-  const check = pick('check');
-  const submitBtn = pick('submitBtn') as HTMLButtonElement;
-  const status = pick('status');
-  const result = pick('result');
-
-  /** 已登录的成员；为 null 时提交要靠邮箱输入框 */
-  let signedInMember: Member | null = null;
-  /** 通过预检的文件与元数据 */
-  let payload: File | null = null;
-  let pageMeta: PostMeta | null = null;
-  let packageFormat: 'html' | 'zip' = 'html';
-
-  const ZIP_LIMIT = 20 * 1024 * 1024;
-
-  function setIdentity(mode: 'loading' | 'member' | 'guest', member?: Member): void {
-    if (mode === 'loading') {
-      identityState.textContent = '正在确认登录状态…';
-      return;
-    }
-    if (mode === 'member' && member) {
-      identityState.textContent = '已登录，可以直接提交。';
-      identityState.classList.add('is-ok');
-      whoName.textContent = member.name;
-      whoMail.textContent = member.email ? `（${member.email}）` : '';
-      whoBadge.textContent = member.status === 'active' ? '已通过' : '待审核';
-      whoBadge.dataset.status = member.status;
-      signedIn.hidden = false;
-      authPanel.hidden = true;
-      return;
-    }
-    identityState.textContent = '还没登录：填下面的邮箱就能投稿。';
-    identityState.classList.remove('is-ok');
-    signedIn.hidden = true;
-    authPanel.hidden = false;
-    signedInMember = null;
-  }
-
-  async function refreshIdentity(): Promise<void> {
-    setIdentity('loading');
-    try {
-      const me = await fetchMe();
-      if (me.role === 'admin') {
-        signedInMember = { id: '', name: '管理员', email: '', status: 'active' };
-        setIdentity('member', signedInMember);
-        return;
-      }
-      if (me.member) {
-        signedInMember = { ...me.member, status: me.member.status ?? 'pending' };
-        setIdentity('member', signedInMember);
-        return;
-      }
-    } catch {
-      /* 没登录 */
-    }
-    setIdentity('guest');
-  }
-
-  function setStatus(text: string, tone: 'idle' | 'busy' | 'ok' | 'bad' = 'idle'): void {
-    status.textContent = text;
-    status.dataset.tone = tone;
-  }
-
-  function setBusy(busy: boolean): void {
-    submitBtn.disabled = busy || !pageMeta || !payload;
-    submitBtn.textContent = busy ? '提交中…' : '提交待审';
-  }
-
-  function showResult(html: string, tone: 'ok' | 'bad'): void {
-    result.innerHTML = html;
-    result.dataset.tone = tone;
-    result.hidden = false;
-  }
-
-  function renderIssues(issues: { field: string; message: string }[]): string {
-    const items = issues
-      .map(
-        (issue) =>
-          `<li><span class="field">${escapeHtml(issue.field)}</span>${escapeHtml(issue.message)}</li>`,
-      )
-      .join('');
-    return `<p class="result-title">有 ${issues.length} 处不符合约定</p><ul class="issues">${items}</li>`;
-  }
-
-  function publishPathHint(meta: PostMeta): string {
-    if (meta.kind === 'project') return `/projects/${meta.slug || '<slug>'}/`;
-    return '—';
-  }
-
-  function renderCheckOk(meta: PostMeta, bytes: number, isZip: boolean): void {
-    const rows = [
-      ['板块', KIND_LABEL[meta.kind]],
-      ['标题', meta.title],
-      ['作者', meta.author ?? '—'],
-      ['摘要', `${meta.summary.length} 字`],
-      ['标签', `${meta.tags?.length ?? 0} 个`],
-      ['体积', formatBytes(bytes)],
-      ['发布路径', isZip ? '/projects/<slug>/' : publishPathHint(meta)],
-    ]
-      .map(
-        ([key, value]) =>
-          `<div class="kv"><dt>${escapeHtml(String(key))}</dt><dd>${escapeHtml(String(value))}</dd></div>`,
-      )
-      .join('');
-    const zipNote = isZip
-      ? '<p class="zip-note">压缩包不会在浏览器里解压。提交后管理员会下载处理，发布时再解压上线。</p>'
-      : '';
-    check.dataset.tone = 'ok';
-    check.innerHTML = `<p class="check-title">预检通过</p><dl class="kv-list">${rows}</dl>${zipNote}`;
-    setBusy(false);
-    setStatus('可以提交了。');
-  }
-
-  /** 预检：与服务端 `validatePostDocument(strict)` 同一份规则 */
-  function inspectHtml(text: string, label: string): void {
-    const bytes = new TextEncoder().encode(text).length;
-    dropTitle.textContent = label;
-    dropSub.textContent = `${formatBytes(bytes)} · HTML`;
-    checkSection.hidden = false;
-
-    const checked = validatePostDocument(text, { strict: true, bytes });
-    if (!checked.ok) {
-      payload = null;
-      pageMeta = null;
-      check.dataset.tone = 'bad';
-      check.innerHTML = `<p class="check-title">还不能提交</p>${renderIssues(checked.issues)}`;
-      setBusy(false);
-      setStatus('把上面几处改好，另存后再选一次。', 'bad');
-      return;
-    }
-
-    payload = new File([text], `${checked.value.slug || 'page'}.html`, { type: 'text/html' });
-    pageMeta = checked.value;
-    packageFormat = 'html';
-    renderCheckOk(checked.value, bytes, false);
-  }
-
-  /**
-   * zip 不在浏览器里解压，元数据由管理员处理时读取。
-   * 这里只用文件名和填写的作者先凑一份占位元数据，让服务端知道是 project。
-   */
-  function inspectZip(file: File): void {
-    dropTitle.textContent = file.name;
-    dropSub.textContent = `${formatBytes(file.size)} · 压缩包`;
-    checkSection.hidden = false;
-
-    if (file.size > ZIP_LIMIT) {
-      payload = null;
-      pageMeta = null;
-      check.dataset.tone = 'bad';
-      check.innerHTML = `<p class="check-title">还不能提交</p><ul class="issues"><li>压缩包 ${formatBytes(file.size)}，超过上限 20MB</li></ul>`;
-      setBusy(false);
-      return;
-    }
-
-    const author = signedInMember?.name || nameInput.value.trim() || '成员';
-    payload = file;
-    pageMeta = {
-      kind: 'project',
-      title: file.name.replace(/\.zip$/i, '').replace(/[-_]+/g, ' ') || '项目',
-      summary: '（压缩包内的 HTML 在管理员处理时读取）',
-      author,
-    };
-    packageFormat = 'zip';
-    renderCheckOk(pageMeta, file.size, true);
-  }
-
-  async function handleFile(file: File): Promise<void> {
-    if (file.name.toLowerCase().endsWith('.zip') || file.type === 'application/zip') {
-      inspectZip(file);
-      return;
-    }
-    inspectHtml(await file.text(), file.name);
-  }
-
-  async function handleError(error: unknown): Promise<void> {
-    if (error instanceof ApiError) {
-      if (error.isUnauthorized) {
-        await refreshIdentity();
-        setStatus('登录状态失效了，重新填邮箱或粘一次投稿密钥。', 'bad');
-        return;
-      }
-      setStatus(error.message, 'bad');
-      if (error.issues.length > 0) {
-        showResult(renderIssues(error.issues), 'bad');
-        checkSection.hidden = false;
-        check.dataset.tone = 'bad';
-        check.innerHTML = `<p class="check-title">服务器校验没通过</p>${renderIssues(error.issues)}`;
-      }
-      return;
-    }
-    console.error(error);
-    setStatus('出了点意外，稍后再试一次。', 'bad');
-  }
-
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files?.[0];
-    if (!file) return;
-    await handleFile(file);
-  });
-
-  drop.addEventListener('dragover', (event) => {
-    event.preventDefault();
-    drop.classList.add('is-over');
-  });
-  drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
-  drop.addEventListener('drop', async (event) => {
-    event.preventDefault();
-    drop.classList.remove('is-over');
-    const file = event.dataTransfer?.files?.[0];
-    if (!file) return;
-    await handleFile(file);
-  });
-
-  pasteBtn.addEventListener('click', () => {
-    const text = pasteArea.value.trim();
-    if (!text) {
-      setStatus('先粘一段 HTML 进来。', 'bad');
-      return;
-    }
-    inspectHtml(text, '粘贴的 HTML');
-  });
-
-  async function resolveIdentity(): Promise<{ email: string; name: string } | null> {
-    const email = signedInMember?.email || emailInput.value.trim();
-    const name = signedInMember?.name || nameInput.value.trim();
-    if (!email) {
-      setStatus('先填一个邮箱。', 'bad');
-      emailInput.focus();
-      return null;
-    }
-    return { email, name };
-  }
-
-  submitBtn.addEventListener('click', async () => {
-    if (!pageMeta || !payload) return;
-    const meta = pageMeta;
-    const identity = await resolveIdentity();
-    if (!identity) return;
-
-    setBusy(true);
-    result.hidden = true;
-
-    try {
-      setStatus('① 申请上传地址…', 'busy');
-      const digest = await sha256Hex(await payload.arrayBuffer());
-      const signed = await signUpload({
-        kind: 'project',
-        meta,
-        sha256: digest,
-        format: packageFormat,
-        email: signedInMember ? undefined : identity.email,
-        name: signedInMember ? undefined : identity.name,
-        originalName: payload.name,
-      });
-
-      let completed;
-      if (signed.local) {
-        setStatus('② 写入本地存储…', 'busy');
-        completed =
-          packageFormat === 'zip'
-            ? await completeWithZipJson(signed.submissionId, payload)
-            : await completeWithJson(signed.submissionId, await payload.text());
-      } else if (signed.uploadUrl) {
-        setStatus('② 直传文件…', 'busy');
-        try {
-          await putToBlob(
-            signed.uploadUrl,
-            payload,
-            signed.contentType ?? 'application/octet-stream',
-          );
-          setStatus('③ 校验中…', 'busy');
-          completed = await completeUpload(signed.submissionId);
-        } catch (error) {
-          if (error instanceof ApiError && error.isUnauthorized) throw error;
-          setStatus('② 直传没成功，改用表单上传…', 'busy');
-          completed = await completeWithForm(signed.submissionId, payload, payload.name);
-        }
-      } else {
-        setStatus('② 上传文件…', 'busy');
-        completed = await completeWithForm(signed.submissionId, payload, payload.name);
-      }
-
-      const isZip = packageFormat === 'zip';
-      setStatus('已进入审核队列。', 'ok');
-      const joinNote = signed.newMember
-        ? '这是你的第一份投稿，账号申请已一起提交；审核通过后账号也随之生效。'
-        : signed.memberStatus === 'pending'
-          ? '账号还在审核中，审核结果会一起通知。'
-          : '';
-      const previewLink = completed.previewUrl
-        ? `<a class="btn btn-ghost btn-sm" href="${escapeHtml(completed.previewUrl)}" target="_blank" rel="noopener">打开预览</a>`
-        : '';
-      showResult(
-        `<p class="result-title">收下了：${escapeHtml(KIND_LABEL[meta.kind])}</p>
-         <p class="result-line">${escapeHtml(meta.title)}</p>
-         ${joinNote ? `<p class="result-line">${escapeHtml(joinNote)}</p>` : ''}
-         ${isZip ? '<p class="result-line">压缩包已收到。管理员会下载处理，发布时再解压上线。</p>' : ''}
-         <p class="row">${previewLink}<a class="btn btn-ghost btn-sm" href="/submissions/">我的投稿</a></p>`,
-        'ok',
-      );
-    } catch (error) {
-      await handleError(error);
-    } finally {
-      setBusy(false);
-    }
-  });
-
-  checkEmailBtn.addEventListener('click', async () => {
-    const email = emailInput.value.trim();
-    if (!email) {
-      setStatus('先填邮箱。', 'bad');
-      return;
-    }
-    setStatus('检查中…', 'busy');
-    try {
-      const lookup = await lookupMember(email);
-      emailState.dataset.tone = lookup.status === 'active' ? 'ok' : 'idle';
-      if (lookup.status === 'active') {
-        emailState.textContent = `已通过审核的成员：${lookup.name || email}。直接投稿即可。`;
-      } else if (lookup.status === 'pending') {
-        emailState.textContent = '账号申请还在审核中，可以直接投一份（一次只能有一份在队列里）。';
-      } else {
-        emailState.textContent = '这个邮箱还没加入过。填一个昵称，提交时会把申请和投稿一起送审。';
-        nameInput.placeholder = '昵称（必填，会显示在署名里）';
-      }
-      setStatus('检查完成。', 'ok');
-    } catch (error) {
-      await handleError(error);
-    }
-  });
-
-  keyBtn.addEventListener('click', async () => {
-    const key = keyInput.value.trim();
-    if (!key.startsWith('mk_')) {
-      setStatus('投稿密钥以 mk_ 开头。', 'bad');
-      return;
-    }
-    saveMemberKey(key);
-    try {
-      const me = await fetchMe();
-      if (me.role === 'admin') {
-        signedInMember = { id: '', name: '管理员', email: '', status: 'active' };
-        setIdentity('member', signedInMember);
-        setStatus('密钥有效。', 'ok');
-        return;
-      }
-      if (!me.member) throw new Error('empty');
-      signedInMember = { ...me.member, status: me.member.status ?? 'pending' };
-      setIdentity('member', signedInMember);
-      setStatus('密钥有效，之后这个浏览器就是登录状态。', 'ok');
-    } catch {
-      saveMemberKey('');
-      setIdentity('guest');
-      setStatus('这串密钥不对或已作废。', 'bad');
-    }
-  });
-
-  signOutBtn.addEventListener('click', async () => {
-    await logout();
-    await refreshIdentity();
-    setStatus('已退出。', 'idle');
-  });
-
-  const copyBtn = pick('copyBtn');
-  copyBtn.addEventListener('click', async () => {
-    const text = copyBtn.dataset.copyText?.trim() ?? '';
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(copyBtn.parentElement ?? copyBtn);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
-    const original = copyBtn.textContent;
-    copyBtn.textContent = '已复制';
-    setTimeout(() => {
-      copyBtn.textContent = original;
-    }, 1600);
-  });
-
-  void refreshIdentity();
-</script>
 
 <style>
   .submit-page {
@@ -652,15 +85,15 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
   }
 
   .label {
-    margin: 0 0 14px;
+    margin: 0 0 12px;
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.14em;
+    font-size: 12px;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
   }
 
-  .hero-title {
+  .page-title {
     margin: 0;
     font-size: clamp(32px, 5vw, 52px);
     font-weight: 500;
@@ -669,11 +102,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     text-wrap: balance;
   }
 
-  .hl {
-    color: var(--blue);
-  }
-
-  .hero-desc {
+  .lead {
     max-width: 34em;
     margin: 20px 0 0;
     color: var(--ink-2);
@@ -695,364 +124,121 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     letter-spacing: -0.005em;
   }
 
-  .hint {
-    margin: 0 0 14px;
-    color: var(--muted);
-    font-size: 12.5px;
-    line-height: 1.75;
-  }
-
-  .hint code,
-  .ai-cmd strong {
-    color: var(--blue);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  .state {
-    margin: 0 0 14px;
-    color: var(--ink-2);
-    font-size: 13.5px;
-  }
-
-  .state.is-ok {
-    color: var(--green);
-  }
-
-  .signed-in[hidden],
-  .auth[hidden],
-  .section[hidden],
-  .result[hidden] {
-    display: none;
-  }
-
-  .who {
-    margin: 0 0 12px;
-    font-size: 14px;
-  }
-
-  .who-mail {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  .who-badge {
-    margin-left: 8px;
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--paper-2);
-    color: var(--ink-2);
-    font-size: 11px;
-  }
-
-  .who-badge[data-status='active'] {
-    background: rgba(43, 182, 115, 0.14);
-    color: var(--green);
-  }
-
-  .email-state {
-    margin: 10px 0 0;
-    min-height: 1.5em;
-    color: var(--muted);
-    font-size: 12.5px;
-  }
-
-  .email-state[data-tone='ok'] {
-    color: var(--green);
-  }
-
-  .zip-note {
-    margin: 12px 0 0;
-    padding: 10px 12px;
-    border-left: 2px solid var(--blue);
-    background: var(--blue-soft);
-    color: var(--ink-2);
-    font-size: 12.5px;
-    line-height: 1.7;
-  }
-
-  .auth {
-    display: grid;
-    gap: 18px;
-  }
-
-  .auth-block h3 {
-    margin: 0 0 6px;
-    font-size: 13.5px;
-    font-weight: 600;
-  }
-
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .row-end {
-    justify-content: flex-end;
-  }
-
-  .input {
-    flex: 1 1 14em;
-    min-width: 0;
-    min-height: 42px;
-    padding: 10px 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
-    background: var(--card);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-  }
-
-  .input:focus-visible {
-    border-color: var(--blue);
-    outline: none;
-    box-shadow: 0 0 0 3px var(--blue-soft);
-  }
-
-  .input.mono {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-  }
-
-  .input.area {
-    display: block;
-    width: 100%;
-    min-height: 140px;
-    margin-bottom: 12px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.6;
-    resize: vertical;
-  }
-
-  .key-block {
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper-2);
-  }
-
-  .key-block summary {
-    cursor: pointer;
-    color: var(--ink-2);
-    font-size: 13px;
-  }
-
-  .key-block[open] summary {
-    margin-bottom: 10px;
-  }
-
-  .drop {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 26px 20px;
-    border: 1px dashed var(--line-strong);
-    border-radius: var(--radius);
-    background: var(--card);
-    text-align: center;
-    cursor: pointer;
-    transition:
-      border-color 0.2s ease,
-      background 0.2s ease;
-  }
-
-  .drop:hover,
-  .drop.is-over {
-    border-color: var(--blue);
-    background: var(--blue-soft);
-  }
-
-  .drop-title {
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .drop-sub {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-  }
-
-  .file {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .paste-block {
-    margin-top: 16px;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper-2);
-  }
-
-  .paste-block summary {
-    cursor: pointer;
-    color: var(--ink-2);
-    font-size: 13px;
-  }
-
-  .paste-block[open] summary {
-    margin-bottom: 12px;
-  }
-
-  .check {
-    padding: 16px 18px;
-    border: 1px solid var(--line);
-    border-left: 2px solid var(--line-strong);
-    border-radius: var(--radius);
-    background: var(--card);
-  }
-
-  .check[data-tone='ok'] {
-    border-left-color: var(--green);
-  }
-
-  .check[data-tone='bad'] {
-    border-left-color: #d94a3d;
-  }
-
-  .check-title,
-  .result-title {
-    margin: 0 0 12px;
-    font-size: 13.5px;
-    font-weight: 600;
-  }
-
-  .kv-list {
-    display: grid;
-    gap: 6px;
-    margin: 0;
-  }
-
-  .kv {
-    display: grid;
-    grid-template-columns: 5.5em 1fr;
-    gap: 10px;
-    font-size: 13px;
-  }
-
-  .kv dt {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.02em;
-  }
-
-  .kv dd {
-    margin: 0;
-    word-break: break-word;
-  }
-
-  .issues {
-    display: grid;
-    gap: 8px;
+  .steps {
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 13px;
-    line-height: 1.6;
   }
 
-  .issues .field {
-    margin-right: 8px;
-    padding: 1px 6px;
-    border-radius: 3px;
-    background: var(--paper-2);
+  .step {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .step:first-child {
+    padding-top: 0;
+  }
+
+  .step:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .step-num {
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
   }
 
-  .status {
-    margin: 14px 0 0;
-    min-height: 1.6em;
-    color: var(--muted);
-    font-size: 13px;
+  .step-body h3 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
 
-  .status[data-tone='ok'] {
-    color: var(--green);
-  }
-
-  .status[data-tone='bad'] {
-    color: #d94a3d;
-  }
-
-  .result {
-    margin-top: 16px;
-    padding: 16px 18px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--card);
-    font-size: 13.5px;
-  }
-
-  .result-line {
-    margin: 0 0 12px;
+  .step-body p {
+    max-width: 33em;
+    margin: 0;
     color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
   }
 
-  .ai-card {
-    overflow: hidden;
+  .prompt {
+    display: block;
+    padding: 14px 16px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: var(--card);
-  }
-
-  .ai-card::before {
-    content: '';
-    display: block;
-    height: 2px;
-    background: linear-gradient(
-      90deg,
-      var(--blue) 0%,
-      var(--blue) 30%,
-      color-mix(in srgb, var(--blue) 14%, transparent) 100%
-    );
-  }
-
-  .ai-block {
-    padding: 18px 20px 20px;
-  }
-
-  .ai-block h3 {
-    margin: 0 0 10px;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .ai-cmd {
-    display: block;
-    margin: 0 0 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper-2);
+    background: var(--paper-2, color-mix(in srgb, var(--ink) 3%, transparent));
     color: var(--ink-2);
     font-family: var(--font-mono);
     font-size: 12.5px;
-    line-height: 1.8;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
     white-space: pre-wrap;
-    word-break: break-all;
   }
 
-  .ai-foot {
+  .prompt strong {
+    color: var(--blue);
+    font-weight: 500;
+  }
+
+  .rules {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rules li {
+    position: relative;
+    max-width: 34em;
+    padding: 7px 0 7px 16px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .rules li::before {
+    position: absolute;
+    top: 7px;
+    left: 0;
+    color: var(--muted);
+    content: '·';
+  }
+
+  .section-lead {
+    max-width: 34em;
+    margin: 0 0 14px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .section-lead a,
+  .lead a {
+    border-bottom: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+    color: var(--blue);
+  }
+
+  .section-lead a:hover,
+  .lead a:hover {
+    border-color: var(--blue);
+  }
+
+  .send-row {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
-    gap: 10px;
+    gap: 14px;
   }
 
   .btn {
@@ -1068,8 +254,6 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     font-family: var(--font-sans);
     font-size: 13px;
     letter-spacing: 0.04em;
-    text-decoration: none;
-    cursor: pointer;
     transition:
       background 0.2s ease,
       border-color 0.2s ease,
@@ -1081,54 +265,34 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
     background: var(--blue);
   }
 
-  .btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-
-  .btn-sm {
-    min-height: 32px;
-    padding: 7px 14px;
-    font-size: 12px;
-  }
-
-  .btn-ghost {
-    border-color: var(--line-strong);
-    background: transparent;
-    color: var(--ink);
-  }
-
-  .btn-ghost:hover {
-    border-color: var(--ink);
-    background: var(--blue-soft);
-    color: var(--ink);
-  }
-
   .note {
-    margin: 48px 0 0;
+    margin: 36px 0 0;
     padding-top: 18px;
     border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: 12.5px;
-  }
-
-  .note a {
-    color: var(--blue);
+    line-height: 1.8;
+    text-wrap: pretty;
   }
 
   @media (max-width: 767px) {
     .submit-page {
-      --radius: 12px;
+      --radius: 14px;
 
       padding: 20px 0 24px;
     }
 
-    .hero-title {
-      font-size: clamp(26px, 7vw, 34px);
-      line-height: 1.25;
+    .label {
+      font-size: 11px;
     }
 
-    .hero-desc {
+    .page-title {
+      font-size: clamp(27px, 7.2vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .lead {
       margin-top: 12px;
       font-size: 14.5px;
       line-height: 1.75;
@@ -1139,24 +303,43 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我做一个「
       padding-top: 18px;
     }
 
-    .row .input,
-    .row .btn {
-      flex: 1 1 100%;
+    .section h2 {
+      margin-bottom: 12px;
+      font-size: 15px;
     }
 
-    .drop {
-      padding: 22px 16px;
-      border-radius: 12px;
+    .step {
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 8px;
+      padding: 12px 0;
     }
 
-    .kv {
-      grid-template-columns: 4.6em 1fr;
+    .step-body p,
+    .rules li {
+      font-size: 14px;
+      line-height: 1.75;
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .submit-page * {
-      transition-duration: 0.01ms !important;
+    .section-lead {
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .send-row {
+      justify-content: stretch;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .note {
+      margin-top: 24px;
+      padding-top: 16px;
     }
   }
 </style>

@@ -1,14 +1,13 @@
 /**
  * 投稿内容元数据的唯一校验入口。
  *
- * 这份规则同时被四处使用，任何一处改动都必须只改这里：
- * - 构建期扫描：`src/features/monthly/lib/monthly.ts`、`projects/lib/projects.ts`
- * - 上传接口：`cloud-functions/api/[[default]].js`（收稿时立刻校验，失败回执到具体字段）
- * - 投稿页预检：`src/features/submit/components/SubmitPage.astro`
+ * 这份规则同时被两处使用，任何一处改动都必须只改这里：
+ * - 构建期扫描：`src/features/monthly/lib/monthly.ts`、`projects/lib/projects.ts`（不合格的跳过并打警告）
+ * - 收稿命令：`scripts/accept.mjs`（`npm run accept`，在文件进仓库前拦住不合格的稿子）
  * - 文档：`src/features/skills/packages/aiexpclub-post/SKILL.md`（只描述、不定义规则）
  *
  * 约束：这个模块必须是纯函数、零依赖、不使用任何 Node API，
- * 因为构建期（Node）和边缘函数（V8 / Node Functions）和浏览器端都要能加载它。
+ * 因为构建期（Node）和收稿脚本（Node）都要能加载它。
  */
 
 /** 元数据块的 id，写在 HTML 的 `<head>` 里，站点按它解析。 */

@@ -3,16 +3,6 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "nodeVersion": "24.11.0",
-  "cloudFunctions": {
-    "nodejs": {
-      "maxDuration": 60
-    }
-  },
-  "integrations": {
-    "postgres": {
-      "migrations": "db/migrations"
-    }
-  },
   "headers": [
     {
       "source": "/monthly/monthly-*.html",

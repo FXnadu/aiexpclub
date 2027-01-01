@@ -86,10 +86,10 @@ export const seoConfig = {
               '贡献者名单：写社群月报、做工具实测与维护站点的人，贡献期数按月报里的执笔人自动统计。',
           },
           {
-            title: '投稿',
+            title: '推荐项目',
             path: '/submit/',
             description:
-              '成员投稿入口（只收成员项目）：填邮箱、选文件、提交。单个 HTML 或 zip 压缩包，页面里先跑一遍和服务器完全一致的元数据校验，审核通过后自动上线。',
+              '推荐成员项目：让 AI 按 Skill 生成一份单文件 HTML 介绍页，附在邮件里发过来即可；站点只挂介绍页，入口链接到项目所在的地方。',
           },
           {
             title: '加入俱乐部',
@@ -139,7 +139,7 @@ export const seoConfig = {
             title: '投稿 Skill',
             path: '/skills/aiexpclub-post/',
             description:
-              '当用户要给 AIExpClub 推荐自己的项目时使用：生成符合站内规范的 HTML（含元数据块），可打包成 zip；确认后引导到投稿页提交。',
+              '当用户要给 AIExpClub 推荐自己的项目时使用：生成符合站内规范的单文件 HTML（含元数据块）与自检清单；确认后把附件发到 agent@aiexpclub.com。',
           },
           {
             title: '问题反馈 Skill',

@@ -11,8 +11,8 @@
 | 条目列表（月报、项目）         | `public/monthly/*.html`、`public/projects/<slug>/index.html` | `lib/monthly.ts`、`lib/projects.ts` |
 | 全站级信息（品牌、邮箱、导航） | `src/shared/config/site.ts`                                  | 各层                                |
 
-> 成员分享已不再自建板块（页面与 `public/shares/` 扫描都已移除），内容统一收在飞书文档里，
-> 只有链接填在 `siteConfig.external.feishuShares` 时，首页才会渲染这一行站外入口。
+> 成员分享已不再自建板块（页面与 `public/shares/` 扫描都已移除），内容统一并进 ima 知识库，
+> 只有链接填在 `siteConfig.external.imaKnowledge` 时，首页才会渲染这一行站外入口。
 
 约定：
 

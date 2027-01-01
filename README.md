@@ -5,7 +5,7 @@
 - 架构规范：[docs/architecture.md](docs/architecture.md)（分层规则、目录约定、新增/删除功能步骤、质量门禁）
 - 内容数据规范：[docs/content-data.md](docs/content-data.md)（文案与列表放哪、块结构、`check:content` 检查与例外写法）
 - SEO / GEO 规范：[docs/seo-geo.md](docs/seo-geo.md)（元信息、JSON-LD、robots、llms.txt、内容与上线指南）
-- 投稿链路：[docs/submission-pipeline.md](docs/submission-pipeline.md)（收稿 API、身份令牌、Blob 直传、审核与发布）
+- 内容上线流程：[docs/submission-pipeline.md](docs/submission-pipeline.md)（邮件收稿 → `npm run accept` → commit → CI）
 - 部署手册：[docs/deploy.md](docs/deploy.md)（上线前查缺、EdgeOne 项目与域名、环境变量、验收与回滚）
 
 ## 技术栈
@@ -39,7 +39,7 @@ npm run format           # Prettier 自动格式化
 npm run format:check     # Prettier 只检查
 npm test                 # 运行架构检查器的测试
 npm run assets:generate  # 由 public/logo.svg 重新生成 favicon、图标、logo PNG 与默认分享图
-npm run api:dev          # 本地跑投稿 API（需 .env.local 与 LOCAL_BLOB_DIR，见 docs/submission-pipeline.md）
+npm run accept -- <html> # 收稿：校验元数据并落到 public/ 对应目录（见 docs/submission-pipeline.md）
 npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.githooks）
 ```
 
@@ -54,13 +54,9 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 ├── docs/
 │   ├── architecture.md            # 架构规范（必读）
 │   ├── seo-geo.md                 # SEO / GEO 规范与内容指南
-│   ├── submission-pipeline.md     # 投稿链路：接口表、凭证、上线步骤
-│   └── deploy.md                  # 部署手册：查缺、项目与域名、环境变量、验收
-├── cloud-functions/               # EdgeOne Pages 的 Node Functions（服务端接口）
-│   ├── api/[[default]].js         # /api/* 全部接口
-│   └── _lib/                      # env / http / pg / blob / token / mail / github
-├── db/migrations/0001_init.sql    # Postgres 建表（幂等，部署时自动执行）
-├── edgeone.json                   # 构建、函数、响应头、数据库迁移配置
+│   ├── submission-pipeline.md     # 内容上线流程：收稿命令、发布路径、CSP
+│   └── deploy.md                  # 部署手册：查缺、项目与域名、邮箱、验收
+├── edgeone.json                   # 构建与响应头（发布页 CSP）配置
 ├── public/
 │   ├── logo.svg                   # 官方 logo（图标、PNG logo 与分享图的生成来源）
 │   ├── favicon.svg
@@ -68,6 +64,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   ├── icons/                     # 32 / 192 / 512 / maskable / apple-touch 图标
 │   └── og/og-default.png          # 1200×630 默认分享图
 ├── scripts/
+│   ├── accept.mjs                 # 收稿：校验元数据 → 落到 public/ 对应目录
 │   ├── check-architecture.mjs     # 架构边界检查器
 │   ├── check-architecture.test.mjs
 │   ├── check-seo-output.mjs       # 构建后 SEO / GEO 输出校验
@@ -103,14 +100,9 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   │   ├── packages/          # <name>/SKILL.md：每个 Skill 一个技能包
 │   │   │   ├── schema.ts          # SKILL.md frontmatter 校验
 │   │   │   └── index.ts
-│   │   ├── submit/                # 投稿页：选 HTML → 浏览器预检 → 直传 → 审核队列
+│   │   ├── submit/                # 推荐项目说明页：纯静态流程说明与邮件入口
 │   │   │   ├── components/SubmitPage.astro
-│   │   │   └── index.ts
-│   │   ├── submissions/           # 我的投稿：状态、驳回理由、隔离预览
-│   │   │   ├── components/SubmissionsPage.astro
-│   │   │   └── index.ts
-│   │   ├── review/                # 审核台：队列、元数据、发布/驳回
-│   │   │   ├── components/ReviewPage.astro
+│   │   │   ├── lib/copy.ts        # 说明文案
 │   │   │   └── index.ts
 │   ├── layouts/                   # 全站外壳：BaseLayout / SiteHeader / SiteFooter / MobileAppBar / MobileTabBar
 │   ├── pages/                     # 路由层 + 生成型端点
@@ -121,9 +113,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   ├── join.astro             # 加入俱乐部页（/join/）
 │   │   ├── leave.astro            # 退出维护组页（/leave/）
 │   │   ├── notice.astro           # 公告页（/notice/）
-│   │   ├── submit.astro           # 投稿页（/submit/，只收成员项目）
-│   │   ├── submissions.astro      # 我的投稿（/submissions/，noindex）
-│   │   ├── admin.astro            # 审核台（/admin/，noindex）
+│   │   ├── submit.astro           # 推荐项目说明页（/submit/，纯静态）
 │   │   ├── skills/
 │   │   │   ├── index.astro        # Skills 目录（/skills/）
 │   │   │   ├── index.json.ts      # 机器可读目录（/skills/index.json）
@@ -191,17 +181,16 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 | 贡献者页文案、复制提示词、邮件模板               | `src/features/contribute/components/ContributePage.astro`        |
 | 公告条目                                         | `src/features/notice/data/notices.json`                          |
 | 公告页标题、空态与版式                           | `src/features/notice/lib/copy.ts`、`components/NoticePage.astro` |
-| 成员分享的飞书文档入口                           | `src/shared/config/site.ts` 的 `external.feishuShares`           |
+| 成员内容（羊毛、工具等）的知识库入口             | `src/shared/config/site.ts` 的 `external.imaKnowledge`           |
 | Agent Skill 的名称、说明、步骤与顺序             | `src/features/skills/packages/<name>/SKILL.md`                   |
 | Skills frontmatter 字段与校验规则                | `src/features/skills/schema.ts`                                  |
 | Skills 目录页与极简 Skill 页面版式               | `src/features/skills/components/`                                |
 | Skills 机器可读目录（index.json）                | `src/features/skills/lib/skills-manifest.ts`                     |
 | 问题反馈表单、邮件主题与样式                     | `src/features/feedback/components/FeedbackPage.astro`            |
 | 退出维护组说明页文案与邮件入口                   | `src/features/leave/components/LeavePage.astro`                  |
-| 投稿页（预检、身份面板、提交状态）               | `src/features/submit/components/SubmitPage.astro`                |
-| 我的投稿清单 / 审核台                            | `src/features/submissions/`、`src/features/review/`              |
-| 投稿接口与浏览器端请求封装                       | `cloud-functions/api/`、`src/shared/lib/submit-api.ts`           |
-| 月报元数据规则（三处共用）                       | `src/shared/content/meta.ts`                                     |
+| 推荐项目页的流程文案与邮件入口                   | `src/features/submit/lib/copy.ts`、`components/SubmitPage.astro` |
+| 收稿命令（落点、覆盖保护、体积上限）             | `scripts/accept.mjs`                                             |
+| 元数据规则（构建期扫描与收稿共用）               | `src/shared/content/meta.ts`                                     |
 | 首页/关于页共用的 Exp 旋转释义                   | `src/shared/config/exp-words.ts`                                 |
 | 品牌名、站点域名、默认标题/描述                  | `src/shared/config/site.ts`                                      |
 | 默认分享图、社交账号、AI 爬虫策略、llms.txt 内容 | `src/shared/config/seo.ts`                                       |
@@ -216,23 +205,27 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 | 调整架构规则                                     | `docs/architecture.md`、检查器、测试三处同步修改                 |
 | SEO / GEO 细节                                   | [docs/seo-geo.md](docs/seo-geo.md)                               |
 
-## 投稿链路
+## 内容怎么进站
 
-成员投稿不再靠邮件附件：文件走 HTTP 上传（大文件走 Blob 预签名直传），邮件只负责发激活链接、
-回执和发布通知。身份用签名令牌而不是发件人地址，元数据在上传时就校验并当场回执到具体字段，
-审核通过后由服务端提交一次 commit，经 CI 门禁后自动部署。
+站点是纯静态的：没有账号、没有上传接口、没有审核后台、没有数据库。内容进站只有一条路——
 
-- 接口与环境变量清单：[docs/submission-pipeline.md](docs/submission-pipeline.md)
-- 前端三页：`/submit/`（选文件 → 浏览器里预检 → 提交）、`/submissions/`（我的清单）、`/admin/`（审核台）
-- 没有邮箱服务商也能跑：激活与登录链接会进 `mail_outbox`，管理员在 `/admin/` 的「待发邮件」里
-  复制链接人工发出去；接上发信机后这一步可以省掉
-- 元数据规则的唯一来源：`src/shared/content/meta.ts`（构建期扫描、上传接口、浏览器预检共用）
-- 浏览器端 API 客户端：`src/shared/lib/submit-api.ts`
-- 服务端代码：`cloud-functions/`（EdgeOne Pages 的 Node Functions），表结构在 `db/migrations/0001_init.sql`
-- 部署配置：`edgeone.json`（函数、CSP 响应头、数据库迁移）；`main` 上的 push 由 CI 门禁通过后部署
-- 尚未做完：接真实凭证（PgSQL / EdgeOne 项目 / GitHub PAT / 邮箱服务商），
-  CI 的部署步骤需要仓库 Secrets 里的 `EDGEONE_API_TOKEN` 与 Variables 里的 `EDGEONE_PROJECT`；
-  成员投稿目前只开放「成员项目」一个通道，成员分享改指向飞书文档。上线动作见 [docs/deploy.md](docs/deploy.md)
+1. 成员按 `aiexpclub-post` Skill 生成一份**自包含单文件 HTML**（≤5MB，样式与图片内联，只有指向项目本体的外链），
+   作为附件发到 `agent@aiexpclub.com`，主题「成员项目｜项目名」；
+2. 管理员在本地跑 `npm run accept -- <文件>`：跑 `validatePostDocument` 校验元数据，按 `kind` 落到
+   `public/projects/<slug>/index.html`，同名已存在则拒绝（`--force` 才覆盖）；
+3. `git add` + commit + push，CI 过门禁后部署，构建期扫描目录生成列表。
+
+- 收稿命令与落点：[docs/submission-pipeline.md](docs/submission-pipeline.md)
+- 页面：`/submit/` 只是说明页（三步流程 + 提示词 + 邮件按钮），没有任何表单或请求
+- 元数据规则的唯一来源：`src/shared/content/meta.ts`（构建期扫描与收稿命令共用）
+- 发布页的安全头：`edgeone.json` 的 `headers` 给 `/projects/*/index.html` 加 CSP `sandbox`
+- 线上部署：`main` 上的 push 由 CI 门禁通过后部署，凭证是 Secrets 里的 `EDGEONE_API_TOKEN` 与
+  Variables 里的 `EDGEONE_PROJECT`；两项缺任一项时部署作业直接失败并点名（**当前这两个值都还取不到**，
+  见 [docs/deploy.md](docs/deploy.md) 第 6 节）
+- 收回内容：`git revert` 对应 commit，CI 重新部署即恢复
+
+成员分享（羊毛、工具、别人的 PPT）不再单独成栏，统一收在 ima 知识库，入口链接填
+`siteConfig.external.imaKnowledge`；留空时首页不渲染这一行，避免死链。
 
 ## 当前状态
 
@@ -252,8 +245,8 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   `src/features/skills/packages/contribute/SKILL.md`。
 - 字体已改为 Fontsource 自托管，页面不再请求 Google Fonts；中文使用系统字体栈，有利于首屏速度与国内访问。
 - 成员分享已下线自建板块：`/shares/` 页面、分享投稿页与 `features/shares` 全部移除，`kind` 不再接受 `share`。
-  内容统一收在一个飞书文档里，链接填 `src/shared/config/site.ts` 的 `external.feishuShares`，
-  填上后首页「栏目介绍」才会多出这一行站外入口（留空则整行不渲染，导航里也不占位，避免死链）。
+  内容（羊毛、工具、别人的 PPT）统一并进 ima 知识库，链接填 `src/shared/config/site.ts` 的
+  `external.imaKnowledge`，填上后首页「栏目介绍」才会出现这一行站外入口（留空则整行不渲染，避免死链）。
 - 公告页已上线 `/notice/`：使用全站页头与页脚，正文为窄栏公告列表，条目写在
   `src/features/notice/data/notices.json`（标题与空态在 `lib/copy.ts`）；目前公告已清空，
   页面显示空态文案。页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
@@ -261,29 +254,29 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   `src/features/skills/packages/<name>/SKILL.md` 的独立技能包，通过 `src/content.config.ts` 的
   `skills` 集合加载；当前收录 `aiexpclub-post`、`contribute`、`submit-feedback`、`leave` 四个 Skill。
 - Skill 只需要标准 frontmatter 的 `name`、`description` 和提示词正文；`metadata` 整块可选。
-  `aiexpclub-post` 负责「成员项目」：按约定生成单文件 HTML（带 `aiexpclub-post` 元数据块），
-  带素材时打成 zip，确认后引导到 `/submit/` 提交；社群月报由管理员发布，不再单独给成员一份月报 Skill。
+  `aiexpclub-post` 负责「成员项目」：按约定生成单文件 HTML（带 `aiexpclub-post` 元数据块，
+  样式与图片全内联，并留一个指向项目本体的入口链接），确认后引导用户把附件发到
+  `agent@aiexpclub.com`；社群月报由管理员发布，不再单独给成员一份月报 Skill。
 - 每个 Skill 自动生成三类入口：简洁的 Skill 页面 `/skills/<name>/`、保留 frontmatter 的原始技能包
   `/skills/<name>/SKILL.md`，以及机器可读总目录 `/skills/index.json`。Skill 页面只展示名称、说明与提示词原文，
   把网址发给 AI 让它打开即可使用；反馈页 `/feedback/`、退出说明页 `/leave/` 等人工入口只放在页脚。
 - 问题反馈页 `/feedback/` 与退出维护组页 `/leave/` 保持独立：反馈页是用户自己填写并发送邮件的动作页，
   退出页是只读的说明页，两者都不放在 `/skills/` 下，也不计入 Skill 数量。
-- 投稿页 `/submit/` 已上线：只收「成员项目」，选一个 HTML 或 zip 就能交，浏览器里先用
-  `validatePostDocument`（与构建期、服务端同一份规则）预检，通过后 `sign → 直传 Blob → complete` 进审核队列；
-  身份只要邮箱（登记 → 激活链接，不再需要 `mk_` 密钥）。配套 `/submissions/`（我的清单）与 `/admin/`（审核台），
-  详见 [docs/submission-pipeline.md](docs/submission-pipeline.md)。
+- 推荐项目说明页 `/submit/` 已改为**纯静态**：三步流程、给 AI 的提示词、文件要求与「发邮件」按钮，
+  没有表单、没有上传、没有请求。原先的投稿接口、账号体系、审核台、数据库与 Blob 存储已全部移除，
+  站点回到零服务端；收稿靠一条 `npm run accept`，详见 [docs/submission-pipeline.md](docs/submission-pipeline.md)。
 - 已落地自动化约束：架构检查脚本、13 项护栏测试、Prettier 格式检查、CI 工作流与提交前钩子。
 - 已落地 SEO / GEO 模块与构建后 SEO 输出校验。
-- 移动端（≤767px）已切换为独立 App 式体验：顶部 App Bar、底部 5 个 Tab（中央「提交」主操作）、「更多」底部抽屉、
+- 移动端（≤767px）已切换为独立 App 式体验：顶部 App Bar、底部 5 个 Tab（中央「推荐」主操作）、「更多」底部抽屉、
   卡片式首页 / 列表页 / 表单页，以及刘海与底部安全区适配；桌面端继续使用原页头与页脚。
 - PWA 已补齐 `standalone` 安装模式、主屏快捷方式、「添加到主屏幕」入口与 Service Worker：
   HTML 走网络优先、静态资源走缓存优先，离线时回退到已缓存的页面。
-- 导航已统一为「社群月报 / 成员项目 / Skills」，关于页入口保留在页脚；模型年鉴与知识库都已从主导航下线
-  （详情仍保留在 `src/features/home/lib/content.ts`，恢复时把导航项加回 `src/shared/config/site.ts`）。
+- 导航已统一为「社群月报 / 成员项目 / Skills」，关于页入口保留在页脚；模型年鉴已从主导航下线，
+  ima 知识库作为站外入口出现在首页「栏目介绍」（不在主导航与页脚占位）。
 - 「社群月报」`/monthly/` 已上线：每月把群里的讨论、经验与踩坑合订成一篇，攒够就发。
-  每期是一个自行上传的单文件 HTML，放 `public/monthly/`；`src/features/monthly/lib/monthly.ts` 在渲染时扫这个
+  每期是一个单文件 HTML，放 `public/monthly/`；`src/features/monthly/lib/monthly.ts` 在构建时扫这个
   目录、读文件头部的 `<script type="application/json" id="aiexpclub-post">` 元数据（`kind` 为 `monthly`），据此生成列表
-  （字段规范见 `src/shared/content/meta.ts`，月报由管理员发布、不开放成员投稿）。目录为空时页面显示「第一期正在整理，攒够一个月就发」。
+  （字段规范见 `src/shared/content/meta.ts`，月报由管理员发布，成员不投这一路）。目录为空时页面显示「第一期正在整理，攒够一个月就发」。
   元数据缺字段或 JSON 写坏的文件会被跳过并在构建日志里打警告，不会让构建失败。
   同一份扫描结果还生成了 RSS 订阅：`/monthly/feed.xml`（最多最近 20 期，只带摘要与原文链接），
   `/monthly/` 页面的 `<head>` 带 `rel="alternate"` 自动发现，页脚「更多」列也有一行 `RSS 订阅`。
@@ -292,11 +285,11 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   没给头像时用昵称首字画一个圆圈（`monogram()`），有头像就按文章目录解析成站内地址。
   收录只写本人同意公开的昵称与头像，不写真名、公司与微信号。
 - 「成员项目」`/projects/` 已上线：列表在构建时扫 `public/projects/<slug>/index.html` 的元数据生成，
-  单个 HTML 或带素材的 zip 都行；投稿走 `/submit/`，审核通过后由服务端解压整包提交到仓库。
+  只收自包含单文件 HTML；投稿方式是把附件发邮件，管理员跑 `npm run accept` 收进仓库后随构建上线。
   Skills 目录、四个 Skill 页面与原始技能包也已可直接访问。
 - 关于页内容可在 `src/features/about/` 内继续调整；首页栏目数量与最近更新在
   `src/features/home/lib/content.ts` 中维护。
-- 成员项目、模型年鉴、文章详情、活动、成员、招新等功能尚未实现；后续内容型功能上线时，按架构文档在
+- 模型年鉴、文章详情、活动、成员、招新等功能尚未实现；后续内容型功能上线时，按架构文档在
   `src/content.config.ts` 扩展内容集合，同时按 SEO 文档为详情页接入 `Article` / `Event` 结构化数据与分享图。
 - 官方社交主页、X/Twitter 账号与分析工具尚未配置；首次部署后在 Google Search Console、
   Bing Webmaster Tools（以及面向中国大陆的百度搜索资源平台）提交 sitemap。

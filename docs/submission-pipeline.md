@@ -1,199 +1,98 @@
-# 投稿链路（邮件只做通知，文件走 HTTP）
+# 内容上线流程
 
-给成员投稿用的最小服务端：收稿、校验、预览、审核、发布。设计原则是**每个环节只做自己擅长的事**：
+站点是纯静态的：没有账号、没有上传接口、没有审核后台。内容进站的唯一方式是**文件进仓库**，
+发布就是一次 commit，回滚就是一次 `git revert`。
 
-- **身份**：签名令牌（激活链接 / 登录链接 / 长期 `member_key`），不看发件人地址
-- **传输**：HTTP 上传，大文件走 Blob 预签名直传，字节不经过函数
-- **存储**：元数据在 Postgres，HTML 原文在 Blob
-- **通知**：邮件只发信，不承载内容；发不出去不影响投稿是否成功
-- **发布**：调 GitHub API 提交一次 commit，让 Actions 跑门禁后由 Pages 部署
+这份文档讲三件事：收稿命令怎么用、文件落在哪、发布页为什么需要那条 CSP 头。
 
-「发信」这一步是可替换的：国内机器跑 SMTP 是一种；**没有邮箱服务商时，管理员在 `/admin/`
-的「待发邮件」里复制链接人工发出去**，是同样合法的一条通路。上线不依赖邮箱，只依赖数据库与 Blob。
-
-## 目录
+## 1. 一条路：文件进仓库
 
 ```text
-db/migrations/0001_init.sql                 Postgres 表结构
-edgeone.json                  EdgeOne 构建与函数配置
-cloud-functions/
-├── api/[[default]].js        全部接口（catch-all）
-└── _lib/
-    ├── env.js                环境变量
-    ├── http.js               JSON / cookie / 沙箱响应头
-    ├── pg.js                 连接池（max 很小，适配 serverless）
-    ├── blob.js               Blob 读写 + 预签名直传
-    ├── token.js              HMAC 令牌与成员密钥
-    ├── mail.js               邮件模板与入队
-    └── github.js             提交到仓库
-src/shared/content/meta.ts    元数据校验（构建期与接口共用，唯一规则来源）
-scripts/api-dev.mjs           本地跑 API
+成员邮件（附件是一份单文件 HTML）
+        ↓
+npm run accept -- <文件>        校验元数据 → 落到 public/ 对应目录
+        ↓
+git add / commit / push         「发布」= 这次 commit
+        ↓
+CI: verify → deploy             门禁过了才部署，构建期扫描目录生成列表
 ```
 
-## 接口
+没有排队、没有状态机、没有待审核表。管理员就是审核：看一眼、跑一条命令、提交。
 
-| 方法 | 路径                                 | 谁能调                       | 作用                                                              |
-| ---- | ------------------------------------ | ---------------------------- | ----------------------------------------------------------------- |
-| GET  | `/api/health`                        | 公开                         | 连通性检查 + `missing` 列出还没配的必填变量                       |
-| POST | `/api/members`                       | 公开                         | 申请入会，发激活信（同一邮箱一天一封）                            |
-| GET  | `/api/members/verify?t=`             | 持链接者                     | 激活邮箱，返回长期 `member_key`（只显示一次），同时种登录 cookie  |
-| POST | `/api/session`                       | 公开                         | 发登录链接（10 分钟有效，不泄露邮箱是否存在）                     |
-| GET  | `/api/session/verify?t=`             | 持链接者                     | 种 7 天会话 cookie                                                |
-| POST | `/api/session/logout`                | 已登录                       | 清 cookie                                                         |
-| GET  | `/api/me`                            | 成员 / 管理员                | 回显身份（页面据此切「已登录 / 身份面板」）                       |
-| POST | `/api/uploads/sign`                  | 成员                         | 校验元数据 + 配额，建投稿记录，返回预签名上传地址                 |
-| POST | `/api/uploads/:id/complete`          | 作者                         | 文件到位后做严格校验，通过则转 `validated` 并回执带预览           |
-| GET  | `/api/submissions`                   | 成员 / 管理员                | 列表（管理员可带 `?status=`），每行附带 1 小时有效的 `previewUrl` |
-| GET  | `/api/submissions/:id`               | 作者 / 管理员                | 单条状态                                                          |
-| GET  | `/api/preview/:id?t=`                | 持预览链接者 / 作者 / 管理员 | 沙箱渲染投稿 HTML                                                 |
-| POST | `/api/internal/outbox/claim`         | 内部令牌                     | 国内机器取一封待发邮件（`FOR UPDATE SKIP LOCKED`）                |
-| POST | `/api/internal/outbox/:id/sent`      | 内部令牌                     | 回写发送结果，失败三次进 `failed`                                 |
-| GET  | `/api/internal/blob`                 | 内部令牌                     | 诊断：命名空间是否已创建、待审文件数                              |
-| POST | `/api/internal/cleanup`              | 内部令牌                     | 清理超时未上传的投稿（默认 7 天）                                 |
-| POST | `/api/admin/submissions/:id/approve` | 管理员                       | 提交到仓库 → 状态 `published` → 发发布通知                        |
-| POST | `/api/admin/submissions/:id/reject`  | 管理员                       | 驳回 + 原因回信                                                   |
-| GET  | `/api/admin/outbox?status=queued`    | 管理员                       | 待发邮件队列：没有发信机时从这里复制链接人工投递                  |
-| POST | `/api/admin/outbox/:id/sent`         | 管理员                       | 人工已投递，标记完成，不再出现在队列里                            |
+## 2. 收稿命令
 
-三种凭证：
-
-- **成员**：`Authorization: Bearer mk_...`（给 AI 用）或 `aec_session` cookie（给浏览器用）
-- **管理员**：`Authorization: Bearer <ADMIN_TOKEN>`
-- **内部**：`x-internal-token: <INTERNAL_TOKEN>`，只给国内那台发信机用
-
-## 安全要点
-
-1. **投稿 HTML 永不与主站同源渲染**。预览响应带
-   `Content-Security-Policy: sandbox allow-scripts ...; default-src 'none'`，文档被强制成不透明源，
-   脚本能跑但读不到 cookie 和 localStorage。发布后的正式页同样需要这条头，见下面「待确认」。
-2. **文件名全部由服务端生成**（`s_xxx`、`monthly-001.html`），用户给的文件名一律丢弃，防路径穿越。
-3. **校验在上传时完成**，不看构建日志：字段错、`<h1>` 与 `title` 不一致、引用外部 CSS/JS/图片、
-   超过 5MB，都会当场返回 422 并把具体字段写进回执邮件。
-4. **邮件幂等**：`mail_outbox.dedupe_key` 唯一，重投同一封邮件不会发两次。
-5. **发布可追溯**：每次发布是一次 commit，回滚用 `git revert`，数据库只记状态。
-
-## Blob 要点（按官方文档）
-
-1. **命名空间不用提前建**。第一次调用 `getStore('aiexpclub')` 时平台会自动创建，
-   控制台里只能只读浏览。所以上线后随便触发一次请求，命名空间就出现了；
-   用 `GET /api/internal/blob` 可以确认它确实建好了。
-2. **预签名 URL 与 Content-Type 绑死**。签发时传了 `text/html; charset=utf-8`，
-   客户端 PUT 必须带完全相同的头，否则直接 403。`/api/uploads/sign` 会把
-   `contentType` 一起返回，前端照抄，别用 `file.type` 猜。
-3. **Key 按日期分目录**：`pending/2026-12-30/s_xxx/page.html`。
-   `POST /api/internal/cleanup` 按天数清理，删文件的同时把记录标成 `abandoned`。
-4. **Blob 不是图床**。官方明确说不建议当公网图床/CDN 用，所以预览必须经由函数出口
-   （`/api/preview/:id`），而不是给它一个公开直链。
-5. **强一致读只在必要时用**。预览、审核、发布这三处都必须读到刚写进去的内容，
-   所以这几个读都带 `consistency: 'strong'`。
-
-## 环境变量
-
-见 `.env.example`。必填六项：`TOKEN_SECRET`、`SITE_URL`、`INTERNAL_TOKEN`、`ADMIN_TOKEN`、
-`GITHUB_REPO`、`GITHUB_TOKEN`；数据库的 `AEC_DATA_URL` / `AEC_DATA_SECRET_KEY` 由控制台
-「绑定数据库」自动注入（前缀 `AEC_DATA`），不手填。
-
-## 本地跑通（不需要 EdgeOne）
-
-1. 复制 `.env.example` 为 `.env.local`，填上 `AEC_DATA_URL` / `AEC_DATA_SECRET_KEY`（控制台
-   `makers db credential <db>` 可查），并把 `LOCAL_BLOB_DIR` 指向仓库外的一个目录
-   （比如 `E:/junyudeng/aiexpclub-local-blob`）。
-2. 数据库的表和函数由平台在部署时自动执行 `db/migrations/*.sql`；本地要手动时用控制台
-   SQL 编辑器跑一遍这两个文件。
-3. `npm run api:dev`，然后：
-
-```bash
-curl http://localhost:8787/api/health
-
-# 申请入会（激活链接会落进 mail_outbox 表，直接查表拿 t 参数）
-curl -X POST http://localhost:8787/api/members \
-  -H 'content-type: application/json' \
-  -d '{"name":"yu","email":"you@example.com"}'
-
-# 激活后拿到 mk_ 开头的密钥，用它申请上传
-curl -X POST http://localhost:8787/api/uploads/sign \
-  -H 'authorization: Bearer mk_xxx' \
-  -H 'content-type: application/json' \
-  -d '{"kind":"monthly","meta":{"issue":"001","kind":"月报","date":"2026-12-31","title":"……","summary":"……"}}'
+```powershell
+npm run accept -- "C:\Users\you\Downloads\我的项目.html"
+npm run accept -- .\某个.html --slug=my-project   # 指定目录名
+npm run accept -- .\某个.html --force             # 覆盖已存在的同名项目
 ```
 
-本地模式下 `uploadUrl` 为 `null`，把 HTML 直接放进 complete 接口：
+它做四件事：
 
-```bash
-curl -X POST http://localhost:8787/api/uploads/s_xxx/complete \
-  -H 'authorization: Bearer mk_xxx' \
-  -H 'content-type: application/json' \
-  -d "{\"html\": $(python -c 'import json,sys;print(json.dumps(open(\"monthly-001.html\",encoding=\"utf-8\").read()))')}"
+1. 读文件，跑 `validatePostDocument`（与构建期完全同一份规则）——元数据不合格直接列出字段并退出；
+2. 按 `kind` 算出落点（见下表），需要时建目录；
+3. 目标已存在就拒绝，除非加 `--force`，避免同名项目被悄悄覆盖；
+4. 打印落点、体积、署名、上线后的地址，以及后续的 `git add` / `commit` / `push` 命令。
+
+拒绝条件：不是 `.html`（站点不收压缩包和多文件）、超过 5MB、元数据块缺失或字段不合规。
+
+## 3. 落点
+
+| 内容     | kind      | 落点                                  | 上线地址                        |
+| -------- | --------- | ------------------------------------- | ------------------------------- |
+| 成员项目 | `project` | `public/projects/<slug>/index.html`   | `/projects/<slug>/`             |
+| 社群月报 | `monthly` | `public/monthly/monthly-<issue>.html` | `/monthly/monthly-<issue>.html` |
+
+`<slug>` 来自元数据里的 `slug`，没填就由标题生成；`<issue>` 来自 `issue` 字段（三位数）。
+
+两者都由 `publishPathOf()` 在 `src/shared/content/meta.ts` 里定义，列表页的 href 用同一份规则生成，
+所以不会出现「文件放对了、列表链接错了」。
+
+## 4. 元数据规则
+
+规则只有一份：`src/shared/content/meta.ts`（`validatePostDocument` / `validatePostMeta`）。
+必填 `kind`、`title`、`summary`、`author`；`project` 可选 `slug`、`tags`、`avatar`；`monthly` 需要 `issue`、`date`，
+可选 `period`、`highlights`。
+
+规则里还拦这些常见问题：标题与 `<h1>` 不一致、摘要过短过长、引用外部域名的 CSS/JS/图片/字体、
+文件体积超限。写错了构建期会跳过该文件并在日志里打警告，收稿命令则直接拒绝——后者更早、更好改。
+
+## 5. 发布页的 CSP
+
+成员交来的 HTML 会以站内路径提供，如果不加限制，它就能在站点源下读 cookie、调同源接口。
+所以 `edgeone.json` 的 `headers` 给已发布页面加了：
+
+```text
+Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups;
+  default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:;
+  script-src 'unsafe-inline'; base-uri 'none'
 ```
 
-## 上线步骤
+- 不打开 `allow-same-origin`：页面跑在独立源里，拿不到站点的存储与 cookie。
+- 打开 `allow-popups`：项目页的主要作用是「跳到项目本体」，外链必须能开新窗口。
+- `default-src 'none'` + `img-src data:`：只允许内联资源，与「不收外链素材」的约定一致。
 
-按 [deploy.md](deploy.md) 的清单走，这里是动作顺序：
+目前四条规则：`/monthly/monthly-*.html`、`/monthly/weekly-*.html`、`/monthly/daily-*.html`、
+`/projects/*/index.html`。新增发布路径时必须同步加一条，否则新页面会裸奔。
 
-1. **建 EdgeOne 项目**，区域选「全球可用区（不含中国大陆）」，绑定 `aiexpclub.com`。
-   该区域下**大陆访问项目默认域名会 401**，必须走自定义域。
-2. **建表交给平台**：`edgeone.json` 里 `integrations.postgres.migrations` 指向 `db/migrations`，
-   生产部署构建成功后会按文件名顺序执行，脚本已写成 `create ... if not exists`，重复跑无副作用。
-   项目没绑 PgSQL 时这一步不会执行，所以先绑库再看构建日志。
-3. 把 `.env.example` 里的变量填进项目设置，`GITHUB_TOKEN` 用 fine-grained PAT，只给 `contents: write`。
-   Blob 命名空间 `aiexpclub` 不用提前建，第一次调用自动创建。
-4. 推送代码，确认构建日志里 `cloud-functions/` 被识别为函数、`/api/health` 能通。
-5. 配好 CI 的 `EDGEONE_API_TOKEN` 与 `EDGEONE_PROJECT`，让 `main` 上的部署只从 Actions 走。
-6. 大陆手机 + 微信内置浏览器验收：申请入会 → 收激活信 → 拿 `mk_` → 传一份 3MB 的 HTML → 打开预览。
+## 6. 部署
 
-## 国内发信机（那一刻钟的脚本）
+`main` 上的 push 触发 `.github/workflows/ci.yml`：
 
-国内服务器只做出站，不需要公网入口：
+1. `verify`：架构检查、格式、护栏测试、类型检查、生产构建、构建后 SEO 校验；
+2. `deploy`：`npx edgeone pages deploy -n "$EDGEONE_PROJECT" -t "$EDGEONE_API_TOKEN"`。
 
-```js
-// 每 30 秒一次
-const claim = await fetch(`${API}/api/internal/outbox/claim`, {
-  method: 'POST',
-  headers: { 'x-internal-token': TOKEN },
-});
-const { mail } = await claim.json();
-if (mail) {
-  // 用企业邮 SMTP 发送（nodemailer），From 用 agent@aiexpclub.com
-  await fetch(`${API}/api/internal/outbox/${mail.id}/sent`, {
-    method: 'POST',
-    headers: { 'x-internal-token': TOKEN, 'content-type': 'application/json' },
-    body: JSON.stringify({ ok: sentOk, error: sentOk ? undefined : lastError }),
-  });
-}
-```
+凭证在仓库 Settings → Secrets and variables → Actions：
 
-境外函数出站常被封 25 端口，且发往 QQ / 163 的到达率靠国内出口才有保障——这就是把发信留在这台机器上的原因。
+- Secrets：`EDGEONE_API_TOKEN`
+- Variables：`EDGEONE_PROJECT` = `aiexpclub`
 
-## 已按官方文档确认
+缺任一项，`deploy` 会**直接失败并点名缺哪个**，不再静默跳过。之前正是静默跳过，让线上停在旧构建好几轮没人发现。
 
-- **静态路径可以设响应头**：`edgeone.json` 的 `headers` 支持精确路径与 `*` 通配，已给
-  `/monthly/monthly-*.html`、`/monthly/weekly-*.html`、`/monthly/daily-*.html` 与
-  `/projects/*/index.html` 四条规则加上和预览接口
-  一致的 CSP `sandbox`（不打开 `allow-same-origin`），`/monthly/`、`/projects/` 列表页不受影响。改 CSP 时两处同步改。
-  成员分享不再发布站内页面（改指向飞书文档），所以没有 `/shares/` 的规则。
-- **构建镜像 Node 版本**：`nodeVersion` 只能填平台列表里的值，`22` 这种写法非法；项目 `engines` 要求
-  `>=22.23.4`，所以填 `24.11.0`。
-- **环境变量走 `context.env`**：函数入口先 `primeEnv(context.env)`，`_lib/env.js` 统一从这里读。
-- **定时任务不能带自定义 header**：`schedules` 只能发 HTTP + JSON，而 `/api/internal/cleanup` 要
-  `x-internal-token`，所以清理仍由国内机器的 cron 打。
+## 7. 常见问题
 
-## 仍需实测
-
-- **Data API 的实际表现**：这是 Beta 服务，单请求单语句、无事务，所有多步操作都走 `rpc()` 调 SQL 函数。
-  部署后要跑一遍完整链路（申请→激活→投稿→审核→发布）确认无遗漏。
-- **`cloud-functions` 能否跨目录引用 `src/shared/content/meta.ts`**。EdgeOne 用 esbuild 打包，
-  理论上认 `.ts`；如果构建时提示解析失败，把这个文件改名为 `meta.mjs`，
-  同步改两处 import（`monthly.ts` 与 `api/[[default]].js`）即可，逻辑不用动。
-- **浏览器直传 Blob 的 CORS**：预签名 PUT 从页面发出，需要平台放行跨域；不通就回落成表单上传
-  （前端已写好回落，5MB 以内能过）。
-
-## 还没做（下一步）
-
-- **接上真实凭证**：PgSQL 连接串、EdgeOne 项目与域名、只带 `contents: write` 的 PAT、邮箱服务商。
-- **部署这一步要看住**：`.github/workflows/ci.yml` 的 `deploy` 作业需要 Secrets 里的 `EDGEONE_API_TOKEN`
-  与 Variables 里的 `EDGEONE_PROJECT`；缺任何一个，`Deploy to EdgeOne Pages` 会**静默跳过**，
-  run 仍然显示绿灯，站点不会重建——发布后的内容也就不会出现在列表里。
-- **投稿通道只剩一个**：`POST /api/uploads/sign` 的 `kind` 只接受 `project`；成员分享已下线自建板块，
-  内容统一收在飞书文档里（`siteConfig.external.feishuShares`）。月报由管理员发布，不走成员投稿接口。
-- **正式入会审核**：`/api/members` 目前是「登记 + 邮箱确认」就生效，如果要控制成员质量，
-  需要在激活前加一道人工确认，状态机里预留了 `pending`。
+- **列表里没有新内容**：先看 `git log` 里 commit 有没有 push 成功，再看 Actions 的 `deploy` 是否成功，
+  最后看构建日志有没有「元数据不合格，已跳过」的警告。
+- **附件太大**：站点只收 5MB 以内单文件。让成员压图，或换成更低分辨率的内联图，不要改成压缩包。
+- **同名项目冲突**：`accept` 会拒绝；确认要替换时用 `--force`，或者给一个不同的 `--slug`。
+- **想撤回一期内容**：`git revert <commit>` 推上去，CI 重新部署即恢复。

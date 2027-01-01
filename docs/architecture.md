@@ -29,13 +29,7 @@ aiexpclub/
 ├── docs/
 │   ├── architecture.md            # 本文档
 │   ├── seo-geo.md                 # SEO / GEO 规范与内容指南
-│   └── submission-pipeline.md     # 投稿链路：接口表、凭证、上线步骤
-├── cloud-functions/               # 服务端函数层（EdgeOne 约定目录名，不参与 src/ 的架构检查）
-│   ├── api/[[default]].js         # /api/* 的 catch-all 路由与处理器
-│   └── _lib/                      # env / http / pg / blob / token / mail / github
-├── db/
-│   └── migrations/
-│       └── 0001_init.sql          # members / submissions / mail_outbox 建表（幂等，部署时自动执行）
+│   └── submission-pipeline.md     # 内容上线流程：收稿命令、发布路径、CSP
 ├── public/                        # 原样复制到产物根目录的静态文件
 │   ├── brand/logo.png             # 由 logo.svg 生成的 Organization logo
 │   ├── icons/                     # favicon 的 PNG 版本与 Manifest 图标
@@ -43,6 +37,7 @@ aiexpclub/
 │   ├── favicon.svg
 │   └── logo.svg                   # 官方 logo（品牌资产生成来源）
 ├── scripts/
+│   ├── accept.mjs                 # 收稿：校验元数据 → 落到 public/ 对应目录
 │   ├── check-architecture.mjs     # 架构边界检查器
 │   ├── check-architecture.test.mjs
 │   ├── check-seo-output.mjs       # 构建后 SEO / GEO 输出校验
@@ -78,14 +73,9 @@ aiexpclub/
 │   │   │   ├── packages/          # 每个 Skill 一个目录：<name>/SKILL.md
 │   │   │   ├── schema.ts          # SKILL.md frontmatter 校验
 │   │   │   └── index.ts
-│   │   ├── submit/                # 投稿页：预检 → 直传 → 审核队列
-│   │   │   ├── components/        # SubmitPage：身份面板、文件预检、提交状态
-│   │   │   └── index.ts
-│   │   ├── submissions/           # 我的投稿：状态、驳回理由、预览
-│   │   │   ├── components/        # SubmissionsPage
-│   │   │   └── index.ts
-│   │   ├── review/                # 审核台：令牌进 sessionStorage，发布 / 驳回
-│   │   │   ├── components/        # ReviewPage：队列、元数据、隔离预览
+│   │   ├── submit/                # 推荐项目说明页：纯静态，讲流程与文件要求
+│   │   │   ├── components/        # SubmitPage：三步流程、提示词、邮件入口
+│   │   │   ├── lib/               # copy.ts：说明文案
 │   │   │   └── index.ts
 │   ├── layouts/                   # 全站外壳（所有页面共享）
 │   │   ├── BaseLayout.astro       # 接入 SEO，并按页面选择页头/页脚形态；挂载移动端 App 壳层
@@ -101,9 +91,7 @@ aiexpclub/
 │   │   ├── join.astro             # 加入俱乐部页（/join/）
 │   │   ├── leave.astro            # 退出维护组页（/leave/）
 │   │   ├── notice.astro           # 公告页（/notice/）
-│   │   ├── submit.astro           # 投稿页（/submit/，只收成员项目）
-│   │   ├── submissions.astro      # 我的投稿（/submissions/，noindex）
-│   │   ├── admin.astro            # 审核台（/admin/，noindex）
+│   │   ├── submit.astro           # 推荐项目说明页（/submit/，纯静态）
 │   │   ├── skills/                # Skills 路由目录
 │   │   │   ├── index.astro        # Skills 目录（/skills/）
 │   │   │   ├── index.json.ts      # 机器可读目录（/skills/index.json）
@@ -123,10 +111,9 @@ aiexpclub/
 │       │   └── exp-words.ts       # Exp 五重释义（首页与关于页共用）
 │       ├── lib/
 │       │   ├── theme.ts           # 主题存储键与类型
-│       │   ├── submit-api.ts      # 投稿链路的浏览器端 API 客户端（只给 <script> 用）
 │       │   └── register-service-worker.ts # 生产环境 Service Worker 注册
 │       ├── content/
-│       │   └── meta.ts            # 月报元数据规则：构建期、服务端、浏览器共用一份
+│       │   └── meta.ts            # 内容元数据规则：构建期扫描与收稿命令共用一份
 │       ├── seo/                   # SEO / GEO 模块
 │       │   ├── Seo.astro          # 统一的 head 元信息组件
 │       │   ├── seo.ts             # 元信息规范化与 URL 工具
@@ -364,8 +351,8 @@ content/*.md ──schema 校验──> features/<name>/lib 查询/排序/过滤
 | `src/pages/join.astro`                | `/join`                                |
 | `src/pages/leave.astro`               | `/leave`                               |
 | `src/pages/notice.astro`              | `/notice`                              |
-| `src/pages/shares.astro`              | 已下线（成员分享改指向飞书文档）       |
-| `src/pages/submit.astro`              | `/submit`                              |
+| `src/pages/shares.astro`              | 已下线（成员分享并进知识库）           |
+| `src/pages/submit.astro`              | `/submit`（推荐项目说明，纯静态）      |
 | `src/pages/skills/index.astro`        | `/skills`                              |
 | `src/pages/skills/[slug]/index.astro` | `/skills/:slug`（配 `getStaticPaths`） |
 | `src/pages/skills/index.json.ts`      | `/skills/index.json`（机器可读目录）   |
@@ -446,8 +433,10 @@ src/pages/skills/index.json.ts             -> /skills/index.json
 - 全站品牌、描述、导航：`src/shared/config/site.ts`。
 - 功能自己的常量/配置：放在该功能的 `lib/` 或同名 `config.ts`，不要污染站点配置。
 - 构建、集成、适配器：`astro.config.mjs`。
-- 环境变量：只有 `PUBLIC_` 前缀的变量会暴露到客户端；密钥绝对不要加 `PUBLIC_`，也绝不提交 `.env`。新增变量时同步更新 `.env.example`（首次出现环境变量时创建）。
-- 客户端代码不直接读取 `process.env`；使用 `import.meta.env.PUBLIC_*`。变量增多后可以迁移到 Astro 的 `astro:env` 做类型化校验。
+- **站点没有运行时环境变量**：没有数据库、没有服务端函数、没有账号体系，构建只需要 Node 与依赖。
+  唯一与外部服务相关的配置是 CI 里的部署凭证（`EDGEONE_API_TOKEN` / `EDGEONE_PROJECT`），
+  它们只存在仓库的 Secrets / Variables 里，不进代码、也不进 `.env`。
+- 客户端代码不直接读取 `process.env`；需要公开的常量放 `shared/config/` 或 `import.meta.env.PUBLIC_*`。
 
 ## 11. 新增功能的步骤
 
@@ -572,75 +561,44 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
 - [ ] 涉及 SEO / GEO 的改动已阅读 [seo-geo.md](seo-geo.md)，且 `npm run build`（含 postbuild 校验）通过。
 - [ ] `npm run check` 与 `npm run build` 通过。
 
-## 14. 服务端函数层（`cloud-functions/` 与 `db/`）
+## 14. 纯静态边界与平台约束
 
-站点本身是纯静态的，唯一需要服务器的部分是投稿链路。它不放在 `src/` 里，因为它既不是页面
-也不是 UI，运行环境也不同：EdgeOne 的 Node Functions 会把 `cloud-functions/` 单独打包成一个
-catch-all 函数执行。
+站点**没有服务端**：没有数据库、没有函数、没有账号体系、没有上传接口。所有页面在构建期生成，
+所有内容都是仓库里的文件。这条边界是有意为之——它去掉了密钥、迁移、会话、发信这一整类维护成本。
 
-### 14.1 为什么不在 `src/`
+### 14.1 内容怎么进来
 
-- `src/` 的检查器按 Astro 的分层规则工作；`cloud-functions/` 是 Node 运行时产物（ESM、`node:crypto`、
-  `pg`），混进 `src/` 会让「pages 只能 import feature 公共出口」这条规则失去意义。
-- 但它也不能乱长。仍然只有两层：`api/` 放路由，`_lib/` 放能力，`_lib` 之间单向依赖。
+内容只有一条路：**文件进仓库**。
 
-### 14.2 允许的依赖
+1. 成员把单文件 HTML 作为邮件附件发到 `agent@aiexpclub.com`；
+2. 管理员在本地跑 `npm run accept -- <html>`：跑 `validatePostDocument` 校验元数据，按 kind 落到
+   `public/projects/<slug>/index.html` 或 `public/monthly/monthly-<issue>.html`，已存在则拒绝覆盖；
+3. `git add` + commit + push；
+4. CI 过门禁后部署，构建期扫描目录生成列表页。
 
-| 位置                    | 可以 import                                                          | 不能 import                     |
-| ----------------------- | -------------------------------------------------------------------- | ------------------------------- |
-| `cloud-functions/api/`  | `./_lib/*`、`src/shared/content/meta.ts`                             | `src/features/`、`src/layouts/` |
-| `cloud-functions/_lib/` | Node 内置、`pg`、`@edgeone/pages-blob`、`src/shared/content/meta.ts` | `api/`、`src/features/`         |
-| `src/**`                | 不允许 import `cloud-functions/`                                     | —                               |
+因此「发布」= 一次 commit，回滚 = `git revert`，审计 = `git log`，不需要额外的后台或状态机。
 
-唯一的跨层共享是 `src/shared/content/meta.ts`：同一份元数据规则被构建期扫描、上传接口和投稿页
-三处使用。它必须保持零依赖、不使用 Node API，否则浏览器端跑不了。
+### 14.2 唯一跨层共享的规则
 
-### 14.3 加一个接口的步骤
+`src/shared/content/meta.ts` 是元数据规则的唯一来源，被构建期扫描（`projects.ts` / `monthly.ts`）
+与收稿命令（`scripts/accept.mjs`）共用。它必须零依赖、不使用 Node API，这样两边都能加载。
 
-1. 在 `cloud-functions/api/[[default]].js` 写 `handleXxx`，失败一律 `problem(status, message)`；
-2. 在文件末尾 `routes` 表加一条正则，具体路径写在宽匹配前面；
-3. 需要新能力时在 `_lib/` 加模块，不要往 `api/` 里塞 SQL 或 HTTP 细节；
-4. 同步 [submission-pipeline.md](submission-pipeline.md) 的接口表；
-5. 本地 `npm run api:dev` 验证，再跑 `npm run check` 与 `npm run build`。
+### 14.3 平台约束
 
-### 14.4 数据库
+静态产物交给 EdgeOne Pages（国际版，不含中国大陆），配置全在 `edgeone.json`，步骤见 [deploy.md](deploy.md)。
 
-`db/migrations/0001_init.sql` 是唯一建表来源，三张表：`members`（身份）、`submissions`（投稿状态机）、
-`mail_outbox`（发信队列，`dedupe_key` 唯一键做幂等）。
-
-状态机：`pending → validated → published`，`validated → rejected`，超时未完成上传 → `abandoned`。
-改表结构时同步改 `handleApprove` / `handleReject` 的状态判断，否则会出现「按钮能点、发布失败」。
-
-### 14.5 部署位置与平台约束
-
-静态产物与 `cloud-functions/` 一起交给 EdgeOne Pages（国际版，全球可用区不含中国大陆）。
-国内服务器只做出站：轮询 `mail_outbox` 并用企业邮 SMTP 发信，不接收任何入站邮件。
-没有邮箱服务商时不影响上线：管理员在 `/admin/` 的「待发邮件」里复制链接人工投递，
-`mail_outbox` 就是待投递队列，链路一样闭环。
-配置全部写在 `edgeone.json`，具体操作步骤见 [deploy.md](deploy.md)。
-
-平台有几条硬约束会影响这个目录，改结构时先看这里：
-
-| 约束                               | 结论                                                                                                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 函数目录必须叫 `cloud-functions/`  | 改名即路由失效。`api/hello.js` → `/api/hello`，`[[default]].js` 是 catch-all                                                                           |
-| 静态路由优先于函数路由             | `src/pages/` 里的 `/api/` 页面会盖掉函数；接口不要做成页面                                                                                             |
-| 路由大小写敏感                     | 前端一律小写                                                                                                                                           |
-| 单请求 body 上限约 6MB             | 所以 HTML 走 `createUploadUrl` 预签名直传 Blob；超大文件才回落到表单，且超过 5MB 会被元数据规则先拦                                                    |
-| `nodeVersion` 只能填官方列表       | 项目 `engines` 要求 `>=22.23.4`，因此填 `24.11.0`（22.x 系列最高只到 22.21.1）                                                                         |
-| 环境变量不在 `process.env`         | 入口先 `primeEnv(context.env)`，`_lib/env.js` 统一读；不要在 handler 里直接摸 `process.env`                                                            |
-| `headers` 上限 30 条               | 用三条带后缀的通配符（`/monthly/monthly-*.html` 等，官方支持）给已发布 HTML 加 CSP `sandbox`（不打开 `allow-same-origin`），`/monthly/` 列表页不受影响 |
-| `schedules` 不能自定义 header      | `/api/internal/cleanup` 要 `x-internal-token`，所以定时清理仍由国内机器的 cron 打，不用平台定时任务                                                    |
-| `integrations.postgres.migrations` | 指向 `db/migrations`，生产部署构建成功后按文件名顺序执行；不记迁移表，脚本必须幂等                                                                     |
-
-发布链路因此是「服务端提 commit → CI 过门禁 → 部署」：`handleApprove` 用 GitHub contents API 把
-`public/monthly/<文件>` 与重建后的列表一起提交到 `main`，`.github/workflows/ci.yml` 的 `deploy` job
-在 `verify` 通过后调 `edgeone pages deploy`。EdgeOne 侧不要额外开 Git 自动部署，否则会绕过门禁。
+| 约束                          | 结论                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `nodeVersion` 只能填官方列表  | 项目 `engines` 要求 `>=22.23.4`，因此填 `24.11.0`（22.x 系列最高只到 22.21.1）                                       |
+| `headers` 上限 30 条          | 用带后缀的通配符给已发布 HTML 加 CSP `sandbox`（不打开 `allow-same-origin`），列表页不受影响；成员 HTML 必须走这条头 |
+| 发布页路径必须与 CSP 规则一致 | 目前四条规则：`/monthly/monthly-*.html`、`/monthly/weekly-*.html`、`/monthly/daily-*.html`、`/projects/*/index.html` |
+| 部署走 CI                     | push `main` → `verify` → `deploy` 调 `edgeone pages deploy`；EdgeOne 侧不要额外开 Git 自动部署，否则绕过门禁         |
+| 部署凭证必须存在              | `EDGEONE_API_TOKEN`（Secrets）与 `EDGEONE_PROJECT`（Variables）缺任一项时 `deploy` 直接失败并点名，不再静默跳过      |
 
 ## 15. 当前状态与演进路线
 
 - 已落地：`home`、`about`、`contribute`、`join`、`notice`、`feedback`、`leave`、`submit`、
-  `submissions`、`review`、`skills`、`projects`、`monthly`、`contributors` 功能、全站布局与页头页脚、
+  `skills`、`projects`、`monthly`、`contributors` 功能、全站布局与页头页脚、
   共享 UI 原语、站点配置、主题切换、类型检查。
 - 已落地：首页与关于页 `/about/`、首版纸色/墨色视觉；全局颜色、字体、行高变量集中在
   `src/shared/styles/global.css`。首页页头首屏隐藏并在 hero 滚出后出现，页脚使用栏目导航与底部渐变；
@@ -655,28 +613,22 @@ catch-all 函数执行。
 - 已落地：公告页 `/notice/` 使用全站页头与页脚，公告内容集中在
   `src/features/notice/components/NoticePage.astro`；页脚提供「公告」入口，sitemap 与 `llms.txt` 同步收录。
 - 已下线：成员分享页 `/shares/` 与分享投稿通道已整体移除（页面、`features/shares`、`kind: share`、
-  `public/shares/` 扫描都不再存在）。成员分享的内容统一收在一个飞书文档里，
-  链接填 `siteConfig.external.feishuShares`；留空时首页不渲染这一行，导航里也不占位，避免死链。
-  成员投稿只保留「成员项目」一个通道，走 `/submit/`。
+  `public/shares/` 扫描都不再存在）。羊毛、工具、别人的 PPT 一律并进 ima 知识库，
+  链接填 `siteConfig.external.imaKnowledge`，站点不再单独成栏。
 - 已落地：问题反馈页 `/feedback/` 使用全站页头与页脚，正文为窄栏反馈表单；问题描述通过邮件客户端发送到
   `siteConfig.contactEmail`（主题前缀「问题反馈」），页脚提供「反馈」入口，`llms.txt` 与 sitemap 同步收录。
   它是用户动作页，不是 Skill。
 - 已落地：退出维护组页 `/leave/` 使用全站页头与页脚，正文为只读说明：退出的是贡献者 / 维护者身份，
   数据只归档不删除；微信说一声，或按 `mailto` 发一封主题「退出申请」的邮件到 `siteConfig.contactEmail`。
   页脚与移动端「更多」不再放显眼入口，入口收敛到贡献者页的一句话；`llms.txt` 与 sitemap 仍收录该页。
-- 已落地：投稿页 `/submit/` 使用全站页头与页脚，改成「交一个 HTML」：选文件后浏览器里直接跑
-  `validateMonthlyDocument`（与构建期、服务端同一份规则），预检通过才允许提交，随后
-  `sign → 直传 Blob / 表单兜底 → complete` 进审核队列。身份只要邮箱：成员登记 → 激活链接 → 长期投稿密钥
-  `mk_…`，日常靠 `aec_session` cookie。元数据不再重复填写，全部来自 HTML 里的
-  `<script id="aiexpclub-monthly">` 块。
-- 已落地：我的投稿 `/submissions/`（noindex）只读自己那份清单：状态、驳回理由、发布路径与隔离预览；
-  审核台 `/admin/`（noindex）用 `ADMIN_TOKEN` 进 sessionStorage，左侧队列右侧 `srcdoc` 预览，
-  发布 = 服务端去 GitHub 提一次 commit，CI 通过才上线。接口与凭证见
-  [submission-pipeline.md](submission-pipeline.md)。
+- 已落地：推荐项目说明页 `/submit/` 是**纯静态**的：三步流程、给 AI 的提示词、文件要求与 `mailto` 入口，
+  没有表单、没有上传、没有请求。成员按 `aiexpclub-post` Skill 生成单文件 HTML，把附件发到
+  `agent@aiexpclub.com`；管理员跑 `npm run accept` 收进仓库，commit 后随构建上线。
+  原先的投稿接口、账号体系、审核台、数据库与 Blob 存储已全部移除，站点回到零服务端。
 - 已落地：Agent Skills 目录 `/skills/` 与 `src/content.config.ts` 的 `skills` 集合。技能包
-  `aiexpclub-submit-project`、`aiexpclub-monthly-report`、`contribute`、`submit-feedback`、`leave` 位于
+  `aiexpclub-post`、`contribute`、`submit-feedback`、`leave` 位于
   `src/features/skills/packages/<name>/SKILL.md`，自动生成目录页、极简 Skill 页面、原始 `SKILL.md` 与
-  `/skills/index.json`；页面只展示标题、说明与提示词原文，反馈、退出、提交、贡献者的人工入口放在页脚。
+  `/skills/index.json`；页面只展示标题、说明与提示词原文，反馈、退出、推荐项目、贡献者的人工入口放在页脚。
   Skill 本身只包含给 AI 的指令、边界与确认步骤，不包含表单或直接发送逻辑。
 - 已落地：字体改为 Fontsource 自托管（Inter / IBM Plex Mono / M PLUS Rounded 1c），移除 Google Fonts 外链，
   中文使用系统无衬线字体栈。
