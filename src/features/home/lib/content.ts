@@ -96,6 +96,11 @@ export interface HomeIndexItem {
  */
 const INDEX_EXCLUDED = ['/skills/', '/monthly/'];
 
+/** 索引里的补充入口：不属于主导航，但值得从首屏直达。 */
+const INDEX_EXTRAS: readonly HomeIndexItem[] = [
+  { label: 'EEEEE', href: '/eeeee/', meta: '5 个 E' },
+];
+
 export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
   return [
     ...HOME_SECTIONS.filter(
@@ -105,6 +110,7 @@ export function getHomeIndex(noticeCount: number): readonly HomeIndexItem[] {
       href: section.href,
       meta: section.meta,
     })),
+    ...INDEX_EXTRAS,
     { label: '公告', href: '/notice/', meta: `${noticeCount} 条` },
   ];
 }
