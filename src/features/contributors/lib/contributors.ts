@@ -83,8 +83,6 @@ export function getContributors(): readonly Contributor[] {
 
     const name = meta.author?.trim();
     if (!name) continue;
-    // 站点自己的介绍页不算成员投稿，不把它的署名放进作者墙
-    if (meta.slug === 'aiexpclub-site') continue;
 
     const avatar = resolveAvatar(meta.avatar, source.publicDir);
     const existing = byName.get(name);
