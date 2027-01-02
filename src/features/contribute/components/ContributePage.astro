@@ -19,7 +19,7 @@ const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)
  * 构建后由 /skills/aiexpclubskills/SKILL.md 端点原样输出。技能包改名时同步改这里。
  */
 const specUrl = `${siteConfig.url}/skills/aiexpclubskills/SKILL.md`;
-const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封申请加入 AIExpClub 维护组的邮件。`;
+const promptText = `读 ${specUrl}${CONTRIBUTE_COPY.promptTail}`;
 ---
 
 <div class="contribute-page">
@@ -43,8 +43,8 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封申
         <div class="ai-block">
           <h3>把这句话发给任何 AI</h3>
           <code class="ai-cmd" id="cmd">
-            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我写一封申请加入 AIExpClub
-            维护组的邮件。
+            读 <strong>{specUrl}</strong>
+            {CONTRIBUTE_COPY.promptTail}
           </code>
           <div class="ai-foot">
             <button
