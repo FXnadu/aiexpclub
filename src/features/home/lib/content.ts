@@ -22,7 +22,7 @@ type SectionDetail = Pick<HomeSection, 'meta' | 'description' | 'cta'> & {
 
 /** 首屏文案：Hero 的描述与按钮都在这里，改字不用动模板 */
 export const HOME_HERO_COPY = {
-  desc: '开放、免费、非盈利的 AI 探索俱乐部。社群月报、成员项目与 ima 知识库都在这里。',
+  desc: '开放、免费、非盈利的 AI 探索俱乐部。社群月报与成员项目都在这里。',
   joinCta: '加入俱乐部',
   joinHref: '/join/',
   /** 次要按钮：EEEEE 理念页，最后一个 E 用强调色（模板里拆分渲染） */
