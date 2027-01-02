@@ -3,6 +3,7 @@ import Button from '@/shared/ui/Button.astro';
 import Container from '@/shared/ui/Container.astro';
 import ExpWordmark from '@/shared/ui/ExpWordmark.astro';
 import { HOME_HERO_COPY, getHomeIndex } from '../lib/content';
+import HeroAsciiBackdrop from './HeroAsciiBackdrop.astro';
 
 interface Props {
   /** 公告条数：索引用它显示「N 条」，来自公告数据 */
@@ -17,7 +18,8 @@ const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
 ---
 
 <section class="hero" id="hero" aria-labelledby="home-title">
-  <Container>
+  <HeroAsciiBackdrop />
+  <Container class="hero-body">
     <div class="hero-grid">
       <div class="hero-left">
         <ExpWordmark
@@ -43,7 +45,7 @@ const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
         </div>
       </div>
 
-      <aside class="index" aria-label="站点索引">
+      <aside class="index" aria-label="站点索引" data-ascii-avoid>
         <div class="index-group">
           <p class="label">Index</p>
           <div class="index-rows">
@@ -83,6 +85,15 @@ const eeeeeLast = HOME_HERO_COPY.eeeeeCta.slice(-1);
     place-items: center;
     padding: 64px 0;
     border-bottom: 1px solid var(--line);
+    /* ASCII 背景绝对定位在这一层里，超出首屏的部分裁掉 */
+    position: relative;
+    overflow: clip;
+  }
+
+  /* 内容整体压在背景之上 */
+  .hero :global(.hero-body) {
+    position: relative;
+    z-index: 1;
   }
 
   .hero-grid {

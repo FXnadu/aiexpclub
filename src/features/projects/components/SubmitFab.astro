@@ -1,0 +1,115 @@
+---
+/**
+ * 成员项目页的悬浮入口：固定右下角。
+ * 底边距与「回到顶部」同一套逻辑：页脚进入视口后整体上移，不盖住页脚；
+ * 「回到顶部」出现时让到它上面，没出现时贴着右下角，不白占一块空地。
+ * 只做一件事——把用户送到 /submit/，不弹窗、不统计。
+ */
+import { PROJECTS_COPY } from '../lib/copy';
+---
+
+<a class="submit-fab" href="/submit/">
+  <span class="label">{PROJECTS_COPY.submitLabel}</span>
+</a>
+
+<script>
+  (() => {
+    const fab = document.querySelector('.submit-fab');
+    const footer = document.querySelector('footer');
+    const toTop = document.querySelector('.to-top');
+    if (!(fab instanceof HTMLElement)) return;
+
+    /* 基准底边距：窄屏让开底部导航；桌面只有「回到顶部」露出来时才让到它上方。 */
+    const getBase = () => {
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        const tabbar = parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue('--mobile-tabbar-h'),
+        );
+        return (Number.isFinite(tabbar) ? tabbar : 62) + 12;
+      }
+
+      if (toTop instanceof HTMLElement && toTop.classList.contains('is-visible')) {
+        const toTopBottom = parseFloat(toTop.style.bottom) || 24;
+        return toTopBottom + 44 + 8;
+      }
+
+      return 24;
+    };
+
+    let ticking = false;
+
+    const update = () => {
+      const base = getBase();
+      const viewportH = window.innerHeight;
+      let obscured = 0;
+
+      if (footer) {
+        const footerTop = footer.getBoundingClientRect().top;
+        if (footerTop < viewportH) obscured = viewportH - footerTop;
+      }
+
+      fab.style.bottom = `calc(${base + obscured}px + env(safe-area-inset-bottom))`;
+    };
+
+    const requestUpdate = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        update();
+        ticking = false;
+      });
+    };
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+
+    /* 「回到顶部」的显隐与位移由它自己的脚本改，监听类名变化跟着重排。 */
+    if (toTop) {
+      new MutationObserver(requestUpdate).observe(toTop, {
+        attributes: true,
+        attributeFilter: ['class', 'style'],
+      });
+    }
+
+    update();
+  })();
+</script>
+
+<style>
+  .submit-fab {
+    position: fixed;
+    right: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 55;
+    display: inline-flex;
+    align-items: center;
+    padding: 11px 20px;
+    border-radius: 2px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    transition: background-color 0.32s ease;
+  }
+
+  .submit-fab:hover,
+  .submit-fab:focus-visible {
+    background: var(--blue);
+  }
+
+  @media (max-width: 767px) {
+    .submit-fab {
+      right: 16px;
+      bottom: calc(var(--mobile-tabbar-total-h) + 12px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .submit-fab {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,378 @@
+---
+/**
+ * 首页首屏的 ASCII 细丝背景：纯装饰，不参与布局、不吃指针事件。
+ * - 颜色取自 --paper / --ink / --blue，深浅色主题自动跟随；
+ * - 标了 [data-ascii-avoid] 的区域（右栏索引表）会被羽化避让，细线表格不被细丝干扰；
+ * - ≤767px 直接不启动，滚出视口、切到后台或系统偏好减少动效时停帧。
+ */
+---
+
+<canvas class="hero-ascii" data-hero-ascii aria-hidden="true"></canvas>
+
+<script>
+  (() => {
+    const element = document.querySelector<HTMLCanvasElement>('[data-hero-ascii]');
+    if (!element) return;
+
+    const context = element.getContext('2d', { alpha: false });
+    if (!context) return;
+
+    // 显式标注一次，避免闭包里丢掉非空收窄
+    const canvas: HTMLCanvasElement = element;
+    const ctx: CanvasRenderingContext2D = context;
+
+    type Rgb = [number, number, number];
+    type Rect = { left: number; top: number; right: number; bottom: number };
+
+    // 纯 ASCII 字符带：'·' 这类符号在部分系统会掉进非等宽回退字体，把网格撑歪
+    const CHARS = ' .:-=+*';
+    const N = CHARS.length;
+
+    const DIM = 0.14; // 低于这个强度不落笔
+    const AVOID_FEATHER = 56; // 避让区外的羽化半径（px）
+    const MAX_CELLS = 12000; // 每帧扫描格子上限：按屏幕面积反推字号，避免大屏格子数暴涨
+    const MAX_PIXELS = 6e6; // canvas 像素上限，大屏自动降 dpr
+    const FONT_MIN = 11;
+    const FONT_MAX = 24;
+    const FRAME_GAP = 1 / 40; // 细丝动得很慢，40fps 足够，省一半开销
+
+    const MOBILE_QUERY = window.matchMedia('(max-width: 767px)');
+    const MOTION_QUERY = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const slate = new Array<string>(N);
+    const cobalt = new Array<string>(N);
+
+    let paper = '#f9f7f3';
+    let tint: Rgb = [30, 38, 67];
+
+    let width = 0;
+    let height = 0;
+    let cols = 0;
+    let rows = 0;
+    let cellW = 8;
+    let cellH = 14;
+    let aspect = 1.4;
+    let avoidRects: Rect[] = [];
+
+    const mouse = { gx: -1e4, gy: -1e4, power: 0 };
+    let time = 0;
+    let lastFrame = 0;
+    let rafId = 0;
+    let running = false;
+    let visible = true;
+
+    const smoothstep = (edge0: number, edge1: number, value: number): number => {
+      const k = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
+      return k * k * (3 - 2 * k);
+    };
+
+    /** 解析 #rgb / #rrggbb / rgb() / rgba() 形式的 CSS 变量值 */
+    const parseColor = (raw: string, fallback: Rgb): Rgb => {
+      const value = raw.trim();
+
+      const hex = /^#([0-9a-f]{3,8})$/i.exec(value);
+      if (hex) {
+        let digits = hex[1];
+        if (digits.length === 3) {
+          digits = digits
+            .split('')
+            .map((digit) => digit + digit)
+            .join('');
+        }
+        return [
+          parseInt(digits.slice(0, 2), 16),
+          parseInt(digits.slice(2, 4), 16),
+          parseInt(digits.slice(4, 6), 16),
+        ];
+      }
+
+      const rgb = /^rgba?\(([^)]+)\)$/i.exec(value);
+      if (rgb) {
+        const parts = rgb[1]
+          .split(/[\s,/]+/)
+          .filter(Boolean)
+          .map(Number);
+        if (parts.length >= 3 && parts.every((part) => Number.isFinite(part))) {
+          return [parts[0], parts[1], parts[2]];
+        }
+      }
+
+      return fallback;
+    };
+
+    /** 从设计令牌重新算出纸色与两级字符颜色，切主题后调用即可 */
+    function refreshPalette() {
+      const style = getComputedStyle(document.documentElement);
+      const paperRgb = parseColor(style.getPropertyValue('--paper'), [249, 247, 243]);
+      const inkRgb = parseColor(style.getPropertyValue('--ink'), [26, 26, 23]);
+      const blueRgb = parseColor(style.getPropertyValue('--blue'), [43, 79, 224]);
+
+      paper = `rgb(${paperRgb[0]}, ${paperRgb[1]}, ${paperRgb[2]})`;
+      // 细丝主色：墨色往品牌蓝偏一点 —— 浅色下是冷灰蓝，深色下是冷灰白
+      tint = [
+        Math.round(inkRgb[0] + (blueRgb[0] - inkRgb[0]) * 0.25),
+        Math.round(inkRgb[1] + (blueRgb[1] - inkRgb[1]) * 0.25),
+        Math.round(inkRgb[2] + (blueRgb[2] - inkRgb[2]) * 0.25),
+      ];
+
+      for (let i = 0; i < N; i++) {
+        const alpha = 0.04 + (i / (N - 1)) * 0.14;
+        slate[i] = `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${alpha.toFixed(3)})`;
+        cobalt[i] =
+          `rgba(${blueRgb[0]}, ${blueRgb[1]}, ${blueRgb[2]}, ${(alpha * 0.92).toFixed(3)})`;
+      }
+    }
+
+    /** 量一次网格：字号由面积反推，格子总数不会随屏宽线性膨胀 */
+    function layout() {
+      const rect = canvas.getBoundingClientRect();
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+
+      const dpr = Math.max(
+        1,
+        Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (width * height))),
+      );
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const mono =
+        getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim() ||
+        'ui-monospace, monospace';
+      const fontSize = Math.round(
+        Math.max(FONT_MIN, Math.min(FONT_MAX, Math.sqrt((width * height) / (0.672 * MAX_CELLS)))),
+      );
+
+      ctx.font = `400 ${fontSize}px ${mono}`;
+      if (!ctx.font.includes(`${fontSize}px`)) ctx.font = `400 ${fontSize}px monospace`;
+      ctx.textBaseline = 'top';
+
+      let widest = 0;
+      for (const char of CHARS) widest = Math.max(widest, ctx.measureText(char).width);
+      cellW = Math.max(widest, fontSize * 0.5);
+      cellH = fontSize * 1.12;
+      aspect = cellH / cellW;
+
+      cols = Math.ceil(width / cellW) + 1;
+      rows = Math.ceil(height / cellH) + 1;
+
+      avoidRects = [];
+      document.querySelectorAll<HTMLElement>('[data-ascii-avoid]').forEach((element) => {
+        const box = element.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0) return;
+        avoidRects.push({
+          left: box.left - rect.left,
+          top: box.top - rect.top,
+          right: box.right - rect.left,
+          bottom: box.bottom - rect.top,
+        });
+      });
+
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    function render(advance: number) {
+      if (!MOTION_QUERY.matches) time += advance;
+      mouse.power *= Math.pow(0.18, advance);
+
+      ctx.fillStyle = paper;
+      ctx.fillRect(0, 0, width, height);
+
+      const breath = 0.62 + 0.38 * Math.sin(time * 0.45);
+      const hasPointer = mouse.power > 0.02;
+      const hasAvoid = avoidRects.length > 0;
+      let lastStyle = '';
+
+      for (let y = 0; y < rows; y++) {
+        const py = y * cellH;
+        const yy = y * aspect;
+
+        for (let x = 0; x < cols; x++) {
+          // 1. 大尺度雾带：决定这一刻哪些区域有细丝，其余完全留白
+          const veil =
+            0.5 +
+            0.5 *
+              Math.sin(
+                x * 0.023 - yy * 0.017 - time * 0.3 + Math.sin(yy * 0.035 + time * 0.2) * 1.5,
+              );
+
+          const mask = smoothstep(0.56, 0.92, veil) * breath;
+          if (mask < 0.035) continue;
+
+          // 2. 域扭曲 + 零交叉等高线：得到细丝波带，而不是噪点
+          const wx = x * 0.075 + Math.sin(yy * 0.06 + time * 0.25) * 1.8;
+          const wy = yy * 0.075 + Math.cos(x * 0.05 - time * 0.22) * 1.8;
+
+          const field =
+            Math.sin(wx * 1.1 + wy * 0.6 + time * 0.45) * 0.65 +
+            Math.sin(wy * 1.15 - wx * 0.45 - time * 0.32) * 0.35;
+
+          let intensity = mask * Math.exp(-(field * field) * 15);
+          let isCobalt = false;
+
+          // 3. 指针附近轻微点亮，最亮的一圈带一点钴蓝
+          if (hasPointer) {
+            const dx = x - mouse.gx;
+            const dy = yy - mouse.gy * aspect;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            if (distance < 28) {
+              const glow =
+                Math.exp(-distance * 0.22) *
+                mouse.power *
+                (0.55 + 0.45 * Math.sin(distance * 0.95 - time * 2.6));
+              intensity += glow * 0.55;
+              isCobalt = glow > 0.22;
+            }
+          }
+
+          if (intensity < DIM) continue;
+
+          // 4. 避让区（右栏索引表）与其外的羽化，避免细丝把 1px 表格线搅脏
+          if (hasAvoid) {
+            const px = x * cellW;
+            let factor = 1;
+            for (const box of avoidRects) {
+              const ax = Math.max(box.left - px, 0, px - box.right);
+              const ay = Math.max(box.top - py, 0, py - box.bottom);
+              if (ax === 0 && ay === 0) {
+                factor = 0;
+                break;
+              }
+              factor = Math.min(factor, smoothstep(0, AVOID_FEATHER, Math.sqrt(ax * ax + ay * ay)));
+            }
+            if (factor <= 0) continue;
+            intensity *= factor;
+            if (intensity < DIM) continue;
+          }
+
+          const index = Math.min(
+            N - 1,
+            Math.max(1, Math.floor(((intensity - DIM) / (1 - DIM)) * (N - 1) + 0.5)),
+          );
+          const style = isCobalt ? cobalt[index] : slate[index];
+
+          if (style !== lastStyle) {
+            ctx.fillStyle = style;
+            lastStyle = style;
+          }
+          ctx.fillText(CHARS[index], x * cellW, py);
+        }
+      }
+    }
+
+    function frame(now: number) {
+      if (!running) return;
+      rafId = requestAnimationFrame(frame);
+
+      const elapsed = (now - lastFrame) / 1000;
+      if (elapsed < FRAME_GAP) return;
+
+      lastFrame = now;
+      render(Math.min(0.05, elapsed));
+    }
+
+    const shouldAnimate = (): boolean => visible && !MOBILE_QUERY.matches && !MOTION_QUERY.matches;
+
+    /** 唯一的开关：视口可见性、移动端断点、减少动效偏好都在这里汇合 */
+    function update() {
+      if (shouldAnimate()) {
+        if (!running) {
+          running = true;
+          lastFrame = performance.now();
+          rafId = requestAnimationFrame(frame);
+        }
+        return;
+      }
+
+      if (running) {
+        running = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+
+      // 不跑循环时也要有一帧可用画面：首帧、reduced-motion、滚出视口后回来
+      if (!MOBILE_QUERY.matches) render(0);
+    }
+
+    function trackPointer(event: PointerEvent) {
+      if (!running) return;
+      const rect = canvas.getBoundingClientRect();
+      mouse.gx = (event.clientX - rect.left) / cellW;
+      mouse.gy = (event.clientY - rect.top) / cellH;
+      mouse.power = 1;
+    }
+
+    window.addEventListener('pointermove', trackPointer, { passive: true });
+    window.addEventListener('pointerdown', trackPointer, { passive: true });
+    window.addEventListener(
+      'pointerout',
+      (event) => {
+        // 指针离开窗口时才熄掉光晕；页内移动交给衰减
+        if (!event.relatedTarget) mouse.power = 0;
+      },
+      { passive: true },
+    );
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        layout();
+        update();
+      }, 150);
+    });
+
+    MOBILE_QUERY.addEventListener('change', () => {
+      layout();
+      update();
+    });
+
+    MOTION_QUERY.addEventListener('change', () => {
+      update();
+    });
+
+    // 主题切换只改 <html class="dark">，这里跟着重算纸色与字符色
+    new MutationObserver(() => {
+      refreshPalette();
+      render(0);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    // 滚出首屏就停帧，别在看不见的地方继续吃 CPU
+    new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+      update();
+    }).observe(canvas);
+
+    refreshPalette();
+    layout();
+    update();
+
+    // 字体晚到时网格是按回退字体量的，加载完重量一次
+    document.fonts.ready.then(() => {
+      layout();
+      update();
+    });
+  })();
+</script>
+
+<style>
+  .hero-ascii {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    /* 只是背景，不能挡住按钮与索引链接 */
+    pointer-events: none;
+  }
+
+  /* 移动端首屏空间紧张，直接不画 */
+  @media (max-width: 767px) {
+    .hero-ascii {
+      display: none;
+    }
+  }
+</style>
