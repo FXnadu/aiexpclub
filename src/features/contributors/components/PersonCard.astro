@@ -13,13 +13,14 @@ interface Props {
   avatar?: string;
   /** 这个人干什么，例如「网站运维」；目前只有维护组会写 */
   role?: string;
-  /** 他自己的网站，站外链接 */
+  /** 卡片链接：站内主页留在当前页打开，站外链接新开标签页 */
   url?: string;
   /** 头像形状，默认 circle；写 square 才用方 */
   shape?: AvatarShape;
 }
 
 const { name, avatar, role, url, shape = 'circle' } = Astro.props;
+const isExternal = url?.startsWith('http') ?? false;
 ---
 
 <li class="person">
@@ -43,7 +44,12 @@ const { name, avatar, role, url, shape = 'circle' } = Astro.props;
     )}
     <span class="name">{name}</span>
     {url && (
-      <a class="stretch" href={url} target="_blank" rel="noopener">
+      <a
+        class="stretch"
+        href={url}
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'noopener' : undefined}
+      >
         {name}
       </a>
     )}

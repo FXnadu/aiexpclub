@@ -9,6 +9,7 @@ import Container from '@/shared/ui/Container.astro';
 import { CONTRIBUTORS_COPY } from '../lib/copy';
 import { getMaintainers } from '../lib/maintainers';
 import type { Contributor } from '../lib/contributors';
+import { contributorHref } from '../lib/contributors';
 import PersonCard from './PersonCard.astro';
 
 interface Props {
@@ -50,7 +51,11 @@ const hasMaintainers = maintainers.length > 0;
       {contributors.length > 0 ? (
         <ul class="grid">
           {contributors.map((person) => (
-            <PersonCard name={person.name} avatar={person.avatar} url={person.url} />
+            <PersonCard
+              name={person.name}
+              avatar={person.avatar}
+              url={contributorHref(person.name)}
+            />
           ))}
         </ul>
       ) : (

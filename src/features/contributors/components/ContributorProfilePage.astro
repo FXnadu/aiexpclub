@@ -1,0 +1,203 @@
+---
+/**
+ * 作者站内主页：头像、署名，以及这位作者投稿的项目列表。
+ * 只展示项目摘要与入口，不额外编造作者简介或统计。
+ */
+import Container from '@/shared/ui/Container.astro';
+import { CONTRIBUTORS_COPY } from '../lib/copy';
+import { monogram } from '../lib/contributors';
+
+interface AuthorProject {
+  title: string;
+  summary: string;
+  href: string;
+}
+
+interface Props {
+  name: string;
+  avatar?: string;
+  projects: readonly AuthorProject[];
+}
+
+const { name, avatar, projects } = Astro.props;
+---
+
+<div class="author-page">
+  <Container width="narrow">
+    <nav class="back" aria-label={CONTRIBUTORS_COPY.profileBack}>
+      <a href="/contributors/">
+        <span aria-hidden="true">←</span>
+        {CONTRIBUTORS_COPY.profileBack}
+      </a>
+    </nav>
+
+    <header class="author-head">
+      {avatar ? (
+        <img class="avatar" src={avatar} alt="" width="72" height="72" />
+      ) : (
+        <span class="avatar avatar--mono" aria-hidden="true">
+          {monogram(name)}
+        </span>
+      )}
+      <h1>{name}</h1>
+    </header>
+
+    <section class="projects">
+      <h2>{CONTRIBUTORS_COPY.profileProjectsTitle}</h2>
+      {projects.length > 0 ? (
+        <ul class="project-list">
+          {projects.map((project) => (
+            <li class="project-item">
+              <h3>
+                <a href={project.href}>{project.title}</a>
+              </h3>
+              <p>{project.summary}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="empty">{CONTRIBUTORS_COPY.profileEmpty}</p>
+      )}
+    </section>
+  </Container>
+</div>
+
+<style>
+  .author-page {
+    padding: clamp(44px, 6vw, 80px) 0 clamp(56px, 7vw, 96px);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .back {
+    margin-bottom: 28px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .back a {
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+    transition: color 0.2s ease;
+  }
+
+  .back a:hover {
+    color: var(--ink);
+  }
+
+  .author-head {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .avatar {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--paper-2);
+    object-fit: contain;
+  }
+
+  .avatar--mono {
+    display: grid;
+    place-items: center;
+    color: var(--ink-2);
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .projects {
+    margin-top: 36px;
+  }
+
+  .projects h2 {
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .project-list {
+    margin: 20px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .project-item {
+    padding: 24px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .project-item h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+  }
+
+  .project-item h3 a {
+    transition: color 0.2s ease;
+  }
+
+  .project-item h3 a:hover {
+    color: var(--blue);
+  }
+
+  .project-item p {
+    margin: 8px 0 0;
+    max-width: 62ch;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.8;
+    text-wrap: pretty;
+  }
+
+  .empty {
+    margin: 20px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  @media (max-width: 767px) {
+    .author-page {
+      padding: 28px 0 48px;
+    }
+
+    .author-head {
+      gap: 16px;
+    }
+
+    .avatar {
+      width: 60px;
+      height: 60px;
+    }
+
+    .avatar--mono {
+      font-size: 18px;
+    }
+  }
+</style>

@@ -105,3 +105,17 @@ export function monogram(name: string): string {
   const first = Array.from(name.trim())[0] ?? '';
   return /^[a-z]$/i.test(first) ? first.toUpperCase() : first;
 }
+
+/** 作者主页的站内路径段：保留中文与字母数字，统一转小写、空格换成连字符。 */
+export function contributorSlug(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^\p{Letter}\p{Number}-]+/gu, '');
+}
+
+/** 作者站内主页地址，列出这位作者投稿的项目。 */
+export function contributorHref(name: string): string {
+  return `/contributors/${contributorSlug(name)}/`;
+}

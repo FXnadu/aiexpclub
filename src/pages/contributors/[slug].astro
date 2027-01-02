@@ -1,0 +1,45 @@
+---
+/**
+ * 作者站内主页路由：/contributors/<slug>/，列出这位作者投稿的项目。
+ */
+import {
+  ContributorProfilePage,
+  contributorSlug,
+  getContributors,
+  type Contributor,
+} from '@/features/contributors';
+import { getProjects, type Project } from '@/features/projects';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export function getStaticPaths() {
+  const contributors = getContributors();
+  const projects = getProjects();
+
+  return contributors.map((contributor) => ({
+    params: { slug: contributorSlug(contributor.name) },
+    props: {
+      contributor,
+      projects: projects.filter((project) => project.author?.trim() === contributor.name),
+    },
+  }));
+}
+
+interface Props {
+  contributor: Contributor;
+  projects: Project[];
+}
+
+const { contributor, projects } = Astro.props;
+---
+
+<BaseLayout
+  title={`${contributor.name} · 作者墙`}
+  description={`AIExpClub 作者墙：${contributor.name} 投稿的项目。`}
+  breadcrumbs={[
+    { name: '首页', path: '/' },
+    { name: '作者墙', path: '/contributors/' },
+    { name: contributor.name },
+  ]}
+>
+  <ContributorProfilePage name={contributor.name} avatar={contributor.avatar} projects={projects} />
+</BaseLayout>
