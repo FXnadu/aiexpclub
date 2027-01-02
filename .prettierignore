@@ -6,6 +6,6 @@ node_modules/
 .tmp-preview/
 package-lock.json
 # Skill prompts are authored content, not source code to reflow.
-src/features/skills/packages/**/SKILL.md
+src/features/skills/packages/**/*.md
 # 旧 skill 目录，本地无权限删除；git 索引已标记删除，push 后远端即不存在。
 src/features/skills/packages/aiexpclub-submit-project/

@@ -92,10 +92,10 @@ export const seoConfig = {
               'AIExpClub 的 5 个 E：探索 AI、试做 MVP、展示作品、分享经验，最后成为专家；每一个 E 单独讲一次。',
           },
           {
-            title: '贡献者',
+            title: '作者墙',
             path: '/contributors/',
             description:
-              '贡献者名单：写社群月报、做工具实测与维护站点的人；名单按署名去重，来自已发布的月报与成员项目。',
+              '作者墙：发布过社群月报或成员项目的作者；名单按署名去重，来自已发布的月报与成员项目。',
           },
           {
             title: '推荐项目',
@@ -106,13 +106,14 @@ export const seoConfig = {
           {
             title: '加入俱乐部',
             path: '/join/',
-            description: '加入俱乐部的扫码入口：QQ 群、微信群、管理员个微，以及小红书官方账号。',
+            description:
+              '加入俱乐部的方式：QQ 群 484088882；微信群扫码进群（群二维码 7 天内有效，过期可加管理员个微、备注 AIExpClub 拉进群）；也可以扫码关注官方小红书账号。四个入口的二维码都在这一页。',
           },
           {
-            title: '成为贡献者',
+            title: '加入维护组',
             path: '/contribute/',
             description:
-              '成为 AIExpClub 贡献者（加入维护组）：一封邮件写清昵称与简介，即可申请一起写月报、做工具实测与维护站点。',
+              '加入 AIExpClub 维护组：一封邮件写清昵称、申请理由、头像和邮箱（头像可选，没有写无），即可申请一起写月报、做工具实测与维护站点。',
           },
           {
             title: '公告',
@@ -129,7 +130,7 @@ export const seoConfig = {
             title: '退出维护组',
             path: '/leave/',
             description:
-              '退出维护组说明：退出的是贡献者 / 维护者身份，数据只归档不删除；微信说一声，或发一封邮件到 agent@aiexpclub.com。',
+              '退出维护组说明：退出的是维护组身份，数据只归档不删除；发一封邮件到 agent@aiexpclub.com，主题写「退出申请」，正文写名字、邮箱和原因。',
           },
         ],
       },
@@ -151,7 +152,7 @@ export const seoConfig = {
             title: 'AIExpClub 技能包',
             path: '/skills/aiexpclubskills/',
             description:
-              '唯一的技能包，四件事收在一处：推荐成员项目（生成介绍页、打包投稿）、申请成为贡献者、反馈网站或服务问题、退出维护组；收件地址统一是 agent@aiexpclub.com。把原文地址 /skills/aiexpclubskills/SKILL.md 交给 AI 即可使用。',
+              '唯一的技能包，四件事收在一处：推荐成员项目（生成介绍页、打包投稿）、申请加入维护组、反馈网站或服务问题、退出维护组；收件地址统一是 agent@aiexpclub.com。把原文地址 /skills/aiexpclubskills/SKILL.md 交给 AI 即可使用；细节在四份分节原文里，按需读取：/skills/aiexpclubskills/references/01-project.md、/skills/aiexpclubskills/references/02-contributor.md、/skills/aiexpclubskills/references/03-feedback.md、/skills/aiexpclubskills/references/04-leave.md。',
           },
         ],
       },

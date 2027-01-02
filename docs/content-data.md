@@ -47,7 +47,13 @@ npm run check           # 全套门禁（架构 + 内容 + 格式 + 测试 + 类
 `scripts/check-content.mjs` 扫描 `src/**/*.astro`，两条规则：
 
 1. **`content/copy-in-component`**：组件里出现 ≥ 30 个中文字的静态文本，或 frontmatter 里出现同样长的中文字符串常量。文案应移到 `lib/copy.ts` 或 `data/*.json`。
-2. **`content/handwritten-list`**：同一个组件里出现 ≥ 2 个条目容器（`<article>` 或 `class="…-item"` / `…-card"`）。列表应由数据 + `map` 渲染。
+2. **`content/handwritten-list`**：同一个组件里出现 ≥ 2 个条目容器（`<article>` 或 `class="…-item"` / `…-card"`）。列表应来自数据 + `map` 渲染。
+
+同一个脚本还会检查 `src/features/skills/packages/<name>/` 下的技能包（渐进披露护栏）：
+
+- **`skill/missing-reference`**：`SKILL.md` 分流表引用了 `references/<file>.md`，但文件不存在。
+- **`skill/orphan-reference`**：`references/` 里有文件没被分流表引用（绝对地址或 `references/<file>.md` 相对写法都算引用）。
+- **`skill/reference-name` / `skill/empty-reference` / `skill/frontmatter-in-reference` / `skill/encoding` / `skill/reference-too-large`**：分节文件名不合规（只允许小写字母、数字、连字符）、空文件、误写 frontmatter、非 UTF-8、单份超过 32KB。
 
 脚本会跳过 `<!-- -->` 注释、`<style>` / `<script>` 块和纯代码表达式，但**会检查三元分支等 JSX 里的静态文案**——空态最容易写死在那里。规则行为有单测兜底：`scripts/check-content.test.mjs`。
 

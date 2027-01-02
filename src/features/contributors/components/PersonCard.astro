@@ -74,9 +74,6 @@ const { name, avatar, role, url, shape = 'circle' } = Astro.props;
     object-fit: contain;
     border: 1px solid var(--line);
     background: var(--paper-2);
-    transition:
-      border-color 0.2s ease,
-      transform 0.2s ease;
   }
 
   .avatar--mono {
@@ -109,11 +106,6 @@ const { name, avatar, role, url, shape = 'circle' } = Astro.props;
     line-height: 0;
   }
 
-  .card:hover .avatar {
-    border-color: var(--line-strong);
-    transform: translateY(-2px);
-  }
-
   .name {
     color: var(--ink);
     font-size: 13px;
@@ -121,12 +113,23 @@ const { name, avatar, role, url, shape = 'circle' } = Astro.props;
     text-align: center;
   }
 
-  .card:has(.stretch) .name {
-    border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
-    transition: border-color 0.2s ease;
+  /* 只有带链接的卡片给一点悬浮反馈：边框与下划线加深，不做位移或放大 */
+  .card:has(.stretch) .avatar {
+    transition: border-color 0.18s ease;
   }
 
-  .card:has(.stretch):hover .name {
+  .card:has(.stretch) .name {
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    transition: border-color 0.18s ease;
+  }
+
+  .card:has(.stretch):hover .avatar,
+  .card:has(.stretch):focus-within .avatar {
+    border-color: var(--ink-2);
+  }
+
+  .card:has(.stretch):hover .name,
+  .card:has(.stretch):focus-within .name {
     border-color: var(--ink);
   }
 
@@ -155,16 +158,6 @@ const { name, avatar, role, url, shape = 'circle' } = Astro.props;
 
     .avatar--mono {
       font-size: 18px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .avatar {
-      transition: none;
-    }
-
-    .card:hover .avatar {
-      transform: none;
     }
   }
 </style>

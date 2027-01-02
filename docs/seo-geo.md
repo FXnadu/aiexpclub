@@ -253,6 +253,8 @@ npm run build      # prebuild 架构检查 → 构建 → postbuild 自动运行
 - Skills 目录页额外输出 `ItemList` 结构化数据，列出页面上真实可见的 Skill 名称、说明与链接；每个 Skill 由
   `SKILL.md` 生成简洁的 Skill 页面与原始文件 `/skills/<name>/SKILL.md`，另有 `/skills/index.json` 机器可读目录。
   反馈页 `/feedback/` 是用户动作页、退出维护组页 `/leave/` 是只读说明页，都独立于 Skills 内容；原始 Skill 文件与 JSON 是端点，不进入 sitemap。
+- 加入俱乐部页 `/join/` 额外输出 `ItemList` 结构化数据，列出页面上真实可见的四个入口（QQ 群群号 `484088882`、微信群二维码 7 天内有效 / 过期加管理员个微、管理员个微备注 `AIExpClub`、小红书官方账号）及其文案与二维码图片；
+  页面 description 与 `/llms.txt` 的加入俱乐部条目同步写出这些入口信息（来源都是 `src/features/join/lib/channels.ts` 与 `join-jsonld.ts`）。
 - `/llms.txt` 已加入首页、关于页、加入俱乐部页、成为贡献者页、公告页、反馈页、退出维护组页、提交项目页、Skills 目录页、Skills JSON 目录与唯一技能包页面入口，并同步俱乐部「开放、免费、非盈利」的定位。
 - 字体由 Fontsource 自托管（Inter / IBM Plex Mono / M PLUS Rounded 1c），中文使用系统无衬线字体，页面不依赖 Google Fonts 外链。
 - 主题在纸色底上提供 `html.dark` 深色调色板；`ThemeToggle` 切换 `localStorage.theme`，所有 Tailwind 令牌与组件语义变量同步覆盖。

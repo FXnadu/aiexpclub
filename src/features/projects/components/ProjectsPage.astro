@@ -52,7 +52,7 @@ const projects = getProjects();
 
 <style>
   .projects-page {
-    padding: 80px 0 96px;
+    padding: clamp(44px, 6vw, 80px) 0 clamp(56px, 7vw, 96px);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -124,6 +124,8 @@ const projects = getProjects();
 
   .project-body p {
     margin: 8px 0 0;
+    /* 宽屏收一行到 62 个字符上下，正文不跟着容器一路拉长 */
+    max-width: 62ch;
     color: var(--ink-2);
     font-size: 14px;
     line-height: 1.8;
@@ -141,6 +143,22 @@ const projects = getProjects();
     font-size: 11px;
     letter-spacing: 0.08em;
     white-space: nowrap;
+  }
+
+  /*
+   * 平板（768–1023）：内容区只有 720–975px，右下的「推荐项目」悬浮按钮正好压在
+   * 右对齐的元信息上。这一档把标题与元信息改成上下排，元信息靠左，两条线不再打架。
+   */
+  @media (max-width: 1023px) {
+    .project-item {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .project-meta {
+      flex-wrap: wrap;
+      white-space: normal;
+    }
   }
 
   @media (max-width: 767px) {

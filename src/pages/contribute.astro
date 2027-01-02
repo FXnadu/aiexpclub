@@ -1,15 +1,15 @@
 ---
 /**
- * 成为贡献者页路由：使用全站页头与页脚。
+ * 加入维护组页路由：使用全站页头与页脚。
  */
 import { ContributePage } from '@/features/contribute';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="成为贡献者"
-  description="成为 AIExpClub 贡献者：写月报、做工具实测、维护站点都算，发一封邮件到 agent@aiexpclub.com 即可申请。"
-  breadcrumbs={[{ name: '首页', path: '/' }, { name: '成为贡献者' }]}
+  title="加入维护组"
+  description="加入 AIExpClub 维护组：写月报、做工具实测、维护站点，发一封邮件到 agent@aiexpclub.com 申请，写清昵称、申请理由、头像和邮箱，头像可选、没有写无。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '加入维护组' }]}
 >
   <ContributePage />
 </BaseLayout>

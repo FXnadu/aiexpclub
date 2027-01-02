@@ -43,19 +43,23 @@ const { href = '/submit/', label = '推荐项目' } = Astro.props;
       const gap = getGap();
       const viewportH = window.innerHeight;
       const scrollable = document.documentElement.scrollHeight > viewportH + 1;
+      /** 可滚动时给右下角「回到顶部」留位；不足一屏时按钮直接贴底 */
+      const clearance = scrollable ? getClearance() : 0;
 
-      // 页面不足一屏时贴在右下角；可滚动时为「回到顶部」按钮上方留位
-      let bottom = scrollable ? gap + getClearance() : gap;
+      let bottom = gap + clearance;
 
-      if (scrollable && footer) {
+      if (footer) {
         const footerTop = footer.getBoundingClientRect().top;
         if (footerTop < viewportH) {
-          // 页脚进入视口时上移，避免压住页脚内容
-          bottom = Math.max(bottom, viewportH - footerTop + gap + getClearance());
+          // 页脚进入视口就上移，避免压住页脚内容。
+          // 不足一屏的短页面同样要算——那时页脚本来就在视野里，不处理就会盖住版权行。
+          bottom = Math.max(bottom, viewportH - footerTop + gap + clearance);
         }
       }
 
-      fab.style.bottom = `calc(${bottom}px + env(safe-area-inset-bottom))`;
+      // 兜底：页脚比视口还高时别把按钮顶出屏幕
+      const maxBottom = Math.max(gap, viewportH - (fab.offsetHeight || 44) - gap);
+      fab.style.bottom = `calc(${Math.min(bottom, maxBottom)}px + env(safe-area-inset-bottom))`;
     };
 
     const requestUpdate = () => {

@@ -3,3 +3,4 @@
  * 外部代码（路由、其他功能）只从这里导入，不直接引用 components/ 内部文件。
  */
 export { default as JoinPage } from './components/JoinPage.astro';
+export { joinChannelsListNode } from './lib/join-jsonld';

@@ -79,7 +79,7 @@ import { JOIN_COPY } from '../lib/copy';
     </div>
 
     <p class="note">
-      想一起写月报、维护站点？<a href="/contribute/">成为贡献者</a>，同样发一封邮件就行。
+      想一起写月报、维护站点？<a href="/contribute/">加入维护组</a>，同样发一封邮件就行。
     </p>
   </Container>
 </div>
@@ -130,7 +130,7 @@ import { JOIN_COPY } from '../lib/copy';
 
 <style>
   .join-page {
-    padding: 80px 0 96px;
+    padding: clamp(44px, 6vw, 80px) 0 clamp(56px, 7vw, 96px);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -354,19 +354,38 @@ import { JOIN_COPY } from '../lib/copy';
     border-color: var(--blue);
   }
 
-  @media (max-width: 960px) {
+  /*
+   * 平板与窄桌面（≤900）：四列会挤，一列又太散（右侧整片留白），这里折成两列卡片，
+   * 二维码按列宽放大一档。手机（≤560）再回到单列。
+   */
+  @media (max-width: 900px) {
     .channels {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: clamp(28px, 4vw, 48px);
+      border-top: 0;
     }
 
     .channel {
-      padding: 20px 0 24px;
+      padding: 18px 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--card);
     }
 
     .channel + .channel {
-      padding-left: 0;
+      padding-left: 18px;
       border-top: 1px solid var(--line);
-      border-left: 0;
+      border-left: 1px solid var(--line);
+    }
+
+    .channel-head {
+      min-height: 0;
+      margin-bottom: 12px;
+    }
+
+    .frame {
+      width: min(100%, 216px);
     }
   }
 
@@ -428,6 +447,12 @@ import { JOIN_COPY } from '../lib/copy';
     .note {
       margin-top: 24px;
       padding-top: 16px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .channels {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

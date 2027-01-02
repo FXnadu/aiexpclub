@@ -25,7 +25,7 @@ const contactEmail = siteConfig.contactEmail;
         <textarea
           id="body"
           name="body"
-          placeholder="发生了什么，在哪一步，你预期是什么。截图或链接可以直接贴在正文里。"
+          placeholder="问题描述：&#10;发生位置：&#10;补充材料：&#10;（没有的写「无」，截图或链接可以直接贴在这里）"
         ></textarea>
       </div>
 
@@ -91,7 +91,7 @@ const contactEmail = siteConfig.contactEmail;
   .feedback-page {
     --radius: 4px;
 
-    padding: 80px 0 96px;
+    padding: clamp(44px, 6vw, 80px) 0 clamp(56px, 7vw, 96px);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 15px;

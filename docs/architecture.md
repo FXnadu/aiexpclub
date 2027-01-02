@@ -70,7 +70,7 @@ aiexpclub/
 │   │   ├── skills/                # Agent Skills：技能包、目录/极简 Skill 页面与机器可读目录
 │   │   │   ├── components/        # SkillsPage、SkillDetailPage
 │   │   │   ├── lib/               # 查询、原始文件输出、manifest、JSON-LD
-│   │   │   ├── packages/          # 每个 Skill 一个目录：<name>/SKILL.md
+│   │   │   ├── packages/          # <name>/SKILL.md 入口 + <name>/references/*.md 分节原文
 │   │   │   ├── schema.ts          # SKILL.md frontmatter 校验
 │   │   │   └── index.ts
 │   │   ├── submit/                # 推荐项目说明页：纯静态，只讲收什么与怎么交（细节在 Skill 里）
@@ -97,7 +97,9 @@ aiexpclub/
 │   │   │   ├── index.json.ts      # 机器可读目录（/skills/index.json）
 │   │   │   └── [slug]/
 │   │   │       ├── index.astro    # 极简 Skill 页面（/skills/<name>/）
-│   │   │       └── SKILL.md.ts    # 原始技能包（/skills/<name>/SKILL.md）
+│   │   │       ├── SKILL.md.ts    # 原始技能包（/skills/<name>/SKILL.md）
+│   │   │       └── references/
+│   │   │           └── [file].md.ts  # 分节原文（/skills/<name>/references/<file>.md）
 │   │   ├── 404.astro              # noindex 错误页
 │   │   ├── robots.txt.ts          # /robots.txt
 │   │   ├── llms.txt.ts            # /llms.txt（GEO）
@@ -370,10 +372,12 @@ content/*.md ──schema 校验──> features/<name>/lib 查询/排序/过滤
 原始技能包与人工入口链接，不堆叠按钮、卡片或解释性模块。
 
 ```text
-src/features/skills/packages/<name>/SKILL.md   源文件：一个目录一份完整技能包
+src/features/skills/packages/<name>/SKILL.md   源文件：入口，只做分流（写清四件事各自读哪一份）
+src/features/skills/packages/<name>/references/*.md   分节原文：按需读取的细节
 src/pages/skills/index.astro               -> /skills/index.html
 src/pages/skills/[slug]/index.astro        -> /skills/<name>/index.html
 src/pages/skills/[slug]/SKILL.md.ts        -> /skills/<name>/SKILL.md
+src/pages/skills/[slug]/references/[file].md.ts -> /skills/<name>/references/<file>.md
 src/pages/skills/index.json.ts             -> /skills/index.json
 ```
 
@@ -388,9 +392,22 @@ src/pages/skills/index.json.ts             -> /skills/index.json
 - **单一数据源**：`src/content.config.ts` 通过 glob loader 读取
   `src/features/skills/packages/*/SKILL.md`，`schema.ts` 校验 frontmatter；目录页、Skill 页面、原始文件与
   `index.json` 都由这份内容生成，不在组件模板里重复硬编码 Skill 文案。
-- **当前只有一个技能包**：`src/features/skills/packages/aiexpclubskills/SKILL.md` 把「推荐成员项目 / 成为贡献者 /
-  问题反馈 / 退出维护组」四件事收在一处，正文开头先做意图分流，再分四节写各自的信息、步骤与邮件模板。
-  新增能力优先往这个包里加一节，不要为每件小事单开技能包，避免用户手里散着一堆链接。
+- **渐进披露**：`SKILL.md` 是入口，只放意图分流表、四节共用的底线，以及「分节打不开时的底线」
+  （每节几句最低要求，保证不会 fetch 链接的 AI 也能把事做对而不跑偏）；每件事的取值、步骤、模板与自检放在
+  `packages/<name>/references/<file>.md`，AI 判断出是哪件事后只读对应那一份。
+  入口里引用分节一律写绝对地址（`https://www.aiexpclub.com/skills/<name>/references/<file>.md`），
+  因为 AI 拿到的可能只有 `SKILL.md` 的 URL，相对路径未必能解析；`astro dev` 输出时会把该域名换成站内相对路径，
+  免得本地点开看到的是线上旧文件（生产构建不改）。分节文件由
+  `src/pages/skills/[slug]/references/[file].md.ts` 原样输出（`text/markdown; charset=utf-8`），
+  与 `SKILL.md` 一样不进 sitemap；`packages/**/*.md` 都在 `.prettierignore` 里，属于人工编写的提示词内容。
+  分节也出现在人/机器看得到的面上：Skill 页面页脚列出各分节链接，`/skills/index.json` 每个技能带
+  `references` 数组，`/llms.txt` 的技能条目写明四个分节地址。
+  护栏在 `scripts/check-content.mjs` 的 `skill/*` 规则：分流表与分节一一对应（缺文件、孤儿文件都报错），
+  分节非空、无 frontmatter、UTF-8、文件名合规、单份 ≤ 32KB。
+- **当前只有一个技能包**：`src/features/skills/packages/aiexpclubskills/` 把「推荐成员项目 / 成为贡献者 /
+  问题反馈 / 退出维护组」四件事收在一处，`SKILL.md` 开头先做意图分流，正文只有共用底线；
+  四件事各自的细节在 `references/01-project.md`、`02-contributor.md`、`03-feedback.md`、`04-leave.md`。
+  新增能力优先往这个包里加一份 references 与一行分流，不要为每件小事单开技能包，避免用户手里散着一堆链接。
 - **人工入口分离**：人类用户要自己反馈或退出时仍去 `/feedback/`、`/leave/`。如果某个 Skill 有对应的人工页面，
   用 `humanActionLabel` / `humanActionHref` 在 Skill 页面页脚提供链接，而不是把表单搬进 `/skills/`。
 - **URL 与工具面**：Skill 页面使用目录式 URL，可直接发给 AI 打开读取；原始技能包与 `index.json` 是独立端点，不进入 sitemap。
@@ -625,15 +642,17 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   数据只归档不删除；微信说一声，或按 `mailto` 发一封主题「退出申请」的邮件到 `siteConfig.contactEmail`。
   页脚与移动端「更多」不再放显眼入口，入口收敛到贡献者页的一句话；`llms.txt` 与 sitemap 仍收录该页。
 - 已落地：推荐项目说明页 `/submit/` 是**纯静态**的：给 AI 的提示词（Skill 地址）与 `mailto` 入口，
-  没有表单、没有上传、没有请求。文件要求与三步流程只写在 `aiexpclubskills` Skill 第一节「推荐成员项目」里，
-  页面不复述，避免两处口径各自漂移。成员按 Skill 生成页面文件夹（`index.html` + 素材）压成 zip 发到
+  没有表单、没有上传、没有请求。文件要求与三步流程只写在 `aiexpclubskills` Skill 的分节
+  `references/01-project.md` 里，页面不复述，避免两处口径各自漂移。成员按 Skill 生成页面文件夹（`index.html` + 素材）压成 zip 发到
   `agent@aiexpclub.com`；管理员跑 `npm run accept` 收进仓库，commit 后随构建上线。
   原先的投稿接口、账号体系、审核台、数据库与 Blob 存储已全部移除，站点回到零服务端。
 - 已落地：Agent Skills 目录 `/skills/` 与 `src/content.config.ts` 的 `skills` 集合。只维护一个技能包
-  `aiexpclubskills`（推荐成员项目 / 成为贡献者 / 问题反馈 / 退出维护组），位于
-  `src/features/skills/packages/aiexpclubskills/SKILL.md`，自动生成目录页、极简 Skill 页面、原始 `SKILL.md` 与
-  `/skills/index.json`；页面只展示标题、说明与提示词原文，反馈、退出、推荐项目、贡献者的人工入口放在页脚。
-  站内只需要发一个链接 `https://www.aiexpclub.com/skills/aiexpclubskills/SKILL.md`，AI 打开后按用户意图走对应小节。
+  `aiexpclubskills`（推荐成员项目 / 成为贡献者 / 问题反馈 / 退出维护组），入口
+  `src/features/skills/packages/aiexpclubskills/SKILL.md` 只做意图分流与共用底线，细节拆到同目录
+  `references/*.md`（渐进披露）；自动生成目录页、极简 Skill 页面、原始 `SKILL.md`、分节原文
+  `/skills/aiexpclubskills/references/<file>.md` 与 `/skills/index.json`；页面只展示标题、说明与提示词原文，
+  反馈、退出、推荐项目、贡献者的人工入口放在页脚。
+  站内只需要发一个链接 `https://www.aiexpclub.com/skills/aiexpclubskills/SKILL.md`，AI 打开后按用户意图读对应那一份分节。
   Skill 本身只包含给 AI 的指令、边界与确认步骤，不包含表单或直接发送逻辑。
 - 已落地：字体改为 Fontsource 自托管（Inter / IBM Plex Mono / M PLUS Rounded 1c），移除 Google Fonts 外链，
   中文使用系统无衬线字体栈。

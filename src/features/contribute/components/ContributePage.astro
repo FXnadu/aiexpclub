@@ -10,8 +10,8 @@ import { CONTRIBUTE_COPY } from '../lib/copy';
 
 const contactEmail = siteConfig.contactEmail;
 const subject = `${siteConfig.subjectPrefix.join} — AIExpClub`;
-// 自己写这条路的正文骨架：只预填两个必填行，头像与邮箱按 Skill 的规矩不写就不留空行
-const body = '昵称：\n简介：';
+// 自己写这条路的正文骨架：四行都预填，头像可选、没给就保留「无」
+const body = '昵称：\n申请理由：\n头像：无\n邮箱：';
 const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 /**
@@ -19,14 +19,14 @@ const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)
  * 构建后由 /skills/aiexpclubskills/SKILL.md 端点原样输出。技能包改名时同步改这里。
  */
 const specUrl = `${siteConfig.url}/skills/aiexpclubskills/SKILL.md`;
-const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成为 AIExpClub 贡献者的邮件。`;
+const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封申请加入 AIExpClub 维护组的邮件。`;
 ---
 
 <div class="contribute-page">
   <Container width="narrow">
     <header>
       <h1 class="page-title">
-        成为贡献者，
+        加入维护组，
         <br />
         <span class="hl">发一封邮件就行。</span>
       </h1>
@@ -43,7 +43,8 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成
         <div class="ai-block">
           <h3>把这句话发给任何 AI</h3>
           <code class="ai-cmd" id="cmd">
-            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我写一封成为 AIExpClub 贡献者的邮件。
+            读 <strong>{specUrl}</strong> ，然后按里面的要求帮我写一封申请加入 AIExpClub
+            维护组的邮件。
           </code>
           <div class="ai-foot">
             <button
@@ -120,7 +121,7 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封成
   .contribute-page {
     --radius: 4px;
 
-    padding: 80px 0 96px;
+    padding: clamp(44px, 6vw, 80px) 0 clamp(56px, 7vw, 96px);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 15px;

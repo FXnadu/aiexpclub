@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { checkSource, cjkCount, textNodes } from './check-content.mjs';
+import { checkSkillPackages, checkSource, cjkCount, textNodes } from './check-content.mjs';
 
 const at = (rel) => path.join(process.cwd(), 'src', rel);
 const astro = (template, frontmatter = '') => `---\n${frontmatter}\n---\n${template}\n`;
@@ -74,4 +76,64 @@ test('文本节点切分：标签之间的文字各自成段', () => {
     nodes.map((node) => node.text),
     ['甲', '乙'],
   );
+});
+
+// —— 技能包自检：用临时目录搭一个最小技能包 ——
+const skillFixture = ({ skill, references = {} }) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aiexpclub-skill-'));
+  const pkg = path.join(dir, 'demo-skill');
+  fs.mkdirSync(path.join(pkg, 'references'), { recursive: true });
+  fs.writeFileSync(path.join(pkg, 'SKILL.md'), skill);
+  for (const [name, body] of Object.entries(references)) {
+    fs.writeFileSync(path.join(pkg, 'references', name), body);
+  }
+  return dir;
+};
+const skillRules = (fixture) => checkSkillPackages(fixture).map((problem) => problem.rule);
+const SKILL_WITH_ONE_REF =
+  '分流：https://www.aiexpclub.com/skills/demo-skill/references/01-demo.md\n';
+
+test('分流表与分节一一对应时不报错', () => {
+  const fixture = skillFixture({
+    skill: SKILL_WITH_ONE_REF,
+    references: { '01-demo.md': '# 一、示例\n\n正文。\n' },
+  });
+  assert.deepEqual(skillRules(fixture), []);
+});
+
+test('分流表引用了不存在的分节会报错', () => {
+  const fixture = skillFixture({ skill: SKILL_WITH_ONE_REF, references: {} });
+  assert.deepEqual(skillRules(fixture), ['skill/missing-reference']);
+});
+
+test('没被分流表引用的分节会报错', () => {
+  const fixture = skillFixture({
+    skill: SKILL_WITH_ONE_REF,
+    references: { '01-demo.md': '# 一、示例\n', '02-orphan.md': '# 二、孤儿\n' },
+  });
+  assert.deepEqual(skillRules(fixture), ['skill/orphan-reference']);
+});
+
+test('相对路径 references/xx.md 也算引用', () => {
+  const fixture = skillFixture({
+    skill: '详见 references/01-demo.md。\n',
+    references: { '01-demo.md': '# 一、示例\n' },
+  });
+  assert.deepEqual(skillRules(fixture), []);
+});
+
+test('分节文件带 frontmatter 会报错', () => {
+  const fixture = skillFixture({
+    skill: SKILL_WITH_ONE_REF,
+    references: { '01-demo.md': '---\nname: bad\n---\n# 一、示例\n' },
+  });
+  assert.deepEqual(skillRules(fixture), ['skill/frontmatter-in-reference']);
+});
+
+test('空分节与不合规文件名都会报错', () => {
+  const fixture = skillFixture({
+    skill: '见 references/01-Demo.md 与 references/02-empty.md。\n',
+    references: { '01-Demo.md': '# 示例\n', '02-empty.md': '   \n' },
+  });
+  assert.deepEqual(skillRules(fixture).sort(), ['skill/empty-reference', 'skill/reference-name']);
 });

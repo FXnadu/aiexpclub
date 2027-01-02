@@ -2,14 +2,15 @@
 /**
  * 加入俱乐部页路由：QQ 群、微信群、管理员个微与小红书官方账号四个扫码入口。
  */
-import { JoinPage } from '@/features/join';
+import { JoinPage, joinChannelsListNode } from '@/features/join';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
   title="加入俱乐部"
-  description="加入 AIExpClub：QQ 群、微信群、管理员个微，以及小红书官方账号，扫码任选；想一起维护站点可以成为贡献者。"
+  description="加入 AIExpClub：QQ 群 484088882；微信群扫码进群（二维码 7 天内有效，过期加管理员个微，备注 AIExpClub）；也可以扫码关注官方小红书账号。"
   breadcrumbs={[{ name: '首页', path: '/' }, { name: '加入俱乐部' }]}
+  jsonLd={joinChannelsListNode()}
 >
   <JoinPage />
 </BaseLayout>

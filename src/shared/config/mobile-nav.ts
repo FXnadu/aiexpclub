@@ -78,7 +78,7 @@ export const MOBILE_MORE_GROUPS = [
         label: '加入维护组',
         href: '/contribute/',
         icon: 'skills',
-        description: '成为贡献者，一起维护站点',
+        description: '加入维护组，一起维护站点',
       },
     ],
   },

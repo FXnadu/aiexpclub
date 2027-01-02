@@ -1,5 +1,12 @@
 import { siteConfig } from '@/shared/config/site';
-import { getSkillTitle, skillHref, skillRawHref, type SkillEntry } from './skills';
+import {
+  getSkillTitle,
+  listSkillReferences,
+  skillHref,
+  skillRawHref,
+  skillReferenceHref,
+  type SkillEntry,
+} from './skills';
 
 export interface SkillManifestEntry {
   name: string;
@@ -8,6 +15,11 @@ export interface SkillManifestEntry {
   category?: string;
   url: string;
   rawUrl: string;
+  /** 分节原文（渐进披露）：按需读取，不改 url / rawUrl 的约定 */
+  references: {
+    file: string;
+    url: string;
+  }[];
   humanAction?: {
     label: string;
     url: string;
@@ -46,6 +58,10 @@ export function buildSkillsManifest(
         ...(metadata?.category ? { category: metadata.category } : {}),
         url: new URL(skillHref(skill), site).toString(),
         rawUrl: new URL(skillRawHref(skill), site).toString(),
+        references: listSkillReferences(skill).map(({ file }) => ({
+          file,
+          url: new URL(skillReferenceHref(skill, file), site).toString(),
+        })),
         ...(humanActionLabel && humanActionHref
           ? {
               humanAction: {

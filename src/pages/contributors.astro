@@ -2,14 +2,14 @@
 import { ContributorsPage, getContributors } from '@/features/contributors';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
-// 贡献者页路由：名单来自 contributors，页面只渲染头像与昵称。
+// 作者墙路由：名单来自已发布月报与成员项目的署名，页面只渲染头像与昵称。
 const contributors = getContributors();
 ---
 
 <BaseLayout
-  title="贡献者"
-  description="AIExpClub 贡献者名单：写社群月报、做工具实测、维护站点的人。"
-  breadcrumbs={[{ name: '首页', path: '/' }, { name: '贡献者' }]}
+  title="作者墙"
+  description="AIExpClub 作者墙：发布过社群月报或成员项目的作者，按署名汇总。"
+  breadcrumbs={[{ name: '首页', path: '/' }, { name: '作者墙' }]}
 >
   <ContributorsPage {contributors} />
 </BaseLayout>

@@ -1,10 +1,18 @@
 ---
 /**
  * 单个 Agent Skill 页面：只展示标题、说明与提示词原文。
- * 页面本身就是给 AI 或人直接打开读取的地址，不增加复制按钮等额外交互。
+ * 页面本身就是给 AI 或人直接打开读取的地址，不增加复制按钮等额外交互；
+ * 页脚列出原始 SKILL.md、分节原文（references/*.md）与人工入口。
  */
 import Container from '@/shared/ui/Container.astro';
-import { getSkillTitle, readSkillBody, skillRawHref, type SkillEntry } from '../lib/skills';
+import {
+  getSkillTitle,
+  readSkillBody,
+  skillRawHref,
+  listSkillReferences,
+  skillReferenceHref,
+  type SkillEntry,
+} from '../lib/skills';
 
 interface Props {
   skill: SkillEntry;
@@ -16,6 +24,7 @@ const title = getSkillTitle(skill);
 const { humanActionLabel, humanActionHref } = metadata ?? {};
 const rawHref = skillRawHref(skill);
 const promptBody = readSkillBody(skill);
+const references = listSkillReferences(skill);
 ---
 
 <div class="skill-page">
@@ -37,6 +46,9 @@ const promptBody = readSkillBody(skill);
 
     <footer class="foot">
       <a href={rawHref}>原始文件 SKILL.md</a>
+      {references.map((reference) => (
+        <a href={skillReferenceHref(skill, reference.file)}>{reference.file}</a>
+      ))}
       {humanActionLabel && humanActionHref && <a href={humanActionHref}>{humanActionLabel}</a>}
     </footer>
   </Container>

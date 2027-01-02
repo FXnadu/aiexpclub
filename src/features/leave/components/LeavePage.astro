@@ -11,7 +11,8 @@ import { LEAVE_COPY } from '../lib/copy';
 
 const contactEmail = siteConfig.contactEmail;
 const subject = siteConfig.subjectPrefix.leave;
-const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`;
+const body = '名字：\n邮箱：\n原因：';
+const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 ---
 
 <div class="leave-page">
@@ -24,9 +25,8 @@ const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)
 
     <section class="section" aria-label={LEAVE_COPY.howTitle}>
       <h2>{LEAVE_COPY.howTitle}</h2>
-      <p class="section-lead">{LEAVE_COPY.howLead}</p>
       <p class="section-lead">
-        {LEAVE_COPY.mailLead}
+        {LEAVE_COPY.howLead}
         <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
         {LEAVE_COPY.mailTail}
       </p>
@@ -45,7 +45,7 @@ const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)
   .leave-page {
     --radius: 4px;
 
-    padding: 80px 0 96px;
+    padding: clamp(44px, 6vw, 80px) 0 clamp(56px, 7vw, 96px);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 15px;

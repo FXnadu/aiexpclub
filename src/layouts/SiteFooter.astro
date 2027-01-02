@@ -22,8 +22,8 @@ const domain = new URL(siteConfig.url).host;
 const joinItems: FooterItem[] = [
   { label: '加入俱乐部', href: '/join/' },
   { label: '加入维护组', href: '/contribute/' },
-  // 贡献者名单（昵称与头像）收在 /contributors/，与 /contribute/ 里提到「贡献者名单」同名
-  { label: '贡献者名单', href: '/contributors/' },
+  // 作者墙（昵称与头像）收在 /contributors/，与 /contribute/ 里提到「作者墙」同名
+  { label: '作者墙', href: '/contributors/' },
   { label: siteConfig.contactEmail, href: `mailto:${siteConfig.contactEmail}` },
 ];
 
@@ -198,10 +198,14 @@ const columns: { title: string; items: FooterItem[] }[] = [
     color: var(--blue);
   }
 
+  /*
+   * 平板（768–960）：品牌区独占一行，三列栏目并排。
+   * 早期这里写成两列，第三列「更多」会被挤到第二行左栏，右侧留一块空白。
+   */
   @media (max-width: 960px) {
     .footer-main {
-      grid-template-columns: 1fr 1fr;
-      gap: 36px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 32px 24px;
     }
 
     .footer-brand {

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI探索俱乐部：一群人一起把 AI 用起来</title>
+    <script type="application/json" id="aiexpclub-post">
+      {
+        "kind": "project",
+        "title": "AI探索俱乐部：一群人一起把 AI 用起来",
+        "summary": "一个纯静态的社群站点：收成员项目介绍页和社群月报，谁做了东西都能挂上来。没有账号、没有后台，发一封邮件就能投稿。",
+        "author": "junyudeng",
+        "slug": "aiexpclub-site",
+        "tags": ["社群", "静态站点", "Astro"]
+      }
+    </script>
+    <style>
+      :root {
+        --paper: #faf7f0;
+        --ink: #2b2b2b;
+        --muted: #6b6458;
+        --accent: #b5473a;
+        --line: #e6dfd3;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        line-height: 1.8;
+      }
+      main {
+        max-width: 36em;
+        margin: 0 auto;
+        padding: 3em 1.25em 4em;
+      }
+      h1 {
+        font-size: 1.9em;
+        line-height: 1.35;
+        margin: 0 0 0.4em;
+        letter-spacing: 0.01em;
+      }
+      .lead {
+        font-size: 1.1em;
+        color: var(--muted);
+        margin: 0 0 2em;
+      }
+      h2 {
+        font-size: 1.1em;
+        margin: 2.4em 0 0.6em;
+        padding-top: 1.6em;
+        border-top: 1px solid var(--line);
+      }
+      ol { margin: 0; padding-left: 1.4em; }
+      li { margin: 0.5em 0; }
+      .cta {
+        display: inline-block;
+        margin-top: 0.6em;
+        padding: 0.7em 1.6em;
+        background: var(--accent);
+        color: #fff;
+        text-decoration: none;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+      .cta:hover { filter: brightness(1.08); }
+      .note { color: var(--muted); font-size: 0.9em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>AI探索俱乐部：一群人一起把 AI 用起来</h1>
+      <p class="lead">
+        一个纯静态的社群站点：收成员项目介绍页和社群月报，谁做了东西都能挂上来。没有账号、没有后台，发一封邮件就能投稿。
+      </p>
+
+      <h2>怎么用</h2>
+      <ol>
+        <li>打开推荐项目页，把里面的提示词复制给任何 AI，它按 Skill 生成一个介绍页文件夹。</li>
+        <li>把文件夹压成 zip，发到 agent@aiexpclub.com，主题写「成员项目｜项目名」。</li>
+        <li>管理员把解压后的文件夹放进仓库，构建后自动出现在项目列表里。</li>
+      </ol>
+
+      <h2>去哪儿用</h2>
+      <p>站点入口在这里，推荐项目、月报、贡献者都在站上：</p>
+      <a class="cta" href="https://www.aiexpclub.com/" target="_blank" rel="noopener">去 AI探索俱乐部</a>
+      <p class="note">投稿说明见站内「推荐项目」页；站点由维护组维护，问题可在「问题反馈」页提交。</p>
+    </main>
+  </body>
+</html>

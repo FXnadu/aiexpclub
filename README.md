@@ -97,7 +97,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   ├── skills/                # Agent Skills：技能包、目录/极简 Skill 页面与机器可读目录
 │   │   │   ├── components/        # SkillsPage、SkillDetailPage
 │   │   │   ├── lib/               # 查询、路径、manifest、JSON-LD
-│   │   │   ├── packages/          # <name>/SKILL.md：每个 Skill 一个技能包
+│   │   │   ├── packages/          # <name>/SKILL.md 入口 + <name>/references/*.md 分节原文
 │   │   │   ├── schema.ts          # SKILL.md frontmatter 校验
 │   │   │   └── index.ts
 │   │   ├── submit/                # 推荐项目说明页：纯静态流程说明与邮件入口
@@ -119,7 +119,9 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   │   ├── index.json.ts      # 机器可读目录（/skills/index.json）
 │   │   │   └── [slug]/
 │   │   │       ├── index.astro    # Skill 详情（/skills/<name>/）
-│   │   │       └── SKILL.md.ts    # 原始技能包（/skills/<name>/SKILL.md）
+│   │   │       ├── SKILL.md.ts    # 原始技能包（/skills/<name>/SKILL.md）
+│   │   │       └── references/
+│   │   │           └── [file].md.ts  # 分节原文（/skills/<name>/references/<file>.md）
 │   │   ├── 404.astro              # noindex 错误页
 │   │   ├── robots.txt.ts          # /robots.txt
 │   │   ├── llms.txt.ts            # /llms.txt（面向 AI 引擎）
@@ -244,8 +246,8 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   页头、页脚、共享按钮和主题变量已统一为暖纸色、墨色文字、细线框与蓝绿点缀的视觉，并保留深浅色切换。
 - 贡献者页已上线 `/contribute/`：邮件流程（全站唯一收件地址 `agent@aiexpclub.com`，主题前缀「加入申请」），
   支持复制给 AI 的提示词、预填主题与正文的 `mailto` 链接，以及非安全上下文下的复制兜底；
-  页脚「参与」列与移动端「更多」抽屉都提供「加入维护组」入口，对应技能包是
-  `src/features/skills/packages/aiexpclubskills/SKILL.md` 第二节。
+  页脚「参与」列与移动端「更多」抽屉都提供「加入维护组」入口，对应技能包的分节是
+  `src/features/skills/packages/aiexpclubskills/references/02-contributor.md`。
 - 字体已改为 Fontsource 自托管，页面不再请求 Google Fonts；中文使用系统字体栈，有利于首屏速度与国内访问。
 - 成员分享已下线自建板块：`/shares/` 页面、分享投稿页与 `features/shares` 全部移除，`kind` 不再接受 `share`。
   内容（羊毛、工具、别人的 PPT）统一并进 ima 知识库，链接填 `src/shared/config/site.ts` 的
@@ -254,15 +256,17 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   `src/features/notice/data/notices.json`（标题与空态在 `lib/copy.ts`）；清空后页面显示空态文案。页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
 - Agent Skills 目录已上线 `/skills/`：只维护**一个**技能包
   `src/features/skills/packages/aiexpclubskills/SKILL.md`，通过 `src/content.config.ts` 的 `skills` 集合加载。
-- 一个技能包覆盖四件事：推荐成员项目、成为贡献者、问题反馈、退出维护组。正文开头先用一张意图表分流，
-  再分四节写各自需要的字段、执行步骤与邮件格式；收件地址统一是 `agent@aiexpclub.com`，靠主题前缀分流，
-  发送前必须展示草稿并得到用户确认，没发出就不许说已提交。
+- 一个技能包覆盖四件事：推荐成员项目、成为贡献者、问题反馈、退出维护组。入口 `SKILL.md` 只做渐进披露：
+  一张意图分流表 + 四节共用的底线，细节拆到同目录 `references/01-project.md`、`02-contributor.md`、
+  `03-feedback.md`、`04-leave.md`，AI 判断出是哪件事后只读对应那一份；收件地址统一是 `agent@aiexpclub.com`，
+  靠主题前缀分流，发送前必须展示草稿并得到用户确认，没发出就不许说已提交。
 - 只留一个链接：`https://www.aiexpclub.com/skills/aiexpclubskills/SKILL.md`。用户把这一句发给任何 AI，它就按自己的
-  意图走对应小节，不必再记四个地址。（第一节负责「成员项目」：`index.html` + 素材文件夹 + `aiexpclub-post` 元数据块，
+  意图读对应那一份分节，不必再记四个地址。（第一节负责「成员项目」：`index.html` + 素材文件夹 + `aiexpclub-post` 元数据块，
   社群月报由管理员发布，不单独给成员月报 Skill。）
-- 每个 Skill 自动生成三类入口：简洁的 Skill 页面 `/skills/<name>/`、保留 frontmatter 的原始技能包
-  `/skills/<name>/SKILL.md`，以及机器可读总目录 `/skills/index.json`。Skill 页面只展示名称、说明与提示词原文，
-  把网址发给 AI 让它打开即可使用；反馈页 `/feedback/`、退出说明页 `/leave/` 等人工入口只放在页脚。
+- 每个 Skill 自动生成四类入口：简洁的 Skill 页面 `/skills/<name>/`（页脚列出各分节链接）、保留 frontmatter 的原始技能包
+  `/skills/<name>/SKILL.md`、分节原文 `/skills/<name>/references/<file>.md`，以及机器可读总目录 `/skills/index.json`
+  （每个技能带 `references` 数组）。`SKILL.md` 另留一段「分节打不开时的底线」，不能抓链接的 AI 也照此处理。
+  Skill 页面只展示名称、说明与提示词原文，把网址发给 AI 让它打开即可使用；反馈页 `/feedback/`、退出说明页 `/leave/` 等人工入口只放在页脚。
 - 问题反馈页 `/feedback/` 与退出维护组页 `/leave/` 保持独立：反馈页是用户自己填写并发送邮件的动作页，
   退出页是只读的说明页，两者都不放在 `/skills/` 下，也不计入 Skill 数量。
 - 推荐项目说明页 `/submit/` 已改为**纯静态**：给 AI 的提示词（Skill 地址）与「发邮件」按钮，
