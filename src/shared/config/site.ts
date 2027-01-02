@@ -61,8 +61,8 @@ export const siteConfig = {
     modelYearbook: 'https://www.modellog.cn/',
   },
   nav: [
-    { label: '社群月报', href: '/monthly/' },
     { label: '成员项目', href: '/projects/' },
+    { label: '社群月报', href: '/monthly/' },
   ] satisfies NavItem[],
   /**
    * 站头 tab：只放最高频的入口，允许与 nav 不一致。

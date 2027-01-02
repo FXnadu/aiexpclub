@@ -5,19 +5,15 @@
  */
 import { AboutNote } from '@/features/about';
 import { HomePage } from '@/features/home';
-import { getMonthlyIssues } from '@/features/monthly';
 import { getNoticeCount } from '@/features/notice';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
-// 月报还没发过任何一期时，首屏按钮不能写「读最新一期」（点进去是空占位），
-// 退回到栏目名；等真的有一期了再变回「读最新一期」。判断只在构建期做一次。
-const latestIssueId = getMonthlyIssues()[0]?.id;
-// 公告条数同理：由 data/notices.json 算出来，不在文案里手写
+// 公告条数由 data/notices.json 算出来，不在文案里手写
 const noticeCount = getNoticeCount();
 ---
 
 <BaseLayout>
-  <HomePage latestIssueId={latestIssueId} noticeCount={noticeCount}>
+  <HomePage noticeCount={noticeCount}>
     <!-- 关于页的正文搬一首屏下面：文案只有 AboutNote 一份，两个页面共用 -->
     <AboutNote variant="home" />
   </HomePage>

@@ -7,16 +7,14 @@ import HomeEntries from './HomeEntries.astro';
 import HomeHero from './HomeHero.astro';
 
 interface Props {
-  /** 最新一期月报的期号；为空表示还没有任何一期 */
-  latestIssueId?: string;
   /** 公告条数，索引用它显示「N 条」 */
   noticeCount: number;
 }
 
-const { latestIssueId, noticeCount } = Astro.props;
+const { noticeCount } = Astro.props;
 ---
 
 <HomeHero noticeCount={noticeCount} />
 <slot />
-<HomeEntries latestIssueId={latestIssueId} />
+<HomeEntries />
 <BackToTop />

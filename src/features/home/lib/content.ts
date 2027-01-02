@@ -9,11 +9,16 @@ export interface HomeSection {
   cta: string;
   /** 站外栏目（如 ima 知识库）：新窗口打开；href 为空表示入口已占位、链接待补 */
   external?: boolean;
-  /** 内容还没出：首屏索引里不当作链接，后面跟一句「筹备中」 */
+  /** 内容还没出：首屏索引与栏目介绍里都不当作链接，后面跟一句小字说明 */
   locked?: boolean;
+  /** 锁住时右侧那行字，比如「筹备中」「筹划中」；不写就用首屏那句通用的 */
+  lockedNote?: string;
 }
 
-type SectionDetail = Pick<HomeSection, 'meta' | 'description' | 'cta'> & { locked?: boolean };
+type SectionDetail = Pick<HomeSection, 'meta' | 'description' | 'cta'> & {
+  locked?: boolean;
+  lockedNote?: string;
+};
 
 /** 首屏文案：Hero 的描述与按钮都在这里，改字不用动模板 */
 export const HOME_HERO_COPY = {
@@ -39,8 +44,9 @@ const SECTION_DETAILS: Record<string, SectionDetail> = {
     meta: '每月一期',
     description: '每月把群里的讨论、经验与踩坑合订成一篇，攒够就发。',
     cta: '读最新一期',
-    // 第一期还没出：首屏索引先锁住，按月报真正攒够后再放开
+    // 第一期还没出：首屏索引与栏目介绍都先锁住，按月报真正攒够后再放开
     locked: true,
+    lockedNote: '筹备中',
   },
   '/projects/': {
     meta: '陆续更新',
@@ -88,6 +94,9 @@ const EXTERNAL_SECTIONS: HomeSection[] = [
       '共读攒下的笔记、论文拆解、工具用法，还有成员分享的羊毛与 PPT，都放在 ima 知识库里。',
     cta: '打开 ima 知识库',
     external: true,
+    // 知识库还没对外开放：先锁住，链接照旧留着，放开时删掉 locked 即可
+    locked: true,
+    lockedNote: '筹划中',
   },
 ];
 
