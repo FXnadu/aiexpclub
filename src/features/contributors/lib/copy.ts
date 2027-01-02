@@ -16,7 +16,5 @@ export const CONTRIBUTORS_COPY = {
   joinNoteTail: '就行；想退出维护组，看',
   leaveLabel: '退出说明',
 
-  profileBack: '作者墙',
-  profileProjectsTitle: '投稿项目',
   profileEmpty: '这位作者还没有投稿项目。',
 } as const;

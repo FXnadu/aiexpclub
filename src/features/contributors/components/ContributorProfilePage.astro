@@ -24,13 +24,6 @@ const { name, avatar, projects } = Astro.props;
 
 <div class="author-page">
   <Container width="narrow">
-    <nav class="back" aria-label={CONTRIBUTORS_COPY.profileBack}>
-      <a href="/contributors/">
-        <span aria-hidden="true">←</span>
-        {CONTRIBUTORS_COPY.profileBack}
-      </a>
-    </nav>
-
     <header class="author-head">
       {avatar ? (
         <img class="avatar" src={avatar} alt="" width="72" height="72" />
@@ -39,11 +32,13 @@ const { name, avatar, projects } = Astro.props;
           {monogram(name)}
         </span>
       )}
-      <h1>{name}</h1>
+      <div class="author-meta">
+        <p class="label">{CONTRIBUTORS_COPY.publishedTitle}</p>
+        <h1>{name}</h1>
+      </div>
     </header>
 
-    <section class="projects">
-      <h2>{CONTRIBUTORS_COPY.profileProjectsTitle}</h2>
+    <section class="projects" aria-label={CONTRIBUTORS_COPY.publishedTitle}>
       {projects.length > 0 ? (
         <ul class="project-list">
           {projects.map((project) => (
@@ -71,31 +66,26 @@ const { name, avatar, projects } = Astro.props;
     line-height: 1.65;
   }
 
-  .back {
-    margin-bottom: 28px;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.04em;
-  }
-
-  .back a {
-    display: inline-flex;
-    gap: 6px;
-    align-items: baseline;
-    transition: color 0.2s ease;
-  }
-
-  .back a:hover {
-    color: var(--ink);
-  }
-
   .author-head {
     display: flex;
     gap: 20px;
     align-items: center;
     padding-bottom: 28px;
     border-bottom: 1px solid var(--line);
+  }
+
+  .author-meta {
+    display: grid;
+    gap: 6px;
+  }
+
+  .label {
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
   .avatar {
@@ -126,21 +116,11 @@ const { name, avatar, projects } = Astro.props;
   }
 
   .projects {
-    margin-top: 36px;
-  }
-
-  .projects h2 {
-    margin: 0;
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    margin-top: 20px;
   }
 
   .project-list {
-    margin: 20px 0 0;
+    margin: 0;
     padding: 0;
     border-top: 1px solid var(--line);
     list-style: none;
