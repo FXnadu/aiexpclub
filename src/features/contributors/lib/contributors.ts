@@ -61,6 +61,8 @@ function listSources(): Source[] {
 function resolveAvatar(avatar: string | undefined, publicDir: string): string | undefined {
   if (!avatar) return undefined;
   if (/^data:/i.test(avatar)) return avatar;
+  // 站内绝对路径原样使用，不再拼文章所在目录
+  if (avatar.startsWith('/')) return avatar;
   // 相对路径：去掉开头的 ./ ，拼到文章所在目录
   const relative = avatar.replace(/^\.\//, '');
   return `${publicDir}${relative}`;
