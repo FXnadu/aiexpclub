@@ -367,6 +367,10 @@
     height: 100%;
     /* 只是背景，不能挡住按钮与索引链接 */
     pointer-events: none;
+    /* 收尾：细丝在离底边还有一段距离时就开始化进纸色。
+       不这么做的话，overflow: clip 会把纹理切成一条横向接缝 */
+    -webkit-mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 76%, transparent 100%);
   }
 
   /* 移动端首屏空间紧张，直接不画 */
