@@ -39,6 +39,10 @@ export const META_LIMITS = {
   summaryMax: 200,
   /** 单份 HTML 体积上限，单位字节 */
   maxHtmlBytes: 5 * 1024 * 1024,
+  /** 一个项目文件夹（HTML + 素材）的体积上限，单位字节 */
+  maxPackageBytes: 20 * 1024 * 1024,
+  /** 一个项目文件夹里的文件数上限（含 HTML） */
+  maxPackageFiles: 200,
   /** 本期看点最多条数 */
   maxHighlights: 5,
   /** 主题标签最多条数 */
@@ -74,7 +78,8 @@ export interface PostMeta {
   tags?: string[];
   /**
    * 头像，可选。贡献者页用它渲染圆形头像；不给就用署名首字。
-   * 只允许 base64 data URL（站点只收单个 HTML，相对路径的文件不会跟着进仓库）。
+   * 三种写法都行：base64 data URL、随包提交的相对路径（`avatar.png`，按投稿目录解析）、
+   * 站内绝对路径（`/projects/<slug>/avatar.png`）。外部域名会被拒——外链头像以后没了就是死图。
    */
   avatar?: string;
   /**
@@ -248,12 +253,16 @@ export function validatePostMeta(raw: unknown): MetaResult {
     });
   }
 
-  // 头像：只允许 base64 内嵌，不允许外部域名或相对路径
+  // 头像：base64、随包相对路径、站内绝对路径都行，唯独不收外部域名
+  // （外链头像哪天对方删了就变死图，贡献者页会破一个洞）
   const avatar = text(record.avatar);
-  if (avatar && !/^data:image\//i.test(avatar)) {
+  const avatarKind = avatar ? classifyRef(avatar) : 'inline';
+  const avatarLooksLikeImage =
+    avatarKind === 'local' || avatarKind === 'site' || /^data:image\//i.test(avatar ?? '');
+  if (avatar && (avatarKind === 'external' || !avatarLooksLikeImage)) {
     issues.push({
       field: 'avatar',
-      message: `avatar "${avatar}" 只能是 base64 data URL：站点只收单个 HTML，外部域名与相对路径的文件都不会跟着进仓库`,
+      message: `avatar "${avatar}" 只能是 base64 data URL、随包提交的相对路径或站内绝对路径，不要外部域名`,
     });
   }
 
@@ -315,30 +324,78 @@ export function extractFirstH1(html: string): string | undefined {
 }
 
 /**
- * 扫描外部资源引用。
- *
- * 月报与项目都要求单文件：任何指向外部或同目录的 CSS / JS / 图片 / 字体都算违规
- * （`data:` 内联与页内锚点除外；指向项目本体的 `<a href>` 不在扫描范围内）。
+ * 资源引用的形态。投稿是「一个文件夹」（`index.html` + 素材）还是一个文件，决定了哪些形态能用：
+ * - `inline`：`data:`、页内锚点、`mailto:`、`tel:`，不产生任何请求，哪儿都能用
+ * - `local`：同目录相对路径（`./a.png`、`assets/b.webp`），素材跟着文件夹一起进仓库
+ * - `site`：站内绝对路径（`/projects/<slug>/a.png`），指向仓库里的固定位置
+ * - `external`：外部域名、协议相对地址（`//cdn…`）、`../` 越级、`file:` 之类，一律拒
  */
-export function findExternalRefs(html: string): string[] {
+export type RefKind = 'inline' | 'local' | 'site' | 'external';
+
+/** 判断一处 `src` / `href` / `url(...)` 属于哪一类。 */
+export function classifyRef(value: string): RefKind {
+  const ref = value.trim();
+  if (!ref) return 'external';
+  if (/^(?:data:|#|mailto:|tel:)/i.test(ref)) return 'inline';
+  if (ref.startsWith('//')) return 'external'; // 协议相对地址：跟着页面协议走，等于外链
+  if (ref.startsWith('/')) return 'site';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(ref)) return 'external'; // http: https: javascript: file: …
+  if (ref.includes('\\') || ref.includes('\0')) return 'external'; // 反斜杠路径在浏览器里会被当分隔符，别赌
+  if (ref.split('/').some((segment) => segment === '..')) return 'external'; // 越级到文件夹外面
+  return 'local';
+}
+
+/** 页面里的一处资源引用。 */
+export interface Ref {
+  value: string;
+  kind: RefKind;
+}
+
+/**
+ * 收集页面里所有资源引用：`<script src>`、`<link href>`、媒体 `src`、`@import`、`url(...)`。
+ * 指向项目本体的 `<a href>` 不在扫描范围内（那是这一页的主要作用）。
+ */
+export function collectRefs(html: string): Ref[] {
   const patterns: RegExp[] = [
     /<script[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi,
     /<link[^>]*\bhref\s*=\s*["']([^"']+)["']/gi,
     /<(?:img|source|iframe|video|audio)[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi,
     /@import\s+(?:url\()?["']([^"']+)["']/gi,
-    /url\(\s*["']?(https?:\/\/[^"')]+)["']?\s*\)/gi,
+    /url\(\s*["']?([^"')]+?)["']?\s*\)/gi,
   ];
 
-  const found = new Set<string>();
+  const seen = new Set<string>();
+  const refs: Ref[] = [];
   for (const pattern of patterns) {
     for (const matched of html.matchAll(pattern)) {
       const value = matched[1]?.trim();
-      if (!value) continue;
-      if (/^(data:|#|mailto:|tel:)/i.test(value)) continue;
-      found.add(value);
+      if (!value || seen.has(value)) continue;
+      seen.add(value);
+      refs.push({ value, kind: classifyRef(value) });
     }
   }
-  return [...found];
+  return refs;
+}
+
+/** 只取随包提交的素材（同目录相对路径），交给调用方去检查文件是否存在。 */
+export function collectAssetRefs(html: string): string[] {
+  return collectRefs(html)
+    .filter((ref) => ref.kind === 'local')
+    .map((ref) => ref.value.split(/[?#]/)[0]) // 去掉 query / hash，只留文件路径
+    .filter((value): value is string => Boolean(value));
+}
+
+/**
+ * 扫描不允许的资源引用。
+ *
+ * - 单文件投稿（月报）：任何指向外部或同目录的 CSS / JS / 图片 / 字体都算违规；
+ * - 文件夹投稿（成员项目）：同目录与子目录的相对路径是正常写法，只拦外部域名与越级路径。
+ */
+export function findDisallowedRefs(html: string, options: { allowLocal?: boolean } = {}): string[] {
+  const { allowLocal = false } = options;
+  return collectRefs(html)
+    .filter((ref) => ref.kind === 'external' || (ref.kind === 'local' && !allowLocal))
+    .map((ref) => ref.value);
 }
 
 export interface DocumentCheckOptions {
@@ -350,6 +407,11 @@ export interface DocumentCheckOptions {
   strict?: boolean;
   /** 已知的文件字节数，仅严格模式使用 */
   bytes?: number;
+  /**
+   * 是否允许同目录相对素材（`./a.png`、`assets/b.webp`）。
+   * 默认按 kind 判断：成员项目是一个文件夹，素材跟着进来，允许；月报是单个 HTML，不允许。
+   */
+  allowLocalAssets?: boolean;
 }
 
 /** 把「元数据 + 正文」当成一份完整投稿来校验。 */
@@ -383,6 +445,10 @@ export function validatePostDocument(
 
   const issues: MetaIssue[] = [];
 
+  // 项目是「一个文件夹」，素材跟着 index.html 一起进仓库，相对路径合法；
+  // 月报是单个 HTML，引用同目录文件会变死图，所以默认不允许，调用方也可以显式指定。
+  const allowLocalAssets = options.allowLocalAssets ?? result.value.kind === 'project';
+
   // 正文 <h1> 与 title 必须逐字一致：列表里显示 title，点进去看到的却是另一个标题，
   // 读者会以为走错了页面。月报在构建期就拦；项目在收稿（严格模式）拦，老文件不让构建失败。
   if (result.value.kind === 'monthly' || strict) {
@@ -397,11 +463,13 @@ export function validatePostDocument(
     }
   }
 
-  const externalRefs = strict ? findExternalRefs(html) : [];
+  const externalRefs = strict ? findDisallowedRefs(html, { allowLocal: allowLocalAssets }) : [];
   if (externalRefs.length > 0) {
     issues.push({
       field: 'externalRefs',
-      message: `引用了 ${externalRefs.length} 处不允许的资源（外部域名或同目录文件），请改为内联或 base64：${externalRefs.slice(0, 5).join('、')}`,
+      message: allowLocalAssets
+        ? `有 ${externalRefs.length} 处资源不能用（外部域名或 ../ 越级）：${externalRefs.slice(0, 5).join('、')}。素材请放进投稿文件夹，用相对路径引用`
+        : `引用了 ${externalRefs.length} 处不允许的资源（外部域名或同目录文件），请改为内联或 base64：${externalRefs.slice(0, 5).join('、')}`,
     });
   }
 
@@ -413,12 +481,16 @@ export function validatePostDocument(
     });
   }
 
-  // 头像必须内联：相对路径的头像不会跟着这一个 HTML 一起进仓库
-  if (strict && result.value.avatar && !/^data:/i.test(result.value.avatar)) {
-    issues.push({
-      field: 'avatar',
-      message: '头像必须是 base64 data URL（相对路径的文件不会跟过来）',
-    });
+  // 头像：validatePostMeta 已经拦掉外部域名；这里只补一条「素材得真的跟着来」——
+  // 收稿脚本会按投稿目录核对文件，构建期不做（老项目可能引用了又删过）。
+  if (strict && result.value.avatar) {
+    const avatarKind = classifyRef(result.value.avatar);
+    if (avatarKind === 'local' && !allowLocalAssets) {
+      issues.push({
+        field: 'avatar',
+        message: '单文件投稿的头像只能用 base64 data URL 或站内绝对路径，相对路径的文件不会跟着来',
+      });
+    }
   }
 
   if (issues.length > 0) return { ok: false, issues };

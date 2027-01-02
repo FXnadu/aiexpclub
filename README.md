@@ -39,7 +39,7 @@ npm run format           # Prettier 自动格式化
 npm run format:check     # Prettier 只检查
 npm test                 # 运行架构检查器的测试
 npm run assets:generate  # 由 public/logo.svg 重新生成 favicon、图标、logo PNG 与默认分享图
-npm run accept -- <html> # 收稿：校验元数据并落到 public/ 对应目录（见 docs/submission-pipeline.md）
+npm run accept -- <zip>  # 收稿：解包、校验元数据、整个文件夹落到 public/projects/（见 docs/submission-pipeline.md）
 npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.githooks）
 ```
 
@@ -64,7 +64,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   ├── icons/                     # 32 / 192 / 512 / maskable / apple-touch 图标
 │   └── og/og-default.png          # 1200×630 默认分享图
 ├── scripts/
-│   ├── accept.mjs                 # 收稿：校验元数据 → 落到 public/ 对应目录
+│   ├── accept.mjs                 # 收稿：解包 zip → 校验元数据与素材 → 落到 public/ 对应目录
 │   ├── check-architecture.mjs     # 架构边界检查器
 │   ├── check-architecture.test.mjs
 │   ├── check-seo-output.mjs       # 构建后 SEO / GEO 输出校验
@@ -209,10 +209,10 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 
 站点是纯静态的：没有账号、没有上传接口、没有审核后台、没有数据库。内容进站只有一条路——
 
-1. 成员按 `aiexpclubskills` Skill（第一节「推荐成员项目」）生成一份**自包含单文件 HTML**（≤5MB，样式与图片内联，只有指向项目本体的外链），
-   作为附件发到 `agent@aiexpclub.com`，主题「成员项目｜项目名」；
-2. 管理员在本地跑 `npm run accept -- <文件>`：跑 `validatePostDocument` 校验元数据，按 `kind` 落到
-   `public/projects/<slug>/index.html`，同名已存在则拒绝（`--force` 才覆盖）；
+1. 成员按 `aiexpclubskills` Skill（第一节「推荐成员项目」）生成一个**页面文件夹**（`index.html` + `assets/`，素材用相对路径，不引外链），
+   压成 zip 发到 `agent@aiexpclub.com`，主题「成员项目｜项目名」；
+2. 管理员在本地跑 `npm run accept -- <zip>`：解包、跑 `validatePostDocument` 校验元数据、核对素材是否齐全，按 `kind` 落到
+   `public/projects/<slug>/`（整个文件夹），同名已存在则拒绝（`--force` 才覆盖）；
 3. `git add` + commit + push，CI 过门禁后部署，构建期扫描目录生成列表。
 
 - 收稿命令与落点：[docs/submission-pipeline.md](docs/submission-pipeline.md)
@@ -258,7 +258,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   再分四节写各自需要的字段、执行步骤与邮件格式；收件地址统一是 `agent@aiexpclub.com`，靠主题前缀分流，
   发送前必须展示草稿并得到用户确认，没发出就不许说已提交。
 - 只留一个链接：`https://www.aiexpclub.com/skills/aiexpclubskills/SKILL.md`。用户把这一句发给任何 AI，它就按自己的
-  意图走对应小节，不必再记四个地址。（第一节负责「成员项目」：单文件 HTML + `aiexpclub-post` 元数据块，
+  意图走对应小节，不必再记四个地址。（第一节负责「成员项目」：`index.html` + 素材文件夹 + `aiexpclub-post` 元数据块，
   社群月报由管理员发布，不单独给成员月报 Skill。）
 - 每个 Skill 自动生成三类入口：简洁的 Skill 页面 `/skills/<name>/`、保留 frontmatter 的原始技能包
   `/skills/<name>/SKILL.md`，以及机器可读总目录 `/skills/index.json`。Skill 页面只展示名称、说明与提示词原文，
@@ -293,7 +293,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   没给头像时用昵称首字画一个圆圈（`monogram()`），有头像就按文章目录解析成站内地址。
   收录只写本人同意公开的昵称与头像，不写真名、公司与微信号。
 - 「成员项目」`/projects/` 已上线：列表在构建时扫 `public/projects/<slug>/index.html` 的元数据生成，
-  只收自包含单文件 HTML；投稿方式是把附件发邮件，管理员跑 `npm run accept` 收进仓库后随构建上线。
+  收一份「页面文件夹」（`index.html` + 素材，压成 zip 发邮件），管理员跑 `npm run accept` 收进仓库后随构建上线。
 - 关于页内容可在 `src/features/about/` 内继续调整；首页栏目数量与最近更新在
   `src/features/home/lib/content.ts` 中维护。
 - 模型年鉴、文章详情、活动、成员、招新等功能尚未实现；后续内容型功能上线时，按架构文档在

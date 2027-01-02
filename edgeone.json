@@ -20,7 +20,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; base-uri 'none'"
+          "value": "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; img-src data: https://www.aiexpclub.com https://aiexpclub.com; style-src 'unsafe-inline' https://www.aiexpclub.com https://aiexpclub.com; font-src data: https://www.aiexpclub.com https://aiexpclub.com; script-src 'unsafe-inline' https://www.aiexpclub.com https://aiexpclub.com; media-src data: https://www.aiexpclub.com https://aiexpclub.com; base-uri 'none'"
         },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
@@ -31,7 +31,18 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; base-uri 'none'"
+          "value": "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; img-src data: https://www.aiexpclub.com https://aiexpclub.com; style-src 'unsafe-inline' https://www.aiexpclub.com https://aiexpclub.com; font-src data: https://www.aiexpclub.com https://aiexpclub.com; script-src 'unsafe-inline' https://www.aiexpclub.com https://aiexpclub.com; media-src data: https://www.aiexpclub.com https://aiexpclub.com; base-uri 'none'"
+        },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/projects/*/*",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "sandbox allow-scripts allow-forms allow-popups; default-src 'none'; img-src data: https://www.aiexpclub.com https://aiexpclub.com; style-src 'unsafe-inline' https://www.aiexpclub.com https://aiexpclub.com; font-src data: https://www.aiexpclub.com https://aiexpclub.com; script-src 'unsafe-inline' https://www.aiexpclub.com https://aiexpclub.com; media-src data: https://www.aiexpclub.com https://aiexpclub.com; base-uri 'none'"
         },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "no-referrer" }

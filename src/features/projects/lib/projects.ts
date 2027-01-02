@@ -3,8 +3,9 @@
  *
  * 站点约定：`public/projects/<slug>/` 下每个目录是一个项目，入口必须是 `index.html`，
  * 文件 `<head>` 里有 `<script type="application/json" id="aiexpclub-post">` 元数据且
- * `kind` 为 `project`。项目页是一份自包含的介绍页（CSS/JS/图片都内联），入口链接指向项目本体，
- * 由管理员用 `npm run accept` 收进仓库，站点不托管项目代码与数据。
+ * `kind` 为 `project`。项目页连同它自己的素材（图片、字体、CSS）一起放在这个目录里，
+ * 用相对路径互相引用——所以收稿收的是一个 zip，解开来就是一个能直接放进来的文件夹；
+ * 入口链接指向项目本体，站点不托管项目代码与数据。
  *
  * 这里在构建时扫目录、解析元数据生成列表；元数据不合格的目录会被跳过并打警告。
  */
@@ -12,6 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { validatePostDocument, type PostMeta } from '@/shared/content/meta';
+
+import { inspectProjectFolder, packageLimitIssues } from './package';
 
 export type { PostMeta };
 
@@ -21,10 +24,19 @@ export interface Project extends PostMeta {
 }
 
 function parseProject(slug: string): Project | null {
-  const entry = path.join(process.cwd(), 'public', 'projects', slug, 'index.html');
-  if (!fs.existsSync(entry)) return null;
+  const dir = path.join(process.cwd(), 'public', 'projects', slug);
+  const entry = path.join(dir, 'index.html');
+  if (!fs.existsSync(entry) || !fs.statSync(entry).isFile()) return null;
+
+  // 目录名就是 URL：中文或带空格的目录名能用，但地址会被转义成一串 %XX，难分享
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    console.warn(
+      `projects: 目录名「${slug}」不是规范 slug（小写字母、数字、连字符），地址会是 /projects/${slug}/，建议改成英文名`,
+    );
+  }
 
   const source = fs.readFileSync(entry, 'utf8');
+  // 项目是一个文件夹：HTML + 素材同在 `public/projects/<slug>/`，相对路径合法
   const result = validatePostDocument(source);
 
   if (!result.ok || result.value.kind !== 'project') {
@@ -33,6 +45,25 @@ function parseProject(slug: string): Project | null {
       : result.issues.map((issue) => `${issue.field}：${issue.message}`).join('；');
     console.warn(`projects: ${slug} 元数据不合格，已跳过（${detail}）`);
     return null;
+  }
+
+  // 素材齐全、体积、多余 HTML 只警告不拦：收稿那一步才是硬闸，
+  // 构建期不该因为一份老稿子把整站搞挂。
+  try {
+    const report = inspectProjectFolder(dir, source, result.value);
+    if (report.missing.length > 0) {
+      console.warn(
+        `projects: ${slug} 引用了没跟过来的素材，线上会是死图（${report.missing.join('、')}）`,
+      );
+    }
+    if (report.extraHtml.length > 0) {
+      console.warn(
+        `projects: ${slug} 除 index.html 还有 HTML 文件，静态托管不保证它们带沙箱头（${report.extraHtml.join('、')}）`,
+      );
+    }
+    for (const issue of packageLimitIssues(report)) console.warn(`projects: ${slug} ${issue}`);
+  } catch (error) {
+    console.warn(`projects: ${slug} 素材体检失败（${String(error)}）`);
   }
 
   return { ...result.value, slug, href: `/projects/${slug}/` };

@@ -71,8 +71,8 @@ DNS 已经在 TeoDNS 上，同一账号下通常一键写入；手动加就是 C
 
 ## 5. 邮箱（收稿的唯一入口）
 
-现在没有 `mk_` 密钥、没有激活链接、没有发信队列，只有一个动作：成员把单文件 HTML 作为附件发到
-`agent@aiexpclub.com`，你收到后跑 `npm run accept`。
+现在没有 `mk_` 密钥、没有激活链接、没有发信队列，只有一个动作：成员把「页面文件夹」（`index.html` + 素材）压成
+zip 发到 `agent@aiexpclub.com`，你收到后跑 `npm run accept`。
 
 所以**收信必须真的能用**：
 
@@ -80,7 +80,7 @@ DNS 已经在 TeoDNS 上，同一账号下通常一键写入；手动加就是 C
   企业邮的 MX。配完从外部邮箱发一封带附件的测试信确认能收到。
 - **四条 DNS 记录**：MX、SPF（`v=spf1 include:... ~all`）、DKIM（服务商给的公钥）、DMARC（先 `p=none`）。
   缺 DKIM 会被大量判垃圾邮件，附件容易一起丢。
-- **附件大小**：多数邮箱单封上限 25MB，站点只收 5MB 以内单文件，通常够用。超过就让成员压图。
+- **附件大小**：多数邮箱单封上限 25MB，站点收 20MB 以内的项目文件夹、5MB 以内的单个 HTML，通常够用。超了就让成员压图。
 - **发**：不需要发信能力。回信直接用你的邮箱回，站点不做自动回复。
 
 ## 6. CI 部署
@@ -122,7 +122,8 @@ curl.exe -I https://www.aiexpclub.com/projects/<slug>/
 
 1. `/submit/` 能看到给 AI 的提示词和「发邮件」按钮，页面**没有任何表单或上传**。
 2. `/skills/aiexpclubskills/` 能打开，页脚能下载原始 `SKILL.md`。
-3. 跑一次 `npm run accept -- <样例.html>`，确认落点、体积、上线地址打印正确；重复跑同一条会被拒绝。
+3. 跑一次 `npm run accept -- <样例.zip>`，确认解包、落点、体积、上线地址打印正确；重复跑同一条会被拒绝。
+   同时确认 `dist/projects/<slug>/` 里素材也跟着进产物了。
 4. push 后 Actions 里 `verify` 绿、`deploy` 绿，线上新内容出现，且响应头带 CSP `sandbox`。
 
 ## 8. 出问题时
@@ -131,6 +132,9 @@ curl.exe -I https://www.aiexpclub.com/projects/<slug>/
 - **push 了但线上没变**：先看 Actions 的 `deploy` 是 skipped 还是 failed；再看控制台 Git 管理是否又挂上了仓库。
 - **绑域名后大陆打不开**：确认加速区域是海外、用的是自定义域而不是 `*.edgeone.app` 默认域。
 - **新内容不在列表里**：`accept` 只负责落文件，列表要重新构建才有；确认 commit 推上去了。
-- **发布页样式全丢**：CSP 的 `default-src 'none'` 只允许内联资源，说明那份 HTML 引了外链 CSS。
-  让成员把样式内联回文件，而不是放宽头。
+- **发布页图片全裂**：先看响应头里 `img-src` 有没有带上站点自己的域名；`sandbox` 页面下写 `'self'`
+  在部分浏览器不生效，所以头里写的是 `https://www.aiexpclub.com`。再确认素材确实跟着文件夹进了仓库
+  （`accept` 会在收稿时核对，构建期只在日志里警告）。
+- **发布页样式全丢**：`default-src 'none'` 只允许站内资源与内联样式，说明那份 HTML 引了外站 CSS。
+  让成员把样式下载进 `assets/`，而不是放宽头。
 - **要回滚**：每次发布是一次 commit，`git revert <commit>` 推上去，CI 会重新部署回上一版。

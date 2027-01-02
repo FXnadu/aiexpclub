@@ -2,8 +2,8 @@
 /**
  * 推荐项目说明页：纯静态，没有任何表单、上传或请求。
  *
- * 站上不再有自助投稿系统：生成单文件 HTML 后，把附件发到页脚那个收件地址，
- * 管理员在本地跑 `npm run accept -- <file>` 落进 public/projects/<slug>/，commit 后随构建上线。
+ * 站上不再有自助投稿系统：生成「index.html + 素材」文件夹、压成 zip 后，把附件发到页脚那个收件地址，
+ * 管理员在本地跑 `npm run accept -- <zip>` 落进 public/projects/<slug>/，commit 后随构建上线。
  * 页头与页脚由 BaseLayout 提供，颜色、字体跟随全站设计令牌（含深色模式）。
  */
 import { siteConfig } from '@/shared/config/site';

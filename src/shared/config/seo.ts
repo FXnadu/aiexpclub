@@ -101,7 +101,7 @@ export const seoConfig = {
             title: '推荐项目',
             path: '/submit/',
             description:
-              '推荐成员项目：让 AI 按 Skill 生成一份单文件 HTML 介绍页，附在邮件里发过来即可；站点只挂介绍页，入口链接到项目所在的地方。',
+              '推荐成员项目：让 AI 按 Skill 生成一份介绍页（HTML 加图片素材），打包发邮件即可；站点只挂介绍页，入口链接到项目所在的地方。',
           },
           {
             title: '加入俱乐部',
@@ -151,7 +151,7 @@ export const seoConfig = {
             title: 'AIExpClub 技能包',
             path: '/skills/aiexpclubskills/',
             description:
-              '唯一的技能包，四件事收在一处：推荐成员项目（生成单文件 HTML 投稿）、申请成为贡献者、反馈网站或服务问题、退出维护组；收件地址统一是 agent@aiexpclub.com。把原文地址 /skills/aiexpclubskills/SKILL.md 交给 AI 即可使用。',
+              '唯一的技能包，四件事收在一处：推荐成员项目（生成介绍页、打包投稿）、申请成为贡献者、反馈网站或服务问题、退出维护组；收件地址统一是 agent@aiexpclub.com。把原文地址 /skills/aiexpclubskills/SKILL.md 交给 AI 即可使用。',
           },
         ],
       },

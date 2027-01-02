@@ -37,7 +37,7 @@ aiexpclub/
 │   ├── favicon.svg
 │   └── logo.svg                   # 官方 logo（品牌资产生成来源）
 ├── scripts/
-│   ├── accept.mjs                 # 收稿：校验元数据 → 落到 public/ 对应目录
+│   ├── accept.mjs                 # 收稿：解包 zip → 校验元数据与素材 → 落到 public/ 对应目录
 │   ├── check-architecture.mjs     # 架构边界检查器
 │   ├── check-architecture.test.mjs
 │   ├── check-seo-output.mjs       # 构建后 SEO / GEO 输出校验
@@ -570,9 +570,9 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
 
 内容只有一条路：**文件进仓库**。
 
-1. 成员把单文件 HTML 作为邮件附件发到 `agent@aiexpclub.com`；
-2. 管理员在本地跑 `npm run accept -- <html>`：跑 `validatePostDocument` 校验元数据，按 kind 落到
-   `public/projects/<slug>/index.html` 或 `public/monthly/monthly-<issue>.html`，已存在则拒绝覆盖；
+1. 成员把「页面文件夹」（`index.html` + 素材）压成 zip，作为邮件附件发到 `agent@aiexpclub.com`；
+2. 管理员在本地跑 `npm run accept -- <zip>`：解包、跑 `validatePostDocument` 校验元数据、核对素材齐全，按 kind 落到
+   `public/projects/<slug>/`（整个文件夹）或 `public/monthly/monthly-<issue>.html`（单文件），已存在则拒绝覆盖；
 3. `git add` + commit + push；
 4. CI 过门禁后部署，构建期扫描目录生成列表页。
 
@@ -582,6 +582,8 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
 
 `src/shared/content/meta.ts` 是元数据规则的唯一来源，被构建期扫描（`projects.ts` / `monthly.ts`）
 与收稿命令（`scripts/accept.mjs`）共用。它必须零依赖、不使用 Node API，这样两边都能加载。
+素材体检（文件是否真在文件夹里、体积与文件数）必须读文件系统，所以放在
+`src/features/projects/lib/package.ts`，另在 `scripts/accept.mjs` 里镜像一份；上限统一取自 `META_LIMITS`。
 
 ### 14.3 平台约束
 
@@ -624,7 +626,7 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   页脚与移动端「更多」不再放显眼入口，入口收敛到贡献者页的一句话；`llms.txt` 与 sitemap 仍收录该页。
 - 已落地：推荐项目说明页 `/submit/` 是**纯静态**的：给 AI 的提示词（Skill 地址）与 `mailto` 入口，
   没有表单、没有上传、没有请求。文件要求与三步流程只写在 `aiexpclubskills` Skill 第一节「推荐成员项目」里，
-  页面不复述，避免两处口径各自漂移。成员按 Skill 生成单文件 HTML，把附件发到
+  页面不复述，避免两处口径各自漂移。成员按 Skill 生成页面文件夹（`index.html` + 素材）压成 zip 发到
   `agent@aiexpclub.com`；管理员跑 `npm run accept` 收进仓库，commit 后随构建上线。
   原先的投稿接口、账号体系、审核台、数据库与 Blob 存储已全部移除，站点回到零服务端。
 - 已落地：Agent Skills 目录 `/skills/` 与 `src/content.config.ts` 的 `skills` 集合。只维护一个技能包
