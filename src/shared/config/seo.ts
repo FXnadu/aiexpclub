@@ -121,10 +121,10 @@ export const seoConfig = {
             description: '俱乐部公告：加入审核、社群约定、成员更新与内容授权等最新通知。',
           },
           {
-            title: '问题反馈',
+            title: '建议与反馈',
             path: '/feedback/',
             description:
-              '问题反馈页：用户自己填写问题描述，经邮件客户端发送至 agent@aiexpclub.com，主题前缀「问题反馈」。',
+              '建议与反馈页：用户自己填写问题、缺陷或改进建议，经邮件客户端发送至 agent@aiexpclub.com，主题前缀「建议与反馈」。',
           },
           {
             title: '退出维护组',

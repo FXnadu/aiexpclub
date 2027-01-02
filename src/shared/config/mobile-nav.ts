@@ -86,7 +86,7 @@ export const MOBILE_MORE_GROUPS = [
     title: '支持',
     items: [
       {
-        label: '问题反馈',
+        label: '建议与反馈',
         href: '/feedback/',
         icon: 'message',
         description: '遇到问题或想提建议，告诉我们',

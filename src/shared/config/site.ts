@@ -39,7 +39,7 @@ export const siteConfig = {
   /** 统一收件箱的主题前缀，页面 mailto 与邮件模板共用，便于在同一邮箱里筛选 */
   subjectPrefix: {
     join: '加入申请',
-    feedback: '问题反馈',
+    feedback: '建议与反馈',
     leave: '退出申请',
     project: '成员项目',
     monthly: '社群月报',

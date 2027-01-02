@@ -77,7 +77,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   ├── contribute/            # 贡献者页：提示词、邮件模板与 mailto
 │   │   │   ├── components/ContributePage.astro
 │   │   │   └── index.ts
-│   │   ├── feedback/              # 问题反馈页：用户自己填写的表单与 mailto 提交
+│   │   ├── feedback/              # 建议与反馈页：用户自己填写的表单与 mailto 提交
 │   │   │   ├── components/
 │   │   │   └── index.ts
 │   │   ├── home/                  # 首页：首屏、四入口、最近更新
@@ -109,7 +109,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 │   │   ├── index.astro
 │   │   ├── about.astro            # 关于页（/about/）
 │   │   ├── contribute.astro       # 贡献者页（/contribute/）
-│   │   ├── feedback.astro         # 问题反馈页（/feedback/）
+│   │   ├── feedback.astro         # 建议与反馈页（/feedback/）
 │   │   ├── join.astro             # 加入俱乐部页（/join/）
 │   │   ├── leave.astro            # 退出维护组页（/leave/）
 │   │   ├── notice.astro           # 公告页（/notice/）
@@ -188,7 +188,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
 | Skills frontmatter 字段与校验规则                | `src/features/skills/schema.ts`                                  |
 | Skills 目录页与极简 Skill 页面版式               | `src/features/skills/components/`                                |
 | Skills 机器可读目录（index.json）                | `src/features/skills/lib/skills-manifest.ts`                     |
-| 问题反馈表单、邮件主题与样式                     | `src/features/feedback/components/FeedbackPage.astro`            |
+| 建议与反馈表单、邮件主题与样式                   | `src/features/feedback/components/FeedbackPage.astro`            |
 | 退出维护组说明页文案与邮件入口                   | `src/features/leave/components/LeavePage.astro`                  |
 | 推荐项目页的流程文案与邮件入口                   | `src/features/submit/lib/copy.ts`、`components/SubmitPage.astro` |
 | 收稿命令（落点、覆盖保护、体积上限）             | `scripts/accept.mjs`                                             |
@@ -256,7 +256,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   `src/features/notice/data/notices.json`（标题与空态在 `lib/copy.ts`）；清空后页面显示空态文案。页脚提供「公告」入口，sitemap、`llms.txt` 与 SEO 输出校验已同步包含该页。
 - Agent Skills 目录已上线 `/skills/`：只维护**一个**技能包
   `src/features/skills/packages/aiexpclubskills/SKILL.md`，通过 `src/content.config.ts` 的 `skills` 集合加载。
-- 一个技能包覆盖四件事：推荐成员项目、成为贡献者、问题反馈、退出维护组。入口 `SKILL.md` 只做渐进披露：
+- 一个技能包覆盖四件事：推荐成员项目、成为贡献者、建议与反馈、退出维护组。入口 `SKILL.md` 只做渐进披露：
   一张意图分流表 + 四节共用的底线，细节拆到同目录 `references/01-project.md`、`02-contributor.md`、
   `03-feedback.md`、`04-leave.md`，AI 判断出是哪件事后只读对应那一份；收件地址统一是 `agent@aiexpclub.com`，
   靠主题前缀分流，发送前必须展示草稿并得到用户确认，没发出就不许说已提交。
@@ -267,7 +267,7 @@ npm run hooks:install    # 重新设置 Git 提交前钩子（core.hooksPath=.gi
   `/skills/<name>/SKILL.md`、分节原文 `/skills/<name>/references/<file>.md`，以及机器可读总目录 `/skills/index.json`
   （每个技能带 `references` 数组）。`SKILL.md` 另留一段「分节打不开时的底线」，不能抓链接的 AI 也照此处理。
   Skill 页面只展示名称、说明与提示词原文，把网址发给 AI 让它打开即可使用；反馈页 `/feedback/`、退出说明页 `/leave/` 等人工入口只放在页脚。
-- 问题反馈页 `/feedback/` 与退出维护组页 `/leave/` 保持独立：反馈页是用户自己填写并发送邮件的动作页，
+- 建议与反馈页 `/feedback/` 与退出维护组页 `/leave/` 保持独立：反馈页是用户自己填写并发送邮件的动作页，
   退出页是只读的说明页，两者都不放在 `/skills/` 下，也不计入 Skill 数量。
 - 推荐项目说明页 `/submit/` 已改为**纯静态**：给 AI 的提示词（Skill 地址）与「发邮件」按钮，
   没有表单、没有上传、没有请求。文件要求与三步流程只写在 Skill 里，页面不复述，

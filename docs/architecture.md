@@ -50,7 +50,7 @@ aiexpclub/
 │   │   ├── contribute/            # 贡献者页：提示词、邮件模板、mailto
 │   │   │   ├── components/        # ContributePage
 │   │   │   └── index.ts
-│   │   ├── feedback/              # 问题反馈页：用户自己填写的表单与 mailto 提交
+│   │   ├── feedback/              # 建议与反馈页：用户自己填写的表单与 mailto 提交
 │   │   │   ├── components/
 │   │   │   └── index.ts
 │   │   ├── home/                  # 首页
@@ -87,7 +87,7 @@ aiexpclub/
 │   │   ├── index.astro
 │   │   ├── about.astro            # 关于页（/about/）
 │   │   ├── contribute.astro       # 贡献者页（/contribute/）
-│   │   ├── feedback.astro         # 问题反馈页（/feedback/）
+│   │   ├── feedback.astro         # 建议与反馈页（/feedback/）
 │   │   ├── join.astro             # 加入俱乐部页（/join/）
 │   │   ├── leave.astro            # 退出维护组页（/leave/）
 │   │   ├── notice.astro           # 公告页（/notice/）
@@ -405,7 +405,7 @@ src/pages/skills/index.json.ts             -> /skills/index.json
   护栏在 `scripts/check-content.mjs` 的 `skill/*` 规则：分流表与分节一一对应（缺文件、孤儿文件都报错），
   分节非空、无 frontmatter、UTF-8、文件名合规、单份 ≤ 32KB。
 - **当前只有一个技能包**：`src/features/skills/packages/aiexpclubskills/` 把「推荐成员项目 / 成为贡献者 /
-  问题反馈 / 退出维护组」四件事收在一处，`SKILL.md` 开头先做意图分流，正文只有共用底线；
+  建议与反馈 / 退出维护组」四件事收在一处，`SKILL.md` 开头先做意图分流，正文只有共用底线；
   四件事各自的细节在 `references/01-project.md`、`02-contributor.md`、`03-feedback.md`、`04-leave.md`。
   新增能力优先往这个包里加一份 references 与一行分流，不要为每件小事单开技能包，避免用户手里散着一堆链接。
 - **人工入口分离**：人类用户要自己反馈或退出时仍去 `/feedback/`、`/leave/`。如果某个 Skill 有对应的人工页面，
@@ -635,8 +635,8 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
 - 已下线：成员分享页 `/shares/` 与分享投稿通道已整体移除（页面、`features/shares`、`kind: share`、
   `public/shares/` 扫描都不再存在）。羊毛、工具、别人的 PPT 一律并进 ima 知识库，
   链接填 `siteConfig.external.imaKnowledge`，站点不再单独成栏。
-- 已落地：问题反馈页 `/feedback/` 使用全站页头与页脚，正文为窄栏反馈表单；问题描述通过邮件客户端发送到
-  `siteConfig.contactEmail`（主题前缀「问题反馈」），页脚提供「反馈」入口，`llms.txt` 与 sitemap 同步收录。
+- 已落地：建议与反馈页 `/feedback/` 使用全站页头与页脚，正文为窄栏反馈表单；内容通过邮件客户端发送到
+  `siteConfig.contactEmail`（主题前缀「建议与反馈」），页脚提供「建议与反馈」入口，`llms.txt` 与 sitemap 同步收录。
   它是用户动作页，不是 Skill。
 - 已落地：退出维护组页 `/leave/` 使用全站页头与页脚，正文为只读说明：退出的是贡献者 / 维护者身份，
   数据只归档不删除；微信说一声，或按 `mailto` 发一封主题「退出申请」的邮件到 `siteConfig.contactEmail`。
@@ -647,7 +647,7 @@ robots / llms / sitemap / manifest 与分享图尺寸。两者的规则与内容
   `agent@aiexpclub.com`；管理员跑 `npm run accept` 收进仓库，commit 后随构建上线。
   原先的投稿接口、账号体系、审核台、数据库与 Blob 存储已全部移除，站点回到零服务端。
 - 已落地：Agent Skills 目录 `/skills/` 与 `src/content.config.ts` 的 `skills` 集合。只维护一个技能包
-  `aiexpclubskills`（推荐成员项目 / 成为贡献者 / 问题反馈 / 退出维护组），入口
+  `aiexpclubskills`（推荐成员项目 / 成为贡献者 / 建议与反馈 / 退出维护组），入口
   `src/features/skills/packages/aiexpclubskills/SKILL.md` 只做意图分流与共用底线，细节拆到同目录
   `references/*.md`（渐进披露）；自动生成目录页、极简 Skill 页面、原始 `SKILL.md`、分节原文
   `/skills/aiexpclubskills/references/<file>.md` 与 `/skills/index.json`；页面只展示标题、说明与提示词原文，
