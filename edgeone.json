@@ -5,6 +5,15 @@
   "nodeVersion": "24.11.0",
   "headers": [
     {
+      "source": "/skills/*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/monthly/monthly-*.html",
       "headers": [
         {
@@ -47,6 +56,12 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
+    }
+  ],
+  "caches": [
+    {
+      "source": "/skills/*",
+      "cacheTtl": 0
     }
   ]
 }
