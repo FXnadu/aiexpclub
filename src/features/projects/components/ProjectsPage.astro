@@ -2,12 +2,11 @@
 /**
  * 成员项目页面：标题、简介、项目列表（暂无数据时显示空状态）。
  * 列表在构建时扫 public/projects 下每个目录的 index.html 元数据生成（见 ../lib/projects.ts）。
- * 页头与页脚由 BaseLayout 提供，右下角为提交项目悬浮按钮。
+ * 页头与页脚由 BaseLayout 提供；「推荐项目」是页头里的一行入口，不做悬浮按钮。
  */
 import Container from '@/shared/ui/Container.astro';
 import { PROJECTS_COPY } from '../lib/copy';
 import { getProjects } from '../lib/projects';
-import SubmitProjectFab from './SubmitProjectFab.astro';
 
 const projects = getProjects();
 ---
@@ -17,6 +16,14 @@ const projects = getProjects();
     <header class="projects-head">
       <h1 class="hero-title">{PROJECTS_COPY.title}</h1>
       <p class="projects-intro">{PROJECTS_COPY.intro}</p>
+      <p class="projects-action">
+        <a class="submit-link" href="/submit/">
+          {PROJECTS_COPY.submitLabel}
+          <span class="arrow" aria-hidden="true">
+            →
+          </span>
+        </a>
+      </p>
     </header>
 
     {projects.length > 0 ? (
@@ -48,8 +55,6 @@ const projects = getProjects();
   </Container>
 </div>
 
-<SubmitProjectFab />
-
 <style>
   .projects-page {
     padding: clamp(44px, 6vw, 80px) 0 clamp(56px, 7vw, 96px);
@@ -78,12 +83,46 @@ const projects = getProjects();
   }
 
   .projects-empty {
-    margin: 44px 0 0;
-    padding: 24px 0 0;
-    border-top: 1px solid var(--line);
+    /* 上面已经有「推荐项目 →」的下划线，空态就不再叠一条分隔线 */
+    margin: 28px 0 0;
     color: var(--muted);
     font-size: 14px;
     line-height: 1.85;
+  }
+
+  /* 「推荐项目」入口跟在简介后面，做成和「查看项目 →」一样的行内链接 */
+  .projects-action {
+    margin: 20px 0 0;
+  }
+
+  .submit-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .submit-link .arrow {
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+
+  .submit-link:hover,
+  .submit-link:focus-visible {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .submit-link:hover .arrow {
+    transform: translateX(3px);
   }
 
   .projects-empty-mobile {
@@ -146,8 +185,8 @@ const projects = getProjects();
   }
 
   /*
-   * 平板（768–1023）：内容区只有 720–975px，右下的「推荐项目」悬浮按钮正好压在
-   * 右对齐的元信息上。这一档把标题与元信息改成上下排，元信息靠左，两条线不再打架。
+   * 平板（768–1023）：内容区只有 720–975px，标题与右对齐的元信息挤在一行里两边打架，
+   * 这一档改成上下排，元信息跟着标题靠左。
    */
   @media (max-width: 1023px) {
     .project-item {

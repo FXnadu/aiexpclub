@@ -1,7 +1,7 @@
 ---
 /**
- * 贡献者页：原来 /join/ 的邮件申请流程，改成为「成为贡献者」而写。
- * 用 AI 按贡献者申请 Skill 的规范写邮件，再发到 agent@aiexpclub.com（主题前缀「加入申请」）。
+ * 加入维护组页：原来 /join/ 的邮件申请流程，改成为「加入维护组」而写。
+ * 用 AI 按技能包第二节的规范写邮件，再发到 agent@aiexpclub.com（主题前缀「加入申请」）。
  * 页头与页脚由 BaseLayout 提供，颜色、字体跟随全站设计令牌（含深色模式）。
  */
 import { siteConfig } from '@/shared/config/site';
@@ -15,7 +15,7 @@ const body = '昵称：\n申请理由：\n头像：无\n邮箱：';
 const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 /**
- * 提示词指向的技能包原文：src/features/skills/packages/aiexpclubskills/SKILL.md（第二节「成为贡献者」），
+ * 提示词指向的技能包原文：src/features/skills/packages/aiexpclubskills/SKILL.md（第二节「加入维护组」），
  * 构建后由 /skills/aiexpclubskills/SKILL.md 端点原样输出。技能包改名时同步改这里。
  */
 const specUrl = `${siteConfig.url}/skills/aiexpclubskills/SKILL.md`;
@@ -376,7 +376,8 @@ const promptText = `读 ${specUrl} ，然后按里面的要求帮我写一封申
 
     .btn-sm {
       width: 100%;
-      min-height: 42px;
+      /* 撑到 44px，指头按得准 */
+      min-height: 44px;
       padding: 8px 16px;
       border-radius: 12px;
       font-size: 13px;

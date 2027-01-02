@@ -11,13 +11,13 @@ export const SUBMIT_COPY = {
   lead: '成员项目是站上的一个介绍页：讲清你做的东西是什么、给谁用、怎么开始，入口链接到项目真正所在的地方。页面连同它自己的图片素材一起挂上去，项目代码和数据仍留在你自己那边。',
 
   promptLabel:
-    '请复制下面提示词，让你的 AI 帮忙制作你的项目介绍页，它会生成规范的、适合我们使用的 HTML',
+    '请复制下面提示词，让你的 AI 帮你把项目挂到站上；还没写介绍页还是已经写好 HTML，它会按技能说明来问你',
   promptPrefix: '读',
-  promptTail: '，然后按里面的要求帮我做一个「成员项目」的介绍页。',
+  promptTail: '，然后按里面的要求帮我把「成员项目」挂到站上。',
   copyLabel: '复制提示词',
   copiedLabel: '已复制',
 
-  mailLead: '做好的页面文件夹（HTML + 素材）压成一个 zip，发到',
+  mailLead: '准备好页面文件夹（HTML + 素材）压成一个 zip，发到',
   mailTail: '，主题前缀用「成员项目」。',
   sendLabel: '写邮件',
 } as const;

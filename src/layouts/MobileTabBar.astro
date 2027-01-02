@@ -255,7 +255,8 @@ const activeTab = getActiveTab(pathname);
     width: 48px;
     height: 28px;
     place-items: center;
-    border-radius: 999px;
+    /* 选中态是一块平放的浅色色块，圆角跟主 Tab 的 2px 对齐，不做胶囊 */
+    border-radius: 2px;
     font-size: 22px;
     transition:
       background-color 0.2s ease,
@@ -279,37 +280,32 @@ const activeTab = getActiveTab(pathname);
     transform: scale(0.88);
   }
 
-  .tab--primary {
-    justify-content: flex-start;
-    gap: 2px;
-  }
-
+  /*
+   * 主 Tab（推荐）：和其他 Tab 占同一格、同一条基线，只用「填色」区分层级。
+   * 不做上凸、不加投影、不加描边光环——悬浮按钮不在这个站的设计语言里。
+   */
   .tab--primary .tab__icon {
     width: 46px;
-    height: 46px;
-    margin-top: -18px;
-    border-radius: 15px;
+    height: 28px;
+    border-radius: 2px;
     background: var(--blue);
-    box-shadow:
-      0 10px 22px color-mix(in srgb, var(--blue) 28%, transparent),
-      0 0 0 3px var(--paper);
     color: var(--paper);
-    font-size: 24px;
+    font-size: 19px;
   }
 
   .tab--primary .tab__label {
-    margin-top: 1px;
     color: var(--ink-2);
     font-weight: 600;
   }
 
-  .tab--primary.is-active .tab__label {
-    color: var(--blue);
-  }
-
+  /* 停在这一页时仍然保持实心蓝：不能被 .tab.is-active 的浅底色盖掉 */
   .tab--primary.is-active .tab__icon {
     background: var(--blue);
     color: var(--paper);
+  }
+
+  .tab--primary.is-active .tab__label {
+    color: var(--blue);
   }
 
   .mobile-more-sheet {
@@ -327,7 +323,6 @@ const activeTab = getActiveTab(pathname);
     border-bottom: 0;
     border-radius: 26px 26px 0 0;
     background: var(--paper);
-    box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.2);
     color: var(--ink);
   }
 
