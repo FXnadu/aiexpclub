@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>博客漫游：独立博客的好文章，每天替你收一遍</title>
+<script type="application/json" id="aiexpclub-post">
+{
+  "kind": "project",
+  "title": "博客漫游：独立博客的好文章，每天替你收一遍",
+  "summary": "把一批独立博客的新文章收在一起：每天更新，按天排成卡片，卡片上是标题、作者和摘要；点哪张就跳到那篇原文。本站不转载全文，文章版权归作者。",
+  "author": "JUN",
+  "slug": "blogroam"
+}
+</script>
+<style>
+  :root {
+    --paper: #ffffff;
+    --ink: #1a1c1e;
+    --ink-soft: #474b50;
+    --ink-mute: #666b71;
+    --line: #e2e5e8;
+    --accent: #3e5a78;
+    --radius: 14px;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+      'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', Roboto, sans-serif;
+    --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+      'Songti SC', 'Noto Serif SC', 'Times New Roman', serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  .wrap {
+    max-width: 672px;
+    margin: 0 auto;
+    padding: 44px 24px 64px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 42px;
+  }
+
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #ffffff;
+    font-family: var(--font-serif);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+
+  .names {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .names .zh {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    letter-spacing: 0.02em;
+  }
+
+  .names .en {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--ink-mute);
+  }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-size: 28px;
+    line-height: 1.45;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin: 0 0 18px;
+  }
+
+  .lede {
+    margin: 0 0 26px;
+    color: var(--ink-soft);
+  }
+
+  figure { margin: 0 0 40px; }
+
+  figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  figcaption {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink-mute);
+  }
+
+  h2 {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin: 0 0 14px;
+  }
+
+  .feats {
+    list-style: none;
+    margin: 0 0 34px;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .feats li {
+    display: flex;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .feats b {
+    flex: 0 0 auto;
+    min-width: 6.4em;
+    font-weight: 600;
+  }
+
+  .feats span { color: var(--ink-soft); }
+
+  .cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px 22px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+  }
+
+  .cta:hover,
+  .cta:focus-visible { background: var(--accent); }
+
+  .byline {
+    margin: 20px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--ink-mute);
+  }
+
+  @media (max-width: 520px) {
+    .wrap { padding: 30px 18px 48px; }
+    .brand { margin-bottom: 32px; }
+    h1 { font-size: 23px; }
+    .feats li {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .feats b { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="brand">
+    <span class="mark" aria-hidden="true">BR</span>
+    <span class="names">
+      <span class="zh">博客漫游</span>
+      <span class="en">BLOGROAM</span>
+    </span>
+  </header>
+
+  <main>
+    <h1>博客漫游：独立博客的好文章，每天替你收一遍</h1>
+
+    <p class="lede">把一批独立博客的新文章收在一起：每天更新，按天排成卡片，卡片上是标题、作者和摘要；点哪张就跳到那篇原文。本站不转载全文，文章版权归作者。</p>
+
+    <figure>
+      <img src="assets/home.png" alt="博客漫游首页：左边是「今天」这样的日期，右边是按发布时间倒序的文章卡片，卡片上有博客名、标题、摘要和标签" width="913" height="753">
+      <figcaption>首页就长这样：左边是日子，右边是当天的卡片，读哪张点哪张。</figcaption>
+    </figure>
+
+    <h2>能做什么</h2>
+    <ol class="feats">
+      <li><b>按天翻阅</b><span>今天、昨天、更早，卡片按发布时间倒序排下来。</span></li>
+      <li><b>搜标题、筛标签</b><span>按文章标题搜，也能按文章自带的标签筛。</span></li>
+      <li><b>看博客目录</b><span>收录了哪些博客、每个博客写过什么，都能翻。</span></li>
+      <li><b>点开就是原文</b><span>卡片上只有标题、作者、摘要和标签，本站不放全文。</span></li>
+    </ol>
+
+    <a class="cta" href="https://www.blogroam.com" target="_blank" rel="noopener">去 blogroam.com 逛逛</a>
+
+    <p class="byline">作者：JUN</p>
+  </main>
+
+</div>
+</body>
+</html>
